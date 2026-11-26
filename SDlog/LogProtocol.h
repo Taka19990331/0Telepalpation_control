@@ -26,6 +26,9 @@ inline bool consumeCommandByte(char c, const char *firmware, const char *schema,
     if (!discarding) line[length] = 0;
     if (!discarding && !strcmp(line, "LOG,1,IDENTIFY")) {
       Serial.print("LOG,1,IDENTIFY,"); Serial.print(firmware); Serial.print(','); Serial.println(schema);
+    } else if (!discarding && !strcmp(line, "LOG,1,SYNC")) {
+      // Capture the device clock as soon as the complete command is recognized.
+      Serial.print("LOG,1,SYNC,"); Serial.println(micros());
     } else if (!discarding && !strcmp(line, "LOG,1,FETCH,LATEST")) {
       if (fetch) fetch(false);
     } else if (!discarding && !strcmp(line, "LOG,1,FETCH,PREVIOUS")) {

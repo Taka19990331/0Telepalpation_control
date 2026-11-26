@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560">
+<rect width="100%" height="100%" fill="white"/>
+<text x="500.0" y="36" text-anchor="middle" font-family="sans-serif" font-size="22">SYNC round-trip time</text>
+<line x1="90" y1="470.0" x2="965" y2="470.0" stroke="#ddd"/>
+<text x="78" y="475.0" text-anchor="end" font-family="sans-serif" font-size="12">0.2288</text>
+<line x1="90.0" y1="75" x2="90.0" y2="470" stroke="#eee"/>
+<text x="90.0" y="492" text-anchor="middle" font-family="sans-serif" font-size="12">-1.98</text>
+<line x1="90" y1="391.0" x2="965" y2="391.0" stroke="#ddd"/>
+<text x="78" y="396.0" text-anchor="end" font-family="sans-serif" font-size="12">0.3476</text>
+<line x1="265.0" y1="75" x2="265.0" y2="470" stroke="#eee"/>
+<text x="265.0" y="492" text-anchor="middle" font-family="sans-serif" font-size="12">18.61</text>
+<line x1="90" y1="312.0" x2="965" y2="312.0" stroke="#ddd"/>
+<text x="78" y="317.0" text-anchor="end" font-family="sans-serif" font-size="12">0.4664</text>
+<line x1="440.0" y1="75" x2="440.0" y2="470" stroke="#eee"/>
+<text x="440.0" y="492" text-anchor="middle" font-family="sans-serif" font-size="12">39.2</text>
+<line x1="90" y1="233.0" x2="965" y2="233.0" stroke="#ddd"/>
+<text x="78" y="238.0" text-anchor="end" font-family="sans-serif" font-size="12">0.5851</text>
+<line x1="615.0" y1="75" x2="615.0" y2="470" stroke="#eee"/>
+<text x="615.0" y="492" text-anchor="middle" font-family="sans-serif" font-size="12">59.8</text>
+<line x1="90" y1="154.0" x2="965" y2="154.0" stroke="#ddd"/>
+<text x="78" y="159.0" text-anchor="end" font-family="sans-serif" font-size="12">0.7039</text>
+<line x1="790.0" y1="75" x2="790.0" y2="470" stroke="#eee"/>
+<text x="790.0" y="492" text-anchor="middle" font-family="sans-serif" font-size="12">80.39</text>
+<line x1="90" y1="75.0" x2="965" y2="75.0" stroke="#ddd"/>
+<text x="78" y="80.0" text-anchor="end" font-family="sans-serif" font-size="12">0.8227</text>
+<line x1="965.0" y1="75" x2="965.0" y2="470" stroke="#eee"/>
+<text x="965.0" y="492" text-anchor="middle" font-family="sans-serif" font-size="12">101</text>
+<line x1="90" y1="75" x2="90" y2="470" stroke="#333"/>
+<line x1="90" y1="470" x2="965" y2="470" stroke="#333"/>
+<text x="500.0" y="540" text-anchor="middle" font-family="sans-serif" font-size="15">Trial</text>
+<text transform="translate(22 280.0) rotate(-90)" text-anchor="middle" font-family="sans-serif" font-size="15">RTT (ms)</text>
+<polyline fill="none" stroke="#1769aa" stroke-width="1.5" points="106.8,139.8 115.3,102.2 123.8,127.5 132.3,170.4 140.8,207.5 149.3,201.3 157.8,225.4 166.3,199.8 174.8,383.8 183.3,387.7 191.8,310.6 200.3,379.0 208.8,337.4 217.3,435.7 225.8,339.7 234.3,333.4 242.8,405.3 251.3,426.2 259.8,397.7 268.3,403.0 276.8,411.2 285.3,375.0 293.8,400.1 302.3,433.3 310.8,412.4 319.3,430.7 327.8,416.2 336.3,425.7 344.8,406.5 353.3,410.6 361.8,415.4 370.3,435.0 378.8,437.2 387.3,414.8 395.8,429.5 404.3,414.6 412.8,415.9 421.3,415.7 429.8,442.8 438.3,428.8 446.8,414.4 455.3,415.4 463.8,415.7 472.3,411.8 480.8,419.4 489.3,426.7 497.8,428.5 506.3,416.2 514.8,428.9 523.3,417.2 531.7,413.0 540.2,425.2 548.7,417.1 557.2,415.1 565.7,414.7 574.2,416.0 582.7,335.9 591.2,345.0 599.7,360.5 608.2,373.4 616.7,400.4 625.2,383.4 633.7,391.6 642.2,372.8 650.7,402.7 659.2,400.3 667.7,383.4 676.2,434.1 684.7,416.1 693.2,416.7 701.7,434.8 710.2,412.9 718.7,432.0 727.2,410.9 735.7,430.9 744.2,420.8 752.7,410.9 761.2,433.0 769.7,411.3 778.2,432.3 786.7,400.7 795.2,429.5 803.7,411.6 812.2,424.8 820.7,418.2 829.2,431.3 837.7,430.7 846.2,412.8 854.7,428.8 863.2,430.0 871.7,413.6 880.2,424.9 888.7,404.8 897.2,424.5 905.7,402.4 914.2,406.4 922.7,431.8 931.2,428.3 939.7,413.0 948.2,429.7"/>
+<text x="90" y="56" font-family="sans-serif" font-size="13" fill="#1769aa">pre</text>
+</svg>

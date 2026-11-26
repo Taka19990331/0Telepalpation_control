@@ -1,0 +1,92 @@
+{
+  "experiment_datetime": "2026-11-26T18:09:51.129752+09:00",
+  "firmware": "trans_ctrl_RFOB_Gravity_Fric2_Sync",
+  "schema": "RFOBFR3",
+  "teensy_port": "COM4",
+  "leptrino_port": "COM10",
+  "teensy_fs_hz": 2000,
+  "leptrino_fs_hz": 1200,
+  "sequence": [
+    [
+      1,
+      15.0
+    ],
+    [
+      2,
+      15.0
+    ],
+    [
+      3,
+      15.0
+    ]
+  ],
+  "mode_gains": {
+    "1": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "2": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "3": [
+      0.7,
+      1,
+      0.1,
+      1
+    ]
+  },
+  "leptrino_zero_offset": [
+    9.34975,
+    -5.54875,
+    -3.6550000000000002,
+    -0.015173333333333334,
+    0.15185333333333334,
+    -0.19578500000000001
+  ],
+  "pc_clock": "time.perf_counter_ns",
+  "sync_algorithm": "minimum RTT midpoint with pre/post affine drift correction",
+  "sync_pre": {
+    "rtt_min_ns": 284000,
+    "rtt_mean_ns": 379099,
+    "rtt_median_ns": 369000.0,
+    "rtt_max_ns": 647100,
+    "best_rtt_ns": 284000,
+    "best_offset_ns": 1218505863094300,
+    "representative_teensy_us": 113271130,
+    "representative_pc_ns": 1218619134224300,
+    "uncertainty_estimate_ns": 142000.0
+  },
+  "execution_result": "data processed",
+  "sync_post": {
+    "rtt_min_ns": 272000,
+    "rtt_mean_ns": 342691,
+    "rtt_median_ns": 324850.0,
+    "rtt_max_ns": 792000,
+    "best_rtt_ns": 272000,
+    "best_offset_ns": 1218505863607800,
+    "representative_teensy_us": 158454204,
+    "representative_pc_ns": 1218664317811800,
+    "uncertainty_estimate_ns": 136000.0
+  },
+  "acquisition": {
+    "teensy_rows": 90000,
+    "teensy_sample_rate_hz": 1999.977270539098,
+    "teensy_missing_indices": 0,
+    "mode_counts": {
+      "1": 30000,
+      "2": 30000,
+      "3": 30000
+    },
+    "leptrino_rows": 54255,
+    "leptrino_receive_rate_hz": 1199.9813537751966,
+    "integrated_rows": 0,
+    "clock_drift_ppm": 11.36487526265384,
+    "leptrino_diagnostics": {}
+  },
+  "sync_uncertainty_note": "Leptrino internal/USB latency is not included in the software clock estimate."
+}

@@ -26,7 +26,7 @@ constexpr bool MOTOR1_ON = true;  // CAN1 / MotorID 1
 constexpr bool MOTOR2_ON = true;  // CAN2 / MotorID 2
 
 // Gravity compensation torque scale. Use 0.5 at the initial test.
-constexpr float K_G = 0.75f;
+constexpr float K_G = 1.0f;
 
 // The user-specified gravity torques are the STEADY-STATE targets.
 // On the initial switch from zero to gravity mode, ramp actual commands
@@ -52,7 +52,7 @@ constexpr float theta_off =  0.075099897f;
 
 // Gravity coefficients [Nm].
 constexpr float G1 = 2.6215f;
-constexpr float G2 = 0.0542f;
+constexpr float G2 = 0.0542f*7;
 static bool gravityCoefficientsValid = false;
 
 // ==================== FIXED COMMUNICATION SETTINGS ====================

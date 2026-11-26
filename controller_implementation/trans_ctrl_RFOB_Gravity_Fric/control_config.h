@@ -4,9 +4,10 @@
 namespace ControlConfig {
 // User-adjustable transparency settings.
 constexpr bool INITIAL_ENABLED = false;
-constexpr float INITIAL_K_R = 0.7f;
-constexpr float INITIAL_K_F1 = 0.0f;
-constexpr float INITIAL_K_F2 = 0.0f;
+constexpr float INITIAL_K_R1 = 0.5f;
+constexpr float INITIAL_K_R2 = 0.7f;
+constexpr float INITIAL_K_F1 = 0.2f;
+constexpr float INITIAL_K_F2 = 0.2f;
 constexpr float TORQUE_LIMIT = 5.0f; // RFOB output limit [Nm]
 
 // Jia polling schedule: receive every 100 us, control/transmit every 500 us.
@@ -24,7 +25,7 @@ constexpr uint8_t COMMAND_BUFFER_BYTES = 48;
 constexpr float BIAS_STATIONARY_SPEED = 0.05f;
 
 // Original RFOB parameters and asymmetric Stribeck friction calibration.
-constexpr float Q_HZ = 400.0f;
+constexpr float Q_HZ = 500.0f;
 constexpr float J = 0.0116806f;
 constexpr float US_TO_SECONDS = 1.0e-6f;
 constexpr float G = 6.2831853071795864769f * Q_HZ;

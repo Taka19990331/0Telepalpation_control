@@ -1,0 +1,8 @@
+Experiment: 2026-11-25T15:07:41.494180+09:00
+Teensy samples: 20001 (1999.980 Hz)
+Leptrino samples: 12131 (1200.133 Hz)
+SYNC RTT min/median/mean: 0.273/0.323/0.346 ms
+Estimated clock drift: 10.014 ppm
+Teensy dropped sample indices: 0
+Integrated rows: 12000
+Absolute sensor timestamp accuracy was not measured with a physical common event.

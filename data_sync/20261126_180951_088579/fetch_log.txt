@@ -1,0 +1,8 @@
+DEVICE: LOG,1,IDENTIFY,trans_ctrl_RFOB_Gravity_Fric2_Sync,RFOBFR3
+DEVICE: LOG,1,PROGRESS,CRC_BEGIN
+DEVICE: LOG,1,PROGRESS,CRC_READY
+DEVICE: LOG,1,FILE,trans_ctrl_RFOB_Gravity_Fric2_Sync,RFOBFR3,RFOBFR3_000004.bin,12241365,E2DE7A7E,1795716590
+C:\0Telepalpation_control\data_sync\20261126_180951_088579\trans_ctrl_RFOB_Gravity_Fric2_Sync_20261127_030950.csv: 90000 rows, dropped=0
+Preserved binary log at C:\0Telepalpation_control\data_sync\20261126_180951_088579\trans_ctrl_RFOB_Gravity_Fric2_Sync_20261127_030950.bin
+Saved C:\0Telepalpation_control\data_sync\20261126_180951_088579\trans_ctrl_RFOB_Gravity_Fric2_Sync_20261127_030950.csv (12241365 bytes, CRC32 E2DE7A7E, schema RFOBFR3).
+

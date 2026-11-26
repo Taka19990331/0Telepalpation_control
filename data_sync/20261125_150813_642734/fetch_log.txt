@@ -1,0 +1,8 @@
+DEVICE: LOG,1,IDENTIFY,Teensy_sync_test,SYNC0001
+DEVICE: LOG,1,PROGRESS,CRC_BEGIN
+DEVICE: LOG,1,PROGRESS,CRC_READY
+DEVICE: LOG,1,FILE,Teensy_sync_test,SYNC0001,SY0002.BIN,560108,1F4C6FE8,0
+C:\0Telepalpation_control\data_sync\20261125_150813_642734\Teensy_sync_test_20261125_150825.csv: 20001 rows, start_us=73234674, status=0, sample_index_gaps=0
+Preserved binary log at C:\0Telepalpation_control\data_sync\20261125_150813_642734\Teensy_sync_test_20261125_150825.bin
+Saved C:\0Telepalpation_control\data_sync\20261125_150813_642734\Teensy_sync_test_20261125_150825.csv (560108 bytes, CRC32 1F4C6FE8, schema SYNC0001).
+
