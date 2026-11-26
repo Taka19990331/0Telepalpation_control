@@ -33,6 +33,15 @@ LOG,1,END,<byte_length>,<crc32>
 | `gravity_estimate_PD` | `GRAVPD1` | CSV | メタデータ・列・行数を検証してそのまま保存 |
 | `fric_exp_1LSBmethod2_LOGtest` | `CSV-FRIC2` | CSV | 検証後そのまま保存 |
 | `trans_ctrl_test3_LOGtest` | `TCBIN2` | TCBIN2バイナリ | `convert_trans_log.py` |
+| `trans_ctrl_RFOB_Gravity_Fric2_SD` | `RFOBFR2` | バイナリ | `convert_motion_log.py` |
+
+### RFOB Gravity Fric2 SD ログ
+
+`trans_ctrl_RFOB_Gravity_Fric2_SD` はTeensy 4.1内蔵microSDへ、500 µs周期（2,000 Hz）、132 byte/レコードで記録します。`S`でSDファイルを準備し、正常に受理された最初の`ON`から記録を開始します。`OFF`中も同じファイルへの記録を続け、再度`ON`にしても記録番号・開始時刻・ヘッダーはリセットしません。`X`または既存の異常停止処理でフッターを書き込み、正常終了したファイルを`.bin`として確定します。
+
+CSV先頭にはRTCから得た開始日時（RTC利用不可時は`unknown`）、開始時刻µs、制御周期、RFOB・摩擦・重力設定、角度変換、トルク制限、CAN設定、記録件数などを`# key=value`形式で記録します。CSVデータ本体は36列です。各モータの角度(rad)、角速度(rad/s)、トルク(Nm)、RFOB推定値、指令成分、フィードバック系列番号・経過時間、ゲイン、ON/OFF、状態、Fault、CAN送信・フィードバック状態フラグを含みます。`sample_index`が飛んだ位置はリングバッファの欠損箇所を示します。
+
+取得は共通の`LOG,1,FETCH,LATEST`／`PREVIOUS`を使い、通常どおり`SDlog\fetch_log.ps1`がCRC検証後に`convert_motion_log.py`でCSVへ変換します。
 
 同じ受信器は各通常版にも対応しています。
 

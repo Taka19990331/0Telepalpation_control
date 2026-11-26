@@ -1,0 +1,76 @@
+{
+  "experiment_datetime": "2026-11-26T17:33:35.885807+09:00",
+  "firmware": "trans_ctrl_RFOB_Gravity_Fric2_Sync",
+  "schema": "RFOBFR3",
+  "teensy_port": "COM4",
+  "leptrino_port": "COM10",
+  "teensy_fs_hz": 2000,
+  "leptrino_fs_hz": 1200,
+  "sequence": [
+    [
+      1,
+      15.0
+    ],
+    [
+      2,
+      15.0
+    ],
+    [
+      3,
+      15.0
+    ]
+  ],
+  "mode_gains": {
+    "1": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "2": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "3": [
+      0.7,
+      1,
+      0.1,
+      1
+    ]
+  },
+  "leptrino_zero_offset": [
+    1.2049166666666669,
+    -5.105,
+    -2.6300000000000003,
+    -0.016306666666666667,
+    0.03188666666666667,
+    -0.188885
+  ],
+  "pc_clock": "time.perf_counter_ns",
+  "sync_algorithm": "minimum RTT midpoint with pre/post affine drift correction",
+  "sync_pre": {
+    "rtt_min_ns": 268500,
+    "rtt_mean_ns": 368343,
+    "rtt_median_ns": 348800.0,
+    "rtt_max_ns": 923500,
+    "best_rtt_ns": 268500,
+    "best_offset_ns": 1216419633594450,
+    "representative_teensy_us": 24286321,
+    "representative_pc_ns": 1216443919915450,
+    "uncertainty_estimate_ns": 134250.0
+  },
+  "execution_result": "experiment completed; controller remains active",
+  "sync_post": {
+    "rtt_min_ns": 270400,
+    "rtt_mean_ns": 329054,
+    "rtt_median_ns": 314200.0,
+    "rtt_max_ns": 649600,
+    "best_rtt_ns": 270400,
+    "best_offset_ns": 1216419634052500,
+    "representative_teensy_us": 69339327,
+    "representative_pc_ns": 1216488973379500,
+    "uncertainty_estimate_ns": 135200.0
+  }
+}

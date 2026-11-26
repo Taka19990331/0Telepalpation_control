@@ -1,0 +1,28 @@
+{
+  "firmware": "Teensy_sync_test",
+  "schema": "SYNC0001",
+  "teensy_port": "COM4",
+  "pc_clock": "time.perf_counter_ns",
+  "sync_only": true,
+  "sync_pre": {
+    "rtt_min_ns": 270400,
+    "rtt_max_ns": 635200,
+    "rtt_mean_ns": 340013,
+    "rtt_median_ns": 325700.0,
+    "rtt_std_ns": 59584.717260384816,
+    "offset_mean_ns": 1121247099070420.5,
+    "offset_median_ns": 1121247099062775.0,
+    "offset_std_ns": 24644.018640432812,
+    "best_trial_index": 21,
+    "best_rtt_ns": 270400,
+    "best_offset_ns": 1121247099074800,
+    "uncertainty_estimate_ns": 135200.0,
+    "representative_teensy_us": 19327296,
+    "representative_pc_ns": 1121266426370800
+  },
+  "plots": [
+    "sync_rtt.svg",
+    "sync_offset.svg",
+    "sync_rtt_hist.svg"
+  ]
+}

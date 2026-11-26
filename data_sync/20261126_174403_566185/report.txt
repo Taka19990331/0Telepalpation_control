@@ -1,0 +1,16 @@
+Integrated experiment report
+{
+  "teensy_rows": 90000,
+  "teensy_sample_rate_hz": 1999.9788171889911,
+  "teensy_missing_indices": 0,
+  "mode_counts": {
+    "1": 30000,
+    "2": 30000,
+    "3": 30000
+  },
+  "leptrino_rows": 54262,
+  "leptrino_receive_rate_hz": 1199.9806723962247,
+  "integrated_rows": 0,
+  "clock_drift_ppm": 10.613739338971584,
+  "leptrino_diagnostics": {}
+}

@@ -18,8 +18,9 @@
 #error "Select Teensy 4.1"
 #endif
 
-// User-adjustable gravity compensation scale.
-constexpr float K_G = 1.0f;
+// Per-joint gravity compensation scales (M1 and M2 respectively).
+constexpr float KG1 = 1.0f;
+constexpr float KG2 = 1.7f;
 constexpr uint32_t GRAVITY_RAMP_MS = 1000;
 constexpr float MAX_ABS_COMMAND_TORQUE_NM = 10.0f;
 constexpr float OMEGA_0 = 0.8f;
@@ -39,7 +40,7 @@ constexpr float theta_off =  0.075099897f;
 
 // Gravity coefficients [Nm].
 constexpr float G1 = 2.6215f;
-constexpr float G2 = 0.0542f;
+constexpr float G2 = 0.0542f*7;
 static bool gravityModelValid=false;
 
 constexpr uint8_t MOTOR_ID[2]={1,2};
@@ -66,7 +67,8 @@ struct MotorFeedback {
 };
 struct RuntimeSettings {
   bool enabled=ControlConfig::INITIAL_ENABLED;
-  float Kr=ControlConfig::INITIAL_K_R;
+  float Kr1=ControlConfig::INITIAL_K_R1;
+  float Kr2=ControlConfig::INITIAL_K_R2;
   float Kf1=ControlConfig::INITIAL_K_F1;
   float Kf2=ControlConfig::INITIAL_K_F2;
 };
@@ -204,8 +206,8 @@ static bool calculateGravity(float &tauM1,float &tauM2) {
   const float theta1=-(motor[1].position-M2E)+q1E;
   const float theta2= (motor[0].position-M1E)-q2E-theta_off;
   if(!isfinite(theta1)||!isfinite(theta2)) return false;
-  tauM1= G2*cosf(theta2)*K_G;
-  tauM2=-G1*cosf(theta1)*K_G;
+  tauM1= G2*cosf(theta2)*KG1;
+  tauM2=-G1*cosf(theta1)*KG2;
   return isfinite(tauM1)&&isfinite(tauM2);
 }
 static void timerISR() {
@@ -242,7 +244,8 @@ static void timerISR() {
               ? fminf(1.0f,float(uint32_t(now-gravityStartUs))/float(GRAVITY_RAMP_MS*1000UL))
               : 0.0f;
             for(uint8_t i=0;i<2;++i) {
-              tauR[i]=controller[i].command(runtime.enabled,runtime.Kr);
+              const float kr=i==0?runtime.Kr1:runtime.Kr2;
+              tauR[i]=controller[i].command(runtime.enabled,kr);
               tauG[i]=runtime.enabled?gravity[i]*ramp:0.0f;
               const float kf= i==0 ? runtime.Kf1 : runtime.Kf2;
               tauFriction[i]=runtime.enabled?kf*frictionTanh(i,motor[i].velocity):0.0f;
@@ -326,7 +329,8 @@ static void startZeroMode() {
   if(!timerReady) { Serial.println("ERROR,TIMER_NOT_READY"); return; }
   stopTimer();
   resetSessionDiagnostics(); runtime.enabled=ControlConfig::INITIAL_ENABLED;
-  runtime.Kr=ControlConfig::INITIAL_K_R;
+  runtime.Kr1=ControlConfig::INITIAL_K_R1;
+  runtime.Kr2=ControlConfig::INITIAL_K_R2;
   runtime.Kf1=ControlConfig::INITIAL_K_F1; runtime.Kf2=ControlConfig::INITIAL_K_F2;
   flushStaleFrames(0); flushStaleFrames(1);
   sessionStartUs=micros();
@@ -363,7 +367,7 @@ static void printStatus() {
   const uint32_t budget0=rxBudgetHits[0],budget1=rxBudgetHits[1],overruns=isrOverruns,maxUs=isrMaxUs;
   const float r0=tauR[0],r1=tauR[1],g0=tauG[0],g1=tauG[1];
   const float f0=tauFriction[0],f1=tauFriction[1],c0=tauCommand[0],c1=tauCommand[1];
-  const float kf1=runtime.Kf1,kf2=runtime.Kf2;
+  const float kr1=runtime.Kr1,kr2=runtime.Kr2,kf1=runtime.Kf1,kf2=runtime.Kf2;
   const bool enabled=runtime.enabled;
   interrupts();
   Serial.print("STATUS,ON,");Serial.print(enabled?1:0);
@@ -379,9 +383,9 @@ static void printStatus() {
   Serial.print(",M1_RX_BUDGET_HIT,");Serial.print(budget0);Serial.print(",M2_RX_BUDGET_HIT,");Serial.print(budget1);
   Serial.print(",ISR_MAX_US,");Serial.print(maxUs);Serial.print(",ISR_OVERRUNS,");Serial.print(overruns);
   Serial.print(",M1_RFOB,");Serial.print(r0,6);Serial.print(",M1_GRAVITY,");Serial.print(g0,6);Serial.print(",M1_CMD,");Serial.print(c0,6);
-  Serial.print(",M1_TANH_FF,");Serial.print(f0,6);Serial.print(",KF1,");Serial.print(kf1,4);
+  Serial.print(",M1_KR,");Serial.print(kr1,4);Serial.print(",M1_TANH_FF,");Serial.print(f0,6);Serial.print(",KF1,");Serial.print(kf1,4);
   Serial.print(",M2_RFOB,");Serial.print(r1,6);Serial.print(",M2_GRAVITY,");Serial.print(g1,6);
-  Serial.print(",M2_TANH_FF,");Serial.print(f1,6);Serial.print(",KF2,");Serial.print(kf2,4);Serial.print(",M2_CMD,");Serial.println(c1,6);
+  Serial.print(",M2_KR,");Serial.print(kr2,4);Serial.print(",M2_TANH_FF,");Serial.print(f1,6);Serial.print(",KF2,");Serial.print(kf2,4);Serial.print(",M2_CMD,");Serial.println(c1,6);
 }
 static void processCommand(char *line) {
   while(isspace((unsigned char)*line)) ++line;
@@ -417,12 +421,18 @@ static void processCommand(char *line) {
     while(end&&isspace((unsigned char)*end)) ++end;
     if(end==line+4||!end||*end||errno==ERANGE||!isfinite(value)) { Serial.println("ERROR,finite gain required"); return; }
     noInterrupts(); if(line[2]=='1') runtime.Kf1=value; else runtime.Kf2=value; interrupts();
-  } else if(!strncmp(line,"KR",2)&&isspace((unsigned char)line[2])) {
-    char *end=nullptr; errno=0; const float value=strtof(line+3,&end);
+  } else if(((!strncmp(line,"KR1",3)||!strncmp(line,"KR2",3))&&isspace((unsigned char)line[3]))||
+            (!strncmp(line,"KR",2)&&isspace((unsigned char)line[2]))) {
+    const bool perMotor=line[2]=='1'||line[2]=='2';
+    const uint8_t motorIndex=perMotor?uint8_t(line[2]-'1'):0;
+    char *end=nullptr; errno=0; const float value=strtof(line+(perMotor?4:3),&end);
     while(end&&isspace((unsigned char)*end)) ++end;
-    if(end==line+3||!end||*end||errno==ERANGE||!isfinite(value)) { Serial.println("ERROR,finite gain required"); return; }
-    noInterrupts(); runtime.Kr=value; interrupts();
-  } else Serial.println("COMMANDS,S,ON,OFF,KR <value>,KF1 <value>,KF2 <value>,BIAS,STATUS,X");
+    if(end==line+(perMotor?4:3)||!end||*end||errno==ERANGE||!isfinite(value)) { Serial.println("ERROR,finite gain required"); return; }
+    noInterrupts();
+    if(!perMotor||motorIndex==0) runtime.Kr1=value;
+    if(!perMotor||motorIndex==1) runtime.Kr2=value;
+    interrupts();
+  } else Serial.println("COMMANDS,S,ON,OFF,KR <value>,KR1 <value>,KR2 <value>,KF1 <value>,KF2 <value>,BIAS,STATUS,X");
 }
 static void serviceCanErrors() {
   for(uint8_t i=0;i<2;++i) for(uint8_t n=0;n<4;++n) {
@@ -434,7 +444,8 @@ static void serviceCanErrors() {
 
 void setup() {
   Serial.begin(ControlConfig::SERIAL_BAUD);
-  gravityModelValid=isfinite(G1)&&isfinite(G2)&&K_G*fmaxf(fabsf(G1),fabsf(G2))<=MAX_ABS_COMMAND_TORQUE_NM;
+  gravityModelValid=isfinite(G1)&&isfinite(G2)&&isfinite(KG1)&&isfinite(KG2)&&
+    fabsf(G2*KG1)<=MAX_ABS_COMMAND_TORQUE_NM&&fabsf(G1*KG2)<=MAX_ABS_COMMAND_TORQUE_NM;
   for(uint8_t i=0;i<2;++i) zeroFrame[i]=makeZeroFrame(i);
   can1.begin(); can1.setBaudRate(ControlConfig::CAN_BAUD); NVIC_SET_PRIORITY(IRQ_CAN1,ControlConfig::CAN_IRQ_PRIORITY);
   can2.begin(); can2.setBaudRate(ControlConfig::CAN_BAUD); NVIC_SET_PRIORITY(IRQ_CAN2,ControlConfig::CAN_IRQ_PRIORITY);
@@ -442,11 +453,14 @@ void setup() {
   timerReady=canTimer.begin(timerISR,ControlConfig::RX_POLL_PERIOD_US); timerActive=timerReady;
   Serial.print("READY,TRANS_CTRL_RFOB_GRAVITY_FRIC,TIMER,");Serial.println(timerReady?"OK":"ERROR");
   Serial.print("G1_NM,");Serial.print(G1,6);Serial.print(",G2_NM,");Serial.print(G2,6);
-  Serial.print(",K_G,");Serial.print(K_G,3);Serial.print(",RAMP_MS,");Serial.println(GRAVITY_RAMP_MS);
+  Serial.print(",KG1,");Serial.print(KG1,3);Serial.print(",KG2,");Serial.print(KG2,3);
+  Serial.print(",RAMP_MS,");Serial.println(GRAVITY_RAMP_MS);
   if(!gravityModelValid) Serial.println("FAULT,INVALID_GRAVITY_MODEL");
-  Serial.print("INITIAL_KF1,");Serial.print(ControlConfig::INITIAL_K_F1,3);
+  Serial.print("INITIAL_KR1,");Serial.print(ControlConfig::INITIAL_K_R1,3);
+  Serial.print(",INITIAL_KR2,");Serial.print(ControlConfig::INITIAL_K_R2,3);
+  Serial.print(",INITIAL_KF1,");Serial.print(ControlConfig::INITIAL_K_F1,3);
   Serial.print(",INITIAL_KF2,");Serial.println(ControlConfig::INITIAL_K_F2,3);
-  Serial.println("M1=CAN1/ID1,M2=CAN2/ID2; commands:S,ON,OFF,KR,KF1,KF2,BIAS,STATUS,X");
+  Serial.println("M1=CAN1/ID1,M2=CAN2/ID2; commands:S,ON,OFF,KR,KR1,KR2,KF1,KF2,BIAS,STATUS,X");
 }
 void loop() {
   static char line[ControlConfig::COMMAND_BUFFER_BYTES]; static size_t used=0; static bool overflow=false;

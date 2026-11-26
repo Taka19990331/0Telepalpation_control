@@ -1,10 +1,13 @@
 param(
   [string]$Port = 'COM3',
-  [ValidateSet('LATEST','PREVIOUS')][string]$Which = 'LATEST'
+  [ValidateSet('LATEST','PREVIOUS')][string]$Which = 'LATEST',
+  [string]$OutputDir = '',
+  [string]$PythonExe = 'python'
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$dataDir = Join-Path $root 'data'
+if([string]::IsNullOrWhiteSpace($OutputDir)) { $dataDir = Join-Path $root 'data' }
+else { $dataDir = [IO.Path]::GetFullPath($OutputDir) }
 [IO.Directory]::CreateDirectory($dataDir) | Out-Null
 
 Add-Type -TypeDefinition @'
@@ -208,6 +211,28 @@ try {
       $converter=Join-Path $root 'SDlog\convert_motion_log.py'
       & python $converter $payloadPath -o $outputPath
       if($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $outputPath)){throw "Motion-log conversion failed with exit code $LASTEXITCODE"}
+    }
+    {$_ -in 'RFOBFR2','RFOBFR3'} {
+      $converter = Join-Path $root 'SDlog\convert_motion_log.py'
+      & $PythonExe $converter $payloadPath -o $outputPath
+      if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $outputPath)) {
+        throw "$schema conversion failed with exit code $LASTEXITCODE"
+      }
+      if($schema -eq 'RFOBFR3') {
+        $binaryPath=Join-Path $dataDir ($base+'.bin')
+        Move-Item -LiteralPath $payloadPath -Destination $binaryPath
+        $payloadPath=$null
+        Write-Output "Preserved binary log at $binaryPath"
+      }
+    }
+    'SYNC0001' {
+      $converter=Join-Path $root 'TeensySD-LeptrinoSerial\convert_sync_log.py'
+      & $PythonExe $converter $payloadPath -o $outputPath
+      if($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $outputPath)){throw "SYNC conversion failed with exit code $LASTEXITCODE"}
+      $binaryPath=Join-Path $dataDir ($base+'.bin')
+      Move-Item -LiteralPath $payloadPath -Destination $binaryPath
+      $payloadPath=$null
+      Write-Output "Preserved binary log at $binaryPath"
     }
     'FRIC001' {
       $converter=Join-Path $root 'fric_identification\convert_friction.py'
