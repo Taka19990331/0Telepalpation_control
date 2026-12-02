@@ -1,0 +1,20 @@
+# experiment_datetime,"2026-12-01T19:47:36.582840+09:00"
+# firmware,"AK80_Leptrino_Chirp_Sync"
+# teensy_port,"COM4"
+# leptrino_port,"COM10"
+# pc_clock,"time.perf_counter_ns"
+# sync_method,"minimum RTT midpoint, pre/post affine drift correction"
+# teensy_clock,"micros() uint32 rollover-unwrapped"
+# sensor_clock_note,"Leptrino samples aligned by host receive timestamp and sample-index linear fit; USB/internal sensor latency is not measured."
+# leptrino_logging_policy,"sensor read continuously; CSV rows written only while a chirp capture window is active"
+# conditions,{"chirp_count": 15, "teensy_sampling_frequency_hz": 2000.0, "leptrino_nominal_sampling_frequency_hz": 1200.0, "sweep_duration_s": 20.0, "start_frequency_hz": 0.5, "end_frequency_hz": 10.0, "start_amplitude_nm": 1.0, "end_amplitude_nm": 10.0, "amplitude_exponent": 1.0, "pre_hold_s": 1.0, "post_hold_s": 2.0, "motor_profile": "80B", "kp_pd_nm_per_deg": 0.01112, "kd_pd_nm_per_rad_s": 0.1, "torque_limit_nm": 15.0}
+# leptrino_zero_offset,[-3.7055000000000002, -17.824416666666668, -3.4815, 0.75152, -0.6859733333333334, -0.20064]
+# sync_pre,{"rtt_min_ns": 242500, "rtt_mean_ns": 327243, "rtt_median_ns": 309100.0, "best_rtt_ns": 242500, "representative_teensy_us": 145124860, "representative_pc_ns": 1656531968105250, "uncertainty_estimate_ns": 121250.0}
+# execution_result,"completed"
+# teensy_sample_queue_overruns,0
+# sync_post,{"rtt_min_ns": 250700, "rtt_mean_ns": 302918, "rtt_median_ns": 293900.0, "best_rtt_ns": 250700, "representative_teensy_us": 598705168, "representative_pc_ns": 1656985553037450, "uncertainty_estimate_ns": 125350.0}
+# chirps_completed,15
+# clock_drift_ppm,10.194887
+# leptrino_receive_rate_hz,931.724
+# sync_note,"Leptrino USB/internal acquisition latency is not included in the PC timestamp estimate."
+time_common_s,chirp_index,phase,teensy_timestamp_us,teensy_position_rad,teensy_speed_rad_s,teensy_input_torque_nm,ak_output_torque_estimate_nm,leptrino_sample_index,Fx_N,Fy_N,Fz_N,Mx_Nm,My_Nm,Mz_Nm,Fx_N_tare,Fy_N_tare,Fz_N_tare,Mx_Nm_tare,My_Nm_tare,Mz_Nm_tare

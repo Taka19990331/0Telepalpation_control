@@ -9,8 +9,11 @@
  * Each output averages the latest non-overlapping 2-kHz sample block
  * (200 samples/100 ms at 10 Hz). Invalid/stale data prints nan.
  *
+ * Both motors are probed automatically at startup; each channel runs independently.
+ * A missing or failed channel prints nan; S retries inactive channels.
+ * No automatic re-enable after a communication or motor fault.
  * AUTO_START controls MIT ENABLE on startup; zero-torque commands follow.
- * Serial input (silent): S = start if stopped, X = zero + disable/stop.
+ * Serial input (silent): S = start/retry inactive channels, X = stop both.
  * Supply motor power before upload/reset, or send S after powering motors.
  *
  * IMPORTANT: zero torque is NOT a physical emergency stop. Keep a
@@ -70,9 +73,9 @@ static float sumDeg[2] = {0.0f, 0.0f};
 static uint32_t validSampleCount[2] = {0, 0};
 static uint32_t outputPhase = 0; // exact downsampling from 2-kHz ticks
 static uint8_t txDivider = 0;
-static uint32_t runStartUs = 0;
-static volatile bool running = false;
-static volatile bool faultStopRequested = false;
+static uint32_t runStartUs[2] = {0, 0};
+static volatile bool running[2] = {false, false};
+static volatile bool faultStopRequested[2] = {false, false};
 static bool timerActive = false;
 
 // One completed 100-ms window. Access across ISR/loop is protected by noInterrupts().
@@ -134,6 +137,15 @@ static bool sendSpecial(uint8_t i, uint8_t code) {
   return txAccepted(writeRaw(i, m));
 }
 
+static void requestMotorStop(uint8_t i) {
+  running[i] = false;
+  feedback[i].valid = false;
+  sumDeg[i] = 0.0f;
+  validSampleCount[i] = 0;
+  outputDeg[i] = NAN;
+  faultStopRequested[i] = true;
+}
+
 static void pollMotor(uint8_t i, bool decode) {
   for (uint8_t n = 0; n < RX_BUDGET_PER_TICK; ++n) {
     CAN_message_t msg{};
@@ -154,8 +166,7 @@ static void pollMotor(uint8_t i, bool decode) {
 
     // Preserve v4's protection against motor-reported faults.
     if (msg.len >= 8 && msg.buf[7] != 0) {
-      running = false;
-      faultStopRequested = true;
+      requestMotorStop(i);
       return;
     }
   }
@@ -166,7 +177,7 @@ static void finishAveragingWindow(uint32_t now) {
   // 2-kHz control samples (200 samples per 10-Hz output interval).
   float avg[2];
   for (uint8_t i = 0; i < 2; ++i) {
-    const bool freshNow = running && feedback[i].valid &&
+    const bool freshNow = running[i] && feedback[i].valid &&
                           (uint32_t)(now - feedback[i].lastRxUs) <= FRESH_ANGLE_US;
     avg[i] = (freshNow && validSampleCount[i]) ?
              (sumDeg[i] / float(validSampleCount[i])) : NAN;
@@ -180,39 +191,31 @@ static void finishAveragingWindow(uint32_t now) {
 
 static void timerISR() {
   const uint32_t isrStartUs = micros();
-  const bool wasRunning = running;
-  pollMotor(0, wasRunning);
-  if (running || !wasRunning) pollMotor(1, running);
+  pollMotor(0, running[0]);
+  pollMotor(1, running[1]);
 
   if (++txDivider >= TX_PERIOD_US / RX_POLL_PERIOD_US) {
     txDivider = 0;
     const uint32_t sampleUs = micros();
-    if (running) {
-      // Bus-off / lost RX / TX rejection: stop zero commands and request MIT EXIT.
-      for (uint8_t i = 0; i < 2; ++i) {
-        const uint32_t esr = FLEXCANb_ESR1(i == 0 ? CAN1 : CAN2);
-        if (FLEXCAN_ESR_get_fault_code(esr) == CAN_ERROR_BUS_OFF ||
-            (uint32_t)(sampleUs - (feedback[i].valid ? feedback[i].lastRxUs : runStartUs))
-                >= RX_TIMEOUT_US) {
-          running = false;
-          faultStopRequested = true;
-        }
+    // A bus fault, RX timeout, or TX rejection affects only its own channel.
+    for (uint8_t i = 0; i < 2; ++i) {
+      if (!running[i]) continue;
+      const uint32_t esr = FLEXCANb_ESR1(i == 0 ? CAN1 : CAN2);
+      if (FLEXCAN_ESR_get_fault_code(esr) == CAN_ERROR_BUS_OFF ||
+          (uint32_t)(sampleUs - (feedback[i].valid ? feedback[i].lastRxUs : runStartUs[i]))
+              >= RX_TIMEOUT_US) {
+        requestMotorStop(i);
+        continue;
       }
-      if (running) {
-        for (uint8_t i = 0; i < 2; ++i) {
-          if (!txAccepted(writeRaw(i, zeroFrame[i]))) {
-            running = false;
-            faultStopRequested = true;
-            break;
-          }
-        }
+      if (!txAccepted(writeRaw(i, zeroFrame[i]))) {
+        requestMotorStop(i);
       }
     }
 
     // Sample angle at exactly the 2-kHz control rate, independent of RX burst rate.
     // A missing feedback sample is excluded (not replaced with a false zero).
     for (uint8_t i = 0; i < 2; ++i) {
-      if (running && feedback[i].valid &&
+      if (running[i] && feedback[i].valid &&
           (uint32_t)(sampleUs - feedback[i].lastRxUs) <= FRESH_ANGLE_US) {
         sumDeg[i] += feedback[i].positionDeg;
         ++validSampleCount[i];
@@ -230,9 +233,12 @@ static void timerISR() {
   }
   // Restore v4 behavior: an ISR overrun is a fault, not a silent loss
   // of the requested 10-kHz RX-polling schedule.
-  if (running && (uint32_t)(micros() - isrStartUs) > RX_POLL_PERIOD_US) {
-    running = false;
-    faultStopRequested = true;
+  if ((running[0] || running[1]) &&
+      (uint32_t)(micros() - isrStartUs) > RX_POLL_PERIOD_US) {
+    // A shared timer overrun is a global fault, unlike a channel fault.
+    for (uint8_t i = 0; i < 2; ++i) {
+      if (running[i]) requestMotorStop(i);
+    }
   }
 }
 
@@ -261,37 +267,59 @@ static void stopTimer() {
   }
 }
 
+// Send stop frames only to the specified channel. Its periodic TX is disabled.
+static void stopMotorFrames(uint8_t i) {
+  writeRaw(i, zeroFrame[i]);
+  sendSpecial(i, 0xFD);
+}
+
+static void serviceMotorFaults() {
+  // Claim each request atomically; the ISR never sends periodic TX to a stopped motor.
+  for (uint8_t i = 0; i < 2; ++i) {
+    noInterrupts();
+    const bool pending = faultStopRequested[i];
+    faultStopRequested[i] = false;
+    interrupts();
+    if (pending) stopMotorFrames(i);
+  }
+}
+
 static void startRun() {
-  if (running) return;  // Match v4: S while RUNNING is a no-op.
+  // Do not reset the healthy channel or the common averaging clock when retrying.
+  serviceMotorFaults();
+  if (running[0] && running[1]) return;
   stopTimer();
-  running = false;
-  faultStopRequested = false;
-  resetFeedbackAndAverage();
-  pollMotor(0, false);                // Discard stale mailbox data before enable.
-  pollMotor(1, false);
-  const bool ok1 = sendSpecial(0, 0xFC);
-  const bool ok2 = sendSpecial(1, 0xFC);
-  // v4 sends the first periodic ZERO 500 us after the ENABLE frames.
-  runStartUs = micros();
-  running = ok1 && ok2;
-  if (!running) {
-    writeRaw(0, zeroFrame[0]);
-    writeRaw(1, zeroFrame[1]);
-    sendSpecial(0, 0xFD);
-    sendSpecial(1, 0xFD);
+  for (uint8_t i = 0; i < 2; ++i) {
+    if (running[i]) continue;
+    // Handle a fault that arrived just before the timer was stopped.
+    if (faultStopRequested[i]) {
+      faultStopRequested[i] = false;
+      stopMotorFrames(i);
+    }
+    feedback[i] = MotorFeedback{};
+    sumDeg[i] = 0.0f;
+    validSampleCount[i] = 0;
+    outputDeg[i] = NAN;
+    pollMotor(i, false);
+    // TX acceptance is not proof of connection: valid feedback is required.
+    const bool accepted = sendSpecial(i, 0xFC);
+    runStartUs[i] = micros();
+    running[i] = accepted;
+    if (!accepted) stopMotorFrames(i);
   }
   startTimer();
 }
 
 static void stopRun() {
-  stopTimer();                        // No concurrent TX during the stop sequence.
-  running = false;
-  faultStopRequested = false;
-  writeRaw(0, zeroFrame[0]);         // Best-effort zero before MIT exit.
-  writeRaw(1, zeroFrame[1]);
-  sendSpecial(0, 0xFD);
-  sendSpecial(1, 0xFD);
-  startTimer();                      // IDLE still drains CAN RX; print nan,nan.
+  stopTimer();
+  for (uint8_t i = 0; i < 2; ++i) {
+    const bool needsStop = running[i] || faultStopRequested[i];
+    running[i] = false;
+    faultStopRequested[i] = false;
+    if (needsStop) stopMotorFrames(i);
+  }
+  resetFeedbackAndAverage();
+  startTimer();
 }
 
 void setup() {
@@ -311,12 +339,13 @@ void setup() {
 
 void loop() {
   // Silent, optional commands. No CSV-breaking text is ever printed.
+  serviceMotorFaults();
   while (Serial.available()) {
     const char c = char(Serial.read());
     if (c == 'S' || c == 's') startRun();
     else if (c == 'X' || c == 'x') stopRun();
   }
-  if (faultStopRequested) stopRun();
+  serviceMotorFaults();
 
   if (outputReady) {
     float a1, a2;
