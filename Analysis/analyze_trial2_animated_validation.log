@@ -1,0 +1,16 @@
+Run: 20261126_180951_088579 | Teensy 1999.976000 Hz | rows 90000 / 54255
+G: minima (s) = 4.438 6.594 8.810 10.942 13.212 
+  Selected cycle 8.809600 to 10.941624 s (local), duration 2.132024 s
+G+FF: minima (s) = 2.451 4.498 6.631 8.807 10.925 13.001 
+  Selected cycle 2.450698 to 4.498222 s (local), duration 2.047523 s
+G+FF+RFOB: minima (s) = 2.300 4.541 6.726 8.856 11.011 13.281 
+  Selected cycle 2.299867 to 4.541393 s (local), duration 2.241525 s
+     Condition     LPF_RMS    LPF_RMS_Reduction_pct
+    ___________    _______    _____________________
+
+    "G"            1.9129                 0        
+    "G+FF"         1.6388            14.329        
+    "G+FF+RFOB"    1.1204            41.428        
+
+[Warning: The video's width and height has been padded to be a multiple of two as required by the H.264 codec.] 
+Output folder: C:\0Telepalpation_control\data_sync\20261126_180951_088579\matlab_analysis_animated
