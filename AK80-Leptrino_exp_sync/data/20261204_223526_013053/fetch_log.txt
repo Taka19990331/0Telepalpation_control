@@ -1,0 +1,9 @@
+DEVICE: communication online
+
+C:\0Telepalpation_control\SDlog\fetch_log.ps1 : Device rejected IDENTIFY: ERROR,UNKNOWN_COMMAND
+At C:\0Telepalpation_control\SDlog\fetch_log.ps1:291 char:3
++   Write-Error $_.Exception.Message
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,fetch_log.ps1
+ 
