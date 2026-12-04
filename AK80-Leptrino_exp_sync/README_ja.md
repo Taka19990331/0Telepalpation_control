@@ -1,5 +1,9 @@
 # AK80 + Leptrino 同期チャープ同定
 
+MITモードで18試行を連続自動実行する追加プログラムは[README_MIT_test_ja.md](README_MIT_test_ja.md)を参照してください。既存の手動チャープ実験は以下の説明どおりです。
+
+チャープ加振を行わず、AK80へ常時0 Nmを指令して外部からの手動逆駆動を計測する実験は[README_backdrive_power-off_ja.md](README_backdrive_power-off_ja.md)を参照してください。
+
 Teensy 4.1でAK80をチャープ加振し、AK側の位置・速度・入力トルク指令・AKフィードバックのトルク推定値と、Leptrinoの6軸実測値を同期して記録します。15回を1実験とし、ローター位置は各チャープの前に手動で調整します。
 
 ## フォルダ

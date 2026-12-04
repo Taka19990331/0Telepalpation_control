@@ -24,7 +24,9 @@ BAUD = 460800
 FS = 1200.0  # Confirmed on the current sensor; nominal sample rate [Hz]
 OUTPUT_DIR = Path(r"C:\0Telepalpation_control\data_Leptrino")
 AXES = ("Fx_N", "Fy_N", "Fz_N", "Mx_Nm", "My_Nm", "Mz_Nm")
-CSV_HEADER = ("sample_index", "time_sensor_s", "time_pc_s", "time_pc_ns", *AXES)
+CSV_HEADER = ("sample_index", "time_sensor_s", "time_pc_s", "time_pc_ns",
+              "pc_read_start_ns", "pc_read_end_ns", "pc_parse_timestamp_ns",
+              "read_batch_id", "read_batch_bytes", "frame_index_in_batch", *AXES)
 
 
 def command(cmd: int) -> bytes:
@@ -35,6 +37,8 @@ def command(cmd: int) -> bytes:
 
 @dataclass
 class Diagnostics:
+    read_calls: int = 0
+    read_bytes: int = 0
     valid_frames: int = 0
     bcc_errors: int = 0
     length_errors: int = 0
@@ -51,14 +55,23 @@ class FrameReader:
         self.frames = self._iter_frames()
 
     def read(self):
-        """Return (body, host processing time [ns]), or None on read timeout."""
+        """Return (body, timing/batch metadata), or None on read timeout."""
         return next(self.frames)
 
     def _iter_frames(self):
         state = 0
         body = bytearray()
+        read_batch_id = 0
         while True:
+            pc_read_start_ns = time.perf_counter_ns()
             chunk = self.ser.read(min(self.ser.in_waiting or 1, 65536))
+            pc_read_end_ns = time.perf_counter_ns()
+            self.diagnostics.read_calls += 1
+            self.diagnostics.read_bytes += len(chunk)
+            this_batch_id = read_batch_id
+            read_batch_id += 1
+            read_batch_bytes = len(chunk)
+            frame_index_in_batch = 0
             if not chunk:
                 yield None
                 continue
@@ -92,13 +105,24 @@ class FrameReader:
                         state = 0
                 elif state == 4:
                     state = 0
+                    frame_index = frame_index_in_batch
+                    frame_index_in_batch += 1
                     if not body or body[0] != len(body):
                         self.diagnostics.length_errors += 1
                     elif reduce(xor, body, 0x03) != b:
                         self.diagnostics.bcc_errors += 1
                     else:
                         self.diagnostics.valid_frames += 1
-                        yield bytes(body), time.perf_counter_ns()
+                        pc_parse_timestamp_ns = time.perf_counter_ns()
+                        metadata = {
+                            "pc_read_start_ns": pc_read_start_ns,
+                            "pc_read_end_ns": pc_read_end_ns,
+                            "pc_parse_timestamp_ns": pc_parse_timestamp_ns,
+                            "read_batch_id": this_batch_id,
+                            "read_batch_bytes": read_batch_bytes,
+                            "frame_index_in_batch": frame_index,
+                        }
+                        yield bytes(body), metadata
                 if state in (2, 3) and len(body) > 255:
                     self.diagnostics.length_errors += 1
                     state = 0
@@ -111,11 +135,19 @@ class Sample:
     time_sensor_s: float
     time_pc_s: float
     time_pc_ns: int
+    pc_read_start_ns: int
+    pc_read_end_ns: int
+    pc_parse_timestamp_ns: int
+    read_batch_id: int
+    read_batch_bytes: int
+    frame_index_in_batch: int
     values: tuple[float, ...]
 
     def csv_row(self):
         return (self.sample_index, f"{self.time_sensor_s:.9f}",
                 f"{self.time_pc_s:.9f}", self.time_pc_ns,
+                self.pc_read_start_ns, self.pc_read_end_ns, self.pc_parse_timestamp_ns,
+                self.read_batch_id, self.read_batch_bytes, self.frame_index_in_batch,
                 *(f"{v:.6f}" for v in self.values))
 
 
@@ -183,20 +215,29 @@ class Leptrino:
             self.ser = None
             raise
 
-    def _request(self, cmd: int, min_length: int, timeout: float = 2.0):
-        self.ser.write(command(cmd))
-        deadline = time.perf_counter() + timeout
-        while time.perf_counter() < deadline:
-            packet = self.reader.read()
-            if packet is None:
-                continue
-            p, _ = packet
-            if len(p) >= 4 and p[2] == cmd:
-                if p[3] != 0:
-                    raise RuntimeError(f"Command 0x{cmd:02X} failed: status 0x{p[3]:02X}")
-                if len(p) >= min_length:
-                    return p
-        raise TimeoutError(f"No valid reply for command 0x{cmd:02X}")
+    def _request(self, cmd: int, min_length: int, timeout: float = 2.0, attempts: int = 2):
+        for attempt in range(attempts):
+            self.ser.write(command(cmd))
+            deadline = time.perf_counter() + timeout
+            while time.perf_counter() < deadline:
+                packet = self.reader.read()
+                if packet is None:
+                    continue
+                p, _metadata = packet
+                if len(p) >= 4 and p[2] == cmd:
+                    if p[3] != 0:
+                        raise RuntimeError(f"Command 0x{cmd:02X} failed: status 0x{p[3]:02X}")
+                    if len(p) >= min_length:
+                        return p
+            if attempt + 1 < attempts:
+                time.sleep(0.1)
+        d = self.diagnostics
+        raise TimeoutError(
+            f"No valid reply for command 0x{cmd:02X} after {attempts} attempts "
+            f"(read_calls={d.read_calls}, read_bytes={d.read_bytes}, valid_frames={d.valid_frames}, "
+            f"BCC_errors={d.bcc_errors}, length_errors={d.length_errors}, framing_errors={d.framing_errors}). "
+            "Check that the selected COM port is the Leptrino sensor and that no other program has it open."
+        )
 
     def start(self):
         if self.ser is None or self.streaming:
@@ -216,7 +257,7 @@ class Leptrino:
         packet = self.reader.read()
         if packet is None:
             return None
-        p, now_ns = packet
+        p, timing = packet
         if len(p) < 3 or p[2] != 0x32:
             return None
         if len(p) < 20 or p[3] != 0:
@@ -225,7 +266,11 @@ class Leptrino:
         raw = struct.unpack_from("<6h", p, 4)
         k = self.sample_index
         self.sample_index += 1
-        return Sample(k, k / self.fs, (now_ns - self.t0_ns) / 1e9, now_ns,
+        parse_ns = timing["pc_parse_timestamp_ns"]
+        return Sample(k, k / self.fs, (parse_ns - self.t0_ns) / 1e9, parse_ns,
+                      timing["pc_read_start_ns"], timing["pc_read_end_ns"], parse_ns,
+                      timing["read_batch_id"], timing["read_batch_bytes"],
+                      timing["frame_index_in_batch"],
                       tuple(r * s for r, s in zip(raw, self.scale)))
 
     def stop(self):

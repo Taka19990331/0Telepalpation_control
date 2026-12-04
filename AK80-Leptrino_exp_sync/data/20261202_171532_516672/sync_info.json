@@ -1,0 +1,134 @@
+{
+  "experiment_datetime": "2026-12-02T17:15:32.516970+09:00",
+  "firmware": "AK80_Leptrino_MIT_test",
+  "teensy_port": "COM4",
+  "leptrino_port": "COM10",
+  "pc_clock": "time.perf_counter_ns",
+  "sync_method": "minimum RTT midpoint, pre/post affine drift correction",
+  "teensy_clock": "micros() uint32 rollover-unwrapped",
+  "teensy_feedback_timestamp_definition": "feedback_rx_timestamp_us is captured by the existing CAN receive polling handler, not a hardware receive timestamp.",
+  "teensy_pc_receive_timestamp_definition": "pc_receive_timestamp_ns is captured immediately after readline() returns; it is a USB/host receive observation, not the Teensy sample acquisition time.",
+  "leptrino_timestamp_definition": "time_pc_ns and pc_parse_timestamp_ns are parser completion times; pc_read_end_ns is shared by frames completed in the same serial read batch.",
+  "leptrino_sample_index_definition": "PC-side sequential index of valid received and parsed measurement samples; missing device samples cannot be inferred from it.",
+  "conditions": {
+    "chirp_count": 18,
+    "teensy_sampling_frequency_hz": 2000.0,
+    "leptrino_nominal_sampling_frequency_hz": 1200.0,
+    "sweep_duration_s": 20.0,
+    "start_frequency_hz": 0.5,
+    "end_frequency_hz": 100.0,
+    "trial_amplitudes_nm": [
+      0.3,
+      0.5,
+      0.7,
+      1.0,
+      3.0,
+      5.0
+    ],
+    "repetitions_per_amplitude": 3,
+    "amplitude_frequency_dependence": "none; constant amplitude",
+    "pre_hold_s": 1.0,
+    "post_hold_s": 1.0,
+    "trial_duration_s": 22.0,
+    "total_duration_s": 396.0,
+    "motor_profile": "80B",
+    "control_mode": "AK80 MIT torque command",
+    "kp": 0.0,
+    "kd": 0.0,
+    "torque_limit_nm": 15.0
+  },
+  "leptrino_zero_offset": [
+    15.507333333333333,
+    0.35433333333333333,
+    -14.177333333333333,
+    0.33213333333333334,
+    0.00302,
+    -0.011945
+  ],
+  "expected_teensy_sample_count": 792000,
+  "execution_status": "leptrino_stream_stalled",
+  "sync_pre": {
+    "rtt_min_ns": 272800,
+    "rtt_mean_ns": 349401,
+    "rtt_median_ns": 340950.0,
+    "best_rtt_ns": 272800,
+    "representative_teensy_us": 166847393,
+    "representative_pc_ns": 1733822303720900,
+    "uncertainty_estimate_ns": 136400.0
+  },
+  "sync_post": {},
+  "diagnostics": {},
+  "teensy_raw_samples_received": 0,
+  "invalid_teensy_data_rows": 11353,
+  "leptrino_logged_samples": 3238,
+  "leptrino_diagnostics_start": {
+    "read_calls": 34714,
+    "read_bytes": 434275,
+    "valid_frames": 17367,
+    "bcc_errors": 0,
+    "length_errors": 0,
+    "framing_errors": 0,
+    "rejected_samples": 1
+  },
+  "leptrino_diagnostics_end": {
+    "read_calls": 41229,
+    "read_bytes": 515313,
+    "valid_frames": 20606,
+    "bcc_errors": 0,
+    "length_errors": 0,
+    "framing_errors": 0,
+    "rejected_samples": 1
+  },
+  "experiment_start_pc_ns": 1733822347367300,
+  "teensy_status_at_stop": {
+    "ACTIVE": "0",
+    "DONE": "0",
+    "RUNNING": "0",
+    "COMM": "1",
+    "FAULT": "1",
+    "QUEUE_OVERRUNS": "0",
+    "MOTOR": "80B",
+    "CAN": "2",
+    "ID": "2"
+  },
+  "teensy_sample_queue_overruns": 0,
+  "error": "No Leptrino samples have been logged for over 3 seconds.",
+  "completed_trials": 0,
+  "communication_state_events": [
+    {
+      "pc_receive_timestamp_ns": 1733828027954300,
+      "state": "communication offline"
+    },
+    {
+      "pc_receive_timestamp_ns": 1733828127486500,
+      "state": "communication online"
+    }
+  ],
+  "teensy_diagnostic_messages": [
+    {
+      "pc_receive_timestamp_ns": 1733828026569300,
+      "message": "CHIRP_RESULT,Status,1,StopFlags,15"
+    },
+    {
+      "pc_receive_timestamp_ns": 1733828026672300,
+      "message": "TX_FAIL_POINT,0"
+    },
+    {
+      "pc_receive_timestamp_ns": 1733828026780400,
+      "message": "TX_FAIL_DETAIL,0"
+    },
+    {
+      "pc_receive_timestamp_ns": 1733828027057500,
+      "message": "CAN_ERROR_SOURCE,0,ESR1,40080,CAN_FAULT_STATE,0"
+    },
+    {
+      "pc_receive_timestamp_ns": 1733828027458200,
+      "message": "CAN_ERROR_EVENTS,0,ACK_ERROR_EVENTS,0,TX_ERROR_COUNT,0,RX_ERROR_COUNT,0"
+    },
+    {
+      "pc_receive_timestamp_ns": 1733828027815000,
+      "message": "RX_SEEN,11356,RX_VALID,11356,RX_REJECTED,0,RX_BUDGET_HITS,0"
+    }
+  ],
+  "finished_pc_timestamp_ns": 1733828980649700
+}

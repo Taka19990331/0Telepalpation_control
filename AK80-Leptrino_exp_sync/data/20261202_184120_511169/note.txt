@@ -1,0 +1,1 @@
+No movement, just to identify the sensor noise characteristics.

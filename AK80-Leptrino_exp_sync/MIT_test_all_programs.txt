@@ -1,0 +1,3139 @@
+========================================================================================
+SOURCE FILE: experiment_gui_MIT_test.py
+========================================================================================
+"""Automatic 18-trial MIT torque chirp GUI for the AK80 + Leptrino experiment."""
+from __future__ import annotations
+
+import queue
+import threading
+import time
+import tkinter as tk
+from tkinter import messagebox, ttk
+from pathlib import Path
+import experiment_MIT_test as experiment
+
+
+class ExperimentGUI:
+    def __init__(self, root):
+        self.root=root; root.title('AK80 MIT_test + Leptrino Experiment'); root.geometry('1040x720')
+        self.api=experiment.Experiment(); self.events=queue.Queue(); self.busy=False; self.closing=False
+        self.sensor_failure_reported=False
+        self.status=tk.StringVar(value='Connecting to Teensy and Leptrino…')
+        self.instruction=tk.StringVar(value='Waiting for the Teensy motor communication status…')
+        self.teensy_comm=tk.StringVar(value='Teensy USB: connecting | AK communication: unknown')
+        self.sensor=tk.StringVar(value='Leptrino: connecting…'); self.output=tk.StringVar(value='Output: —')
+        top=ttk.Frame(root,padding=14); top.pack(fill='both',expand=True)
+        ttk.Label(top,text='AK80 MIT Torque Chirp Test (18 trials)',font=('Segoe UI',18,'bold')).pack(anchor='w')
+        ttk.Label(top,textvariable=self.status,font=('Segoe UI',12,'bold')).pack(anchor='w',pady=(12,3))
+        ttk.Label(top,textvariable=self.instruction,font=('Segoe UI',13),wraplength=980).pack(anchor='w',pady=(0,8))
+        ttk.Label(top,textvariable=self.teensy_comm).pack(anchor='w',pady=(0,7))
+        self.progress=ttk.Progressbar(top,maximum=experiment.CHIRP_COUNT,length=750,mode='determinate')
+        self.progress.pack(anchor='w',pady=(0,10))
+        buttons=ttk.Frame(top); buttons.pack(fill='x',pady=5)
+        self.init_button=ttk.Button(buttons,text='Initiate Experiment',command=self.initiate); self.init_button.pack(side='left',padx=(0,8))
+        self.tare_button=ttk.Button(buttons,text='Zero Calibration',command=self.tare); self.tare_button.pack(side='left',padx=(0,8))
+        self.abort_button=ttk.Button(buttons,text='Abort Experiment',command=self.abort,state='disabled'); self.abort_button.pack(side='left')
+        ttk.Label(top,textvariable=self.sensor).pack(anchor='w',pady=(8,4))
+        self.canvas=tk.Canvas(top,height=340,background='#111827',highlightthickness=0)
+        self.canvas.pack(fill='both',expand=True,pady=6)
+        ttk.Label(top,textvariable=self.output,wraplength=980).pack(anchor='w',pady=4)
+        self.log=tk.Text(top,height=5,state='disabled',wrap='word'); self.log.pack(fill='x',pady=(3,0))
+        self._action('Connect',self.api.connect,self._connected)
+        root.protocol('WM_DELETE_WINDOW',self.close); root.after(200,self.poll)
+
+    def message(self,text):
+        self.log.configure(state='normal'); self.log.insert('end',str(text)+'\n'); self.log.see('end'); self.log.configure(state='disabled')
+
+    def _action(self,name,fn,done=None):
+        if self.busy: return
+        self.busy=True; self.status.set(name+'…')
+        for b in (self.init_button,self.tare_button,self.abort_button): b.configure(state='disabled')
+        def run():
+            try: self.events.put((name,fn(),done,None))
+            except Exception as exc: self.events.put((name,None,done,exc))
+        threading.Thread(target=run,name='GUI action',daemon=True).start()
+
+    def _update_buttons(self):
+        if self.busy: return
+        online=self.api.communication_online is True
+        if self.api.completed:
+            self.init_button.configure(state='normal' if online else 'disabled')
+            self.tare_button.configure(state='normal'); self.abort_button.configure(state='disabled')
+        elif self.api.active:
+            self.init_button.configure(state='disabled')
+            self.tare_button.configure(state='disabled'); self.abort_button.configure(state='normal')
+        else:
+            self.init_button.configure(state='normal' if online else 'disabled')
+            self.tare_button.configure(state='normal'); self.abort_button.configure(state='disabled')
+
+    def _connected(self,_):
+        self.teensy_comm.set(self._comm_text())
+        if self.api.communication_online:
+            self.instruction.set('Teensy motor communication is online. You can initiate the experiment.')
+        else:
+            self.instruction.set('Teensy USB is connected, but motor communication is offline. Wait for automatic reconnect.')
+
+    def _comm_text(self):
+        state='online' if self.api.communication_online is True else ('offline / reconnecting' if self.api.communication_online is False else 'waiting for status')
+        return f'Teensy USB: connected | AK communication: {state}'
+
+    def initiate(self):
+        def done(path):
+            self.sensor_failure_reported=False
+            self.progress['value']=0; self.output.set('Output folder: '+path)
+            self.instruction.set('All 18 trials are running automatically. Keep clear of the setup until completion.')
+            self.message('Experiment initialized. Teensy SD logging and continuous Leptrino logging are active.')
+        self._action('Initiating experiment and synchronizing clocks',self.api.initiate_experiment,done)
+
+    def tare(self):
+        self._action('Zeroing Leptrino',self.api.zero_calibration,
+                     lambda r:self.message('Leptrino zero offset (Fx,Fy,Fz,Mx,My,Mz): '+', '.join(f'{x:+.6g}' for x in r)))
+
+    def abort(self):
+        if messagebox.askyesno('Abort experiment','Stop the active experiment and keep the raw logs as an incomplete run?'):
+            self._action('Stopping and saving raw logs',
+                lambda:self.api.abort('User aborted from GUI','aborted'),
+                lambda _:self._aborted())
+
+    def _aborted(self):
+        folder=str(self.api.folder) if self.api.folder else 'unknown folder'
+        self.instruction.set('Experiment stopped. Incomplete raw logs and status were saved.')
+        self.output.set('Incomplete raw logs: '+folder)
+        self.message('Experiment stopped; raw logs retained in '+folder)
+
+    def poll(self):
+        if self.closing: return
+        while True:
+            try: name,result,done,error=self.events.get_nowait()
+            except queue.Empty: break
+            self.busy=False
+            if error:
+                self.status.set('Error: '+str(error)); self.message(name+': '+str(error))
+                if self.api.folder and not self.api.completed:
+                    self.output.set('Incomplete raw logs: '+str(self.api.folder))
+                    self.instruction.set('The run is incomplete. Any raw logs acquired so far are retained in the experiment folder.')
+            else:
+                self.status.set(name+' complete')
+                if done: done(result)
+            self._update_buttons()
+        if self.api.lep:
+            history,rate,count,offset,logging,logged,last_sample_ns=self.api.lep.snapshot()
+            sensor_error=(' | ERROR: '+self.api.lep.error) if self.api.lep.error else ''
+            self.sensor.set(f'Leptrino: {rate:.1f} Hz | {count:,} received | {logged:,} logged | log '+('ON' if logging else 'OFF')+sensor_error)
+            self.draw(history)
+            if self.api.active and self.api.run_started_ns:
+                elapsed=max(0.0,(time.perf_counter_ns()-self.api.run_started_ns)/1e9)
+                trials=min(experiment.CHIRP_COUNT,int(elapsed//22.0))
+                self.progress['value']=min(experiment.CHIRP_COUNT,elapsed/396.0*experiment.CHIRP_COUNT)
+                self.status.set(f'MIT_test running | {min(elapsed,396.0):.0f}/396 s | about {trials}/18 trials complete')
+            if self.api.active and self.api.lep.error and not self.sensor_failure_reported:
+                self.sensor_failure_reported=True
+                detail=self.api.lep.error
+                self.status.set('Leptrino acquisition error')
+                self.instruction.set('Leptrino acquisition failed. Stopping the experiment: '+detail)
+                self._action('Stopping after Leptrino acquisition error',
+                             lambda:self.api.abort(detail,'leptrino_acquisition_error'),
+                             lambda _:self._aborted())
+            if self.api.active and self.api.error and not self.sensor_failure_reported:
+                self.sensor_failure_reported=True
+                detail='Teensy serial reader failed: '+self.api.error
+                self.status.set('Teensy acquisition communication error')
+                self.instruction.set(detail+' Stopping while preserving the raw logs.')
+                self._action('Stopping after Teensy communication error',
+                             lambda:self.api.abort(detail,'teensy_communication_error'),
+                             lambda _:self._aborted())
+            if self.api.active and not self.busy and logging and last_sample_ns and time.perf_counter_ns()-last_sample_ns>3_000_000_000:
+                if not self.sensor_failure_reported:
+                    self.sensor_failure_reported=True
+                    detail='No Leptrino samples have been logged for over 3 seconds.'
+                    self.status.set('Leptrino sample stream stalled')
+                    self.instruction.set(detail+' Stopping the experiment; check the sensor USB connection and COM port.')
+                    self._action('Stopping after Leptrino stream stalled',
+                                 lambda:self.api.abort(detail,'leptrino_stream_stalled'),
+                                 lambda _:self._aborted())
+        for kind,value in self.api.poll_events():
+            if kind=='communication_state':
+                self.teensy_comm.set(self._comm_text())
+                if self.api.active and value is False and self.api.run_started_ns and time.perf_counter_ns()-self.api.run_started_ns < 396_000_000_000:
+                    self.instruction.set('AK communication is offline. The experiment has stopped; check the Teensy status.')
+                elif not self.api.active and value is True and not self.api.completed:
+                    self.instruction.set('Teensy motor communication is online. You can initiate the experiment.')
+                self._update_buttons()
+            elif kind=='chirp_done':
+                self.progress['value']=value
+                if value<experiment.CHIRP_COUNT:
+                    self.status.set(f'{value}/18 trials done')
+                    self.instruction.set('Continuous data collection is still running.')
+                else:
+                    self.status.set('18/18 trials done. Saving synchronized data…')
+                    self.instruction.set('All trials finished. Synchronizing clocks and saving the experiment CSV…')
+            elif kind=='experiment_done':
+                self._action('Downloading Teensy SD log and synchronizing',self.api.finish_experiment,self._saved)
+            elif kind=='experiment_error':
+                self.status.set(f'Teensy stopped the experiment (fault {value}).')
+                self.instruction.set('Acquisition stopped after a Teensy fault. The incomplete raw logs are being saved.')
+                self._action('Saving incomplete acquisition',
+                             lambda:self.api.abort(f'Teensy fault {value}','teensy_fault'),
+                             lambda _:self._aborted())
+        self.root.after(200,self.poll)
+
+    def _saved(self,path):
+        self.progress['value']=experiment.CHIRP_COUNT
+        self.status.set('Experiment done. Data successfully saved.')
+        self.instruction.set('Experiment done. SD binary, converted CSV, synchronized CSV, and sensor logs were saved ('+Path(path).name+').')
+        self.output.set('Saved Teensy SD binary, raw logs, and synchronized CSV: '+path)
+        self.message('Teensy SD binary, converted raw CSV, Leptrino raw log, SYNC trials, diagnostics, and synchronized CSV saved in '+str(Path(path).parent))
+
+    def draw(self,history):
+        c=self.canvas; c.delete('all'); w=max(400,c.winfo_width()); h=max(220,c.winfo_height())
+        c.create_text(12,12,anchor='nw',fill='white',text='Live Leptrino preview')
+        if len(history)<2: return
+        rows=history[-min(len(history),900):]; colors=('#38bdf8','#fb923c','#4ade80','#c084fc','#f472b6','#facc15')
+        labels=('Fx N','Fy N','Fz N','Mx Nm','My Nm','Mz Nm')
+        for i in range(6):
+            vals=[r[i+1] for r in rows]; lo=min(vals); hi=max(vals); span=max(hi-lo,1e-9)
+            y0=40+i*(h-55)/6; yc=y0+(h-55)/12; points=[]
+            for j,v in enumerate(vals):
+                x=78+j*(w-95)/max(1,len(vals)-1); y=y0+(1-(v-lo)/span)*(h-55)/6; points.extend((x,y))
+            c.create_text(8,yc,anchor='w',fill=colors[i],text=labels[i],font=('Segoe UI',9))
+            if len(points)>=4: c.create_line(*points,fill=colors[i],width=1.2)
+
+    def close(self):
+        if self.busy: return
+        self.closing=True; self.api.close(); self.root.destroy()
+
+
+def main():
+    root=tk.Tk(); ExperimentGUI(root); root.mainloop()
+
+if __name__=='__main__': main()
+
+
+========================================================================================
+SOURCE FILE: experiment_MIT_test.py
+========================================================================================
+"""Synchronized 18-trial AK80 MIT torque chirp acquisition (Windows / Python 3)."""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import os
+import statistics
+import subprocess
+import sys
+import threading
+import time
+from collections import deque
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+import leptrino_logger as lep
+import convert_MIT_test_sd as mit_sd
+
+TEENSY_PORT = 'COM4'
+LEPTRINO_PORT = 'COM10'
+TEENSY_FS = 2000.0
+LEPTRINO_FS = 1200.0
+SYNC_TRIALS = 100
+CHIRP_COUNT = 18
+EXPECTED_TEENSY_SAMPLES = int(396.0 * TEENSY_FS)
+TRIAL_AMPLITUDES_NM = (0.3, 0.5, 0.7, 1.0, 3.0, 5.0)
+SYNC_FIELDS = ('trial_index', 't0_ns', 't1_ns', 'teensy_us', 'teensy_us_unwrapped',
+               'rtt_ns', 'pc_mid_ns', 'sync_response_pc_ns')
+DATA_DIR = ROOT / 'data'
+WRAP = 1 << 32
+CONDITIONS = {
+    'chirp_count': CHIRP_COUNT, 'teensy_sampling_frequency_hz': TEENSY_FS,
+    'leptrino_nominal_sampling_frequency_hz': LEPTRINO_FS,
+    'sweep_duration_s': 20.0, 'start_frequency_hz': 0.5, 'end_frequency_hz': 100.0,
+    'trial_amplitudes_nm': TRIAL_AMPLITUDES_NM, 'repetitions_per_amplitude': 3,
+    'amplitude_frequency_dependence': 'none; constant amplitude',
+    'pre_hold_s': 1.0, 'post_hold_s': 1.0, 'trial_duration_s': 22.0,
+    'total_duration_s': 396.0, 'motor_profile': '80B (CAN2 / ID2)',
+    'control_mode': 'AK80 MIT torque command', 'kp': 0.0, 'kd': 0.0,
+    'torque_limit_nm': 15.0,
+}
+
+
+def sync_trials(send_sync, count=SYNC_TRIALS, anchor=None, on_trial=None):
+    rows=[]; previous=None; epoch=0
+    for i in range(count):
+        t0=time.perf_counter_ns(); response=send_sync(); t1=time.perf_counter_ns()
+        raw, response_pc_ns = response if isinstance(response, tuple) else (response, None)
+        raw &= 0xffffffff
+        if previous is None and anchor is not None: epoch=max(0, round((anchor-raw)/WRAP)*WRAP)
+        if previous is not None and raw < previous and previous-raw > WRAP//2: epoch += WRAP
+        unwrapped=epoch+raw; previous=raw
+        row={'trial_index':i,'t0_ns':t0,'t1_ns':t1,'teensy_us':raw,
+             'teensy_us_unwrapped':unwrapped,'rtt_ns':t1-t0,'pc_mid_ns':(t0+t1)//2,
+             'sync_response_pc_ns':response_pc_ns}
+        rows.append(row)
+        if on_trial: on_trial(row)
+    best=min(rows,key=lambda r:r['rtt_ns'])
+    return rows, {'rtt_min_ns':min(r['rtt_ns'] for r in rows),
+                  'rtt_mean_ns':statistics.mean(r['rtt_ns'] for r in rows),
+                  'rtt_median_ns':statistics.median(r['rtt_ns'] for r in rows),
+                  'best_rtt_ns':best['rtt_ns'], 'representative_teensy_us':best['teensy_us_unwrapped'],
+                  'representative_pc_ns':best['pc_mid_ns'], 'uncertainty_estimate_ns':best['rtt_ns']/2}
+
+
+def write_sync_trials(folder, label, rows):
+    path=Path(folder)/f'sync_{label}.csv'
+    with path.open('w',newline='',encoding='utf-8') as f:
+        writer=csv.DictWriter(f,fieldnames=SYNC_FIELDS); writer.writeheader()
+        writer.writerows(rows)
+    return path
+
+
+def read_sync_trials(folder, label):
+    with (Path(folder)/f'sync_{label}.csv').open(newline='',encoding='utf-8-sig') as f:
+        return [{k:(int(v) if v not in ('',None) else None) for k,v in row.items()}
+                for row in csv.DictReader(f)]
+
+
+def sync_stats(rows):
+    if not rows: raise RuntimeError('Synchronization trial CSV is empty.')
+    best=min(rows,key=lambda row:row['rtt_ns'])
+    return {'rtt_min_ns':min(r['rtt_ns'] for r in rows),
+            'rtt_mean_ns':statistics.mean(r['rtt_ns'] for r in rows),
+            'rtt_median_ns':statistics.median(r['rtt_ns'] for r in rows),
+            'best_rtt_ns':best['rtt_ns'],
+            'representative_teensy_us':best['teensy_us_unwrapped'],
+            'representative_pc_ns':best['pc_mid_ns'],
+            'uncertainty_estimate_ns':best['rtt_ns']/2}
+
+
+def write_json_atomic(path, data):
+    path=Path(path); temp=path.with_suffix(path.suffix+'.tmp')
+    with temp.open('w',encoding='utf-8') as f:
+        json.dump(data,f,ensure_ascii=False,indent=2); f.write('\n')
+    os.replace(temp,path)
+
+
+class OnlineStats:
+    def __init__(self): self.n=0; self.mean=0.0; self.m2=0.0; self.minimum=None; self.maximum=None
+    def add(self,value):
+        value=float(value); self.n+=1; delta=value-self.mean; self.mean+=delta/self.n
+        self.m2+=delta*(value-self.mean)
+        self.minimum=value if self.minimum is None else min(self.minimum,value)
+        self.maximum=value if self.maximum is None else max(self.maximum,value)
+    def summary(self):
+        return {'count':self.n,'mean':self.mean if self.n else None,
+                'std':math.sqrt(self.m2/(self.n-1)) if self.n>1 else None,
+                'min':self.minimum,'max':self.maximum}
+
+
+def _relative_linear_fit(folder, first_sync, last_sync):
+    slope=(last_sync['representative_pc_ns']-first_sync['representative_pc_ns'])/(
+        last_sync['representative_teensy_us']-first_sync['representative_teensy_us'])
+    drift_ppm=(slope/1000.0-1.0)*1e6
+    n=0; x0=y0=None; sx=sy=sxx=sxy=0.0
+    lep_batch_interval=OnlineStats(); batch_size=OnlineStats()
+    previous_read_end=None; previous_batch=None; previous_batch_end=None; batch_bytes=None
+    lep_errors={}
+    with (Path(folder)/'leptrino_raw.csv').open(newline='',encoding='utf-8-sig') as f:
+        for row in csv.DictReader(f):
+            x=int(row['sample_index']); y=int(row['time_pc_ns'])
+            if x0 is None: x0=x; y0=y
+            dx=float(x-x0); dy=float(y-y0)
+            n+=1; sx+=dx; sy+=dy; sxx+=dx*dx; sxy+=dx*dy
+            read_end=int(row['pc_read_end_ns'])
+            if previous_read_end is not None: lep_errors.setdefault('pc_read_end_sample_interval_ns',OnlineStats()).add(read_end-previous_read_end)
+            previous_read_end=read_end
+            batch_id=int(row['read_batch_id']); current_bytes=int(row['read_batch_bytes'])
+            if previous_batch is None:
+                previous_batch=batch_id; batch_bytes=current_bytes; previous_batch_end=read_end
+            elif batch_id==previous_batch:
+                pass
+            else:
+                batch_size.add(batch_bytes)
+                if previous_batch_end is not None:
+                    # Each batch timestamp is shared by all its completed frames.
+                    lep_batch_interval.add(read_end-previous_batch_end)
+                previous_batch_end=read_end
+                previous_batch=batch_id; batch_bytes=current_bytes
+        if previous_batch is not None: batch_size.add(batch_bytes)
+    if n<2: raise RuntimeError('Leptrino raw log has fewer than two samples.')
+    denom=n*sxx-sx*sx
+    if denom<=0: raise RuntimeError('Leptrino relative sample-clock regression is degenerate.')
+    slope_l=(n*sxy-sx*sy)/denom
+    intercept_l=y0-slope_l*x0
+    if slope_l<=0: raise RuntimeError('Leptrino sample-clock regression has a nonpositive slope.')
+    return {'teensy_a_ns_per_us':slope,'teensy_b_ns':first_sync['representative_pc_ns']-slope*first_sync['representative_teensy_us'],
+            'teensy_anchor_us':first_sync['representative_teensy_us'],'teensy_anchor_pc_ns':first_sync['representative_pc_ns'],
+            'teensy_post_anchor_us':last_sync['representative_teensy_us'],'teensy_post_anchor_pc_ns':last_sync['representative_pc_ns'],
+            'teensy_drift_ppm':drift_ppm,'leptrino_a_ns_per_sample':slope_l,
+            'leptrino_b_ns':intercept_l,'leptrino_reference_sample_index':x0,
+            'leptrino_reference_pc_ns':y0,'leptrino_estimated_sampling_frequency_hz':1e9/slope_l,
+            'leptrino_sampling_drift_from_nominal_ppm':(1e9/slope_l/LEPTRINO_FS-1.0)*1e6,
+            'leptrino_fit_sample_count':n,'leptrino_batch_size_bytes':batch_size.summary(),
+            'leptrino_pc_read_end_sample_interval_ns':lep_errors.get('pc_read_end_sample_interval_ns',OnlineStats()).summary(),
+            'leptrino_pc_read_end_batch_interval_ns':lep_batch_interval.summary()}
+
+
+def _iter_unwrapped_teensy(path, anchor_us, anchor_pc_ns, teensy_slope, diagnostics):
+    previous_raw=None; epoch=0; previous_index=None; previous_timestamp=None
+    index_missing=0; received=0; in_range_unique=0; duplicate_indices=0
+    control_period=OnlineStats(); observed_record_interval=OnlineStats()
+    feedback_age=OnlineStats(); feedback_update_interval=OnlineStats()
+    feedback_reuse=0; feedback_sequence_gaps=0; previous_feedback_sequence=None; previous_feedback_rx=None
+    pc_arrival_residual=OnlineStats()
+    with Path(path).open(newline='',encoding='utf-8-sig') as f:
+        for row in csv.DictReader(f):
+            raw=int(row['timestamp_us'])&0xffffffff
+            if previous_raw is None:
+                epoch=max(0,round((anchor_us-raw)/WRAP))*WRAP
+            elif raw<previous_raw and previous_raw-raw>WRAP//2:
+                epoch+=WRAP
+            absolute_us=epoch+raw; previous_raw=raw
+            index=int(row['sample_index']); received+=1
+            if 0<=index<EXPECTED_TEENSY_SAMPLES and index!=previous_index: in_range_unique+=1
+            if previous_index is None:
+                if index>0: index_missing+=index
+            elif index>previous_index+1:
+                index_missing+=index-previous_index-1
+            elif index==previous_index:
+                duplicate_indices+=1
+            if previous_timestamp is not None:
+                dt=absolute_us-previous_timestamp
+                index_delta=index-previous_index
+                if dt>=0 and index_delta>0:
+                    control_period.add(dt/index_delta)
+                    observed_record_interval.add(dt)
+            previous_index=index; previous_timestamp=absolute_us
+            age=int(row['feedback_age_us']); feedback_age.add(age)
+            sequence=int(row['feedback_sequence'])&0xffffffff
+            feedback_rx=int(row['feedback_rx_timestamp_us'])&0xffffffff
+            if previous_feedback_sequence is not None:
+                seq_delta=(sequence-previous_feedback_sequence)&0xffffffff
+                if seq_delta==0: feedback_reuse+=1
+                else:
+                    if seq_delta>1 and seq_delta<WRAP//2: feedback_sequence_gaps+=seq_delta-1
+                    rx_delta=(feedback_rx-previous_feedback_rx)&0xffffffff
+                    if rx_delta<WRAP//2: feedback_update_interval.add(rx_delta)
+            previous_feedback_sequence=sequence; previous_feedback_rx=feedback_rx
+            mapped_pc=int(anchor_pc_ns+teensy_slope*(absolute_us-anchor_us))
+            receive_text=row.get('pc_receive_timestamp_ns','')
+            if receive_text: pc_arrival_residual.add(int(receive_text)-mapped_pc)
+            yield mapped_pc,row,absolute_us
+    if previous_index is not None and previous_index<EXPECTED_TEENSY_SAMPLES-1:
+        index_missing+=EXPECTED_TEENSY_SAMPLES-1-previous_index
+    diagnostics.update({
+        'teensy_expected_sample_count':EXPECTED_TEENSY_SAMPLES,'teensy_actual_received_sample_count':received,
+        'teensy_unique_indices_in_expected_range':in_range_unique,
+        'teensy_sample_index_missing_count':max(index_missing,EXPECTED_TEENSY_SAMPLES-in_range_unique),
+        'teensy_duplicate_sample_index_count':duplicate_indices,
+        'teensy_invalid_data_row_count':0,
+        'teensy_control_period_us':control_period.summary(),
+        'teensy_observed_record_interval_us':observed_record_interval.summary(),
+        'teensy_pc_receive_minus_affine_sample_time_ns':pc_arrival_residual.summary(),
+        'ak_feedback_update_interval_us':feedback_update_interval.summary(),
+        'ak_feedback_sequence_gap_count':feedback_sequence_gaps,
+        'ak_feedback_same_sequence_reuse_count':feedback_reuse,
+        'ak_feedback_age_us':feedback_age.summary()})
+
+
+def resynchronize_folder(folder):
+    """Rebuild synchronized output using only files already saved in a run folder."""
+    folder=Path(folder)
+    info_path=folder/'sync_info.json'
+    with info_path.open(encoding='utf-8-sig') as f: info=json.load(f)
+    pre_rows=read_sync_trials(folder,'pre'); post_rows=read_sync_trials(folder,'post')
+    pre_stats=sync_stats(pre_rows); post_stats=sync_stats(post_rows)
+    transform=_relative_linear_fit(folder,pre_stats,post_stats)
+    anchor_us=pre_stats['representative_teensy_us']; anchor_pc_ns=pre_stats['representative_pc_ns']
+    teensy_slope=transform['teensy_a_ns_per_us']
+    lep_slope=transform['leptrino_a_ns_per_sample']; lep_x0=transform['leptrino_reference_sample_index']
+    lep_y0=transform['leptrino_reference_pc_ns']
+    output_csv=folder/info.get('synchronized_csv_filename',f'AK80_Leptrino_MIT_test_{folder.name}.csv')
+    diagnostic_path=folder/'sync_diagnostics.csv'
+    diag_fields=('record_type','leptrino_sample_index','target_pc_timestamp_ns','reason','teensy_interval_ns','detail')
+    exclusion_count=0; written=0; first_teensy_pc=None; first_lep_pc=None
+    lep_residual=OnlineStats(); lep_pc_sample_interval=OnlineStats(); lep_batch_interval=OnlineStats()
+    lep_previous_parse=None; lep_previous_batch=None; lep_previous_batch_end=None
+    lep_batch_sizes=OnlineStats()
+    axes=list(lep.AXES); lep_cols=axes+[f'{axis}_tare' for axis in axes]
+    base_fields=['time_common_s','chirp_index','phase','teensy_timestamp_us','teensy_position_rad','teensy_speed_rad_s',
+                 'teensy_input_torque_nm','ak_output_torque_estimate_nm','leptrino_sample_index',*lep_cols]
+    extra_fields=['teensy_sample_index','teensy_pc_receive_timestamp_ns','teensy_feedback_rx_timestamp_us',
+                  'teensy_feedback_sequence','teensy_feedback_age_us','leptrino_time_sensor_s','leptrino_time_pc_s',
+                  'leptrino_time_pc_ns','leptrino_pc_read_start_ns','leptrino_pc_read_end_ns',
+                  'leptrino_pc_parse_timestamp_ns','leptrino_read_batch_id','leptrino_read_batch_bytes',
+                  'leptrino_frame_index_in_batch']
+    with (folder/'leptrino_raw.csv').open(newline='',encoding='utf-8-sig') as lep_source:
+        lep_reader=iter(csv.DictReader(lep_source))
+        try: first_l_row=next(lep_reader)
+        except StopIteration: raise RuntimeError('Leptrino raw log is empty.')
+        first_lep_pc=int(lep_y0+lep_slope*(int(first_l_row['sample_index'])-lep_x0))
+        teensy_diag={}
+        t_iter=iter(_iter_unwrapped_teensy(folder/'teensy_raw.csv',anchor_us,anchor_pc_ns,teensy_slope,teensy_diag))
+        try: t_prev=next(t_iter); t_next=next(t_iter)
+        except StopIteration: raise RuntimeError('Teensy raw log has fewer than two samples.')
+        first_teensy_pc=t_prev[0]
+        common0=min(first_teensy_pc,first_lep_pc)
+        lep_source.seek(0); lep_reader=iter(csv.DictReader(lep_source))
+        with diagnostic_path.open('w',newline='',encoding='utf-8') as df, output_csv.open('w',newline='',encoding='utf-8') as out:
+            dw=csv.DictWriter(df,fieldnames=diag_fields); dw.writeheader()
+            for key,value in info.items(): out.write('# '+key+','+json.dumps(value,ensure_ascii=False)+'\n')
+            out.write('# clock_drift_ppm,'+f'{transform["teensy_drift_ppm"]:.6f}'+'\n')
+            out.write('# leptrino_estimated_sampling_frequency_hz,'+f'{transform["leptrino_estimated_sampling_frequency_hz"]:.6f}'+'\n')
+            out.write('# sync_note,"USB and sensor internal latency are not estimated or corrected."\n')
+            writer=csv.DictWriter(out,fieldnames=base_fields+extra_fields); writer.writeheader()
+            for lr in lep_reader:
+                index=int(lr['sample_index']); target=int(lep_y0+lep_slope*(index-lep_x0))
+                parse_ns=int(lr['time_pc_ns']); lep_residual.add(parse_ns-target)
+                if lep_previous_parse is not None: lep_pc_sample_interval.add(parse_ns-lep_previous_parse)
+                lep_previous_parse=parse_ns
+                bid=int(lr['read_batch_id']); bend=int(lr['pc_read_end_ns']); bsize=int(lr['read_batch_bytes'])
+                if bid!=lep_previous_batch:
+                    lep_batch_sizes.add(bsize)
+                    if lep_previous_batch_end is not None: lep_batch_interval.add(bend-lep_previous_batch_end)
+                    lep_previous_batch_end=bend
+                    lep_previous_batch=bid
+                while t_next is not None and t_next[0]<target:
+                    t_prev=t_next
+                    try: t_next=next(t_iter)
+                    except StopIteration: t_next=None; break
+                reason=''; gap=None
+                if t_next is None: reason='after_last_teensy_sample'
+                else:
+                    gap=t_next[0]-t_prev[0]
+                    if target<t_prev[0]: reason='before_first_teensy_sample'
+                    elif gap<=0: reason='nonpositive_teensy_interval'
+                    elif gap>3_000_000: reason='teensy_interval_exceeds_3ms'
+                if reason:
+                    exclusion_count+=1
+                    dw.writerow({'record_type':'excluded_leptrino_sample','leptrino_sample_index':index,
+                        'target_pc_timestamp_ns':target,'reason':reason,'teensy_interval_ns':gap or '',
+                        'detail':'No forced interpolation was applied.'})
+                    continue
+                a,b=t_prev[1],t_next[1]; fraction=(target-t_prev[0])/gap
+                def interp(key): return float(a[key])*(1-fraction)+float(b[key])*fraction
+                near=a if fraction<.5 else b
+                row={'time_common_s':f'{(target-common0)/1e9:.9f}',
+                     'chirp_index':near['chirp_index'],'phase':near['phase'],'teensy_timestamp_us':near['timestamp_us'],
+                     'teensy_position_rad':f'{interp("position_rad"):.9f}','teensy_speed_rad_s':f'{interp("speed_rad_s"):.9f}',
+                     'teensy_input_torque_nm':f'{interp("input_torque_nm"):.7f}',
+                     'ak_output_torque_estimate_nm':f'{interp("ak_output_torque_estimate_nm"):.7f}',
+                     'leptrino_sample_index':index}
+                row.update({col:lr[col] for col in lep_cols})
+                row.update({'teensy_sample_index':near['sample_index'],
+                    'teensy_pc_receive_timestamp_ns':near['pc_receive_timestamp_ns'],
+                    'teensy_feedback_rx_timestamp_us':near['feedback_rx_timestamp_us'],
+                    'teensy_feedback_sequence':near['feedback_sequence'],'teensy_feedback_age_us':near['feedback_age_us'],
+                    'leptrino_time_sensor_s':lr['time_sensor_s'],'leptrino_time_pc_s':lr['time_pc_s'],
+                    'leptrino_time_pc_ns':lr['time_pc_ns'],'leptrino_pc_read_start_ns':lr['pc_read_start_ns'],
+                    'leptrino_pc_read_end_ns':lr['pc_read_end_ns'],'leptrino_pc_parse_timestamp_ns':lr['pc_parse_timestamp_ns'],
+                    'leptrino_read_batch_id':lr['read_batch_id'],'leptrino_read_batch_bytes':lr['read_batch_bytes'],
+                    'leptrino_frame_index_in_batch':lr['frame_index_in_batch']})
+                writer.writerow(row); written+=1
+    if written==0: raise RuntimeError('No synchronized rows could be written; check the raw logs and sync anchors.')
+    # Drain Teensy generator so its streamed diagnostics are finalized.
+    if t_next is not None:
+        for _ in t_iter: pass
+    diag={'synchronized_rows_written':written,'leptrino_samples_excluded':exclusion_count,
+          **teensy_diag,'teensy_invalid_data_row_count':int(info.get('invalid_teensy_data_rows',0)),
+          'teensy_sample_queue_overruns':info.get('teensy_sample_queue_overruns'),
+          'leptrino_valid_samples_logged':transform['leptrino_fit_sample_count'],
+          'leptrino_regression_residual_ns':lep_residual.summary(),
+          'leptrino_pc_parse_sample_interval_ns':lep_pc_sample_interval.summary(),
+          'leptrino_pc_read_end_batch_interval_ns':lep_batch_interval.summary(),
+          'leptrino_read_batch_size_bytes':lep_batch_sizes.summary(),
+          'leptrino_error_counters_start':info.get('leptrino_diagnostics_start',{}),
+          'leptrino_error_counters_end':info.get('leptrino_diagnostics_end',{}),
+          'leptrino_error_counter_delta':{k:int(info.get('leptrino_diagnostics_end',{}).get(k,0))-int(info.get('leptrino_diagnostics_start',{}).get(k,0))
+             for k in ('valid_frames','bcc_errors','length_errors','framing_errors','rejected_samples')},
+          'sync_exclusion_policy':'Rows with no bracket or a Teensy interval >3 ms are excluded and listed in sync_diagnostics.csv.'}
+    info.update({'sync_pre':pre_stats,'sync_post':post_stats,'sync_transform':transform,
+                 'diagnostics':diag,'synchronized_csv_filename':output_csv.name,
+                 'last_resynchronization_pc_timestamp_ns':time.perf_counter_ns()})
+    write_json_atomic(info_path,info)
+    return info
+
+
+class LepAcquisition:
+    def __init__(self, port):
+        self.port=port; self.lock=threading.RLock(); self.ready=threading.Event(); self.stop_event=threading.Event()
+        self.log_open=threading.Event(); self.log_closed=threading.Event(); self.log_closed.set()
+        self.capture_paused=threading.Event(); self.capture_paused.set()
+        self.history=deque(maxlen=6000); self.tare_offset=(0.0,)*6; self.logging=False
+        self.log_path=None; self.want_file=False; self.close_file=False
+        self.error=None; self.rate=0.0; self.count=0; self.logged_count=0
+        self.last_sample_pc_ns=None; self.diagnostics={}
+        self.thread=threading.Thread(target=self._run,name='Leptrino acquisition',daemon=True); self.thread.start()
+
+    def _run(self):
+        file=writer=None
+        try:
+            with lep.Leptrino(port=self.port) as sensor:
+                sensor.start(); self.sensor=sensor; self.ready.set(); first=last=None; count=0
+                was_logging=False
+                while not self.stop_event.is_set():
+                    with self.lock:
+                        requested=self.logging; path=self.log_path
+                        want_file=self.want_file; close_file=self.close_file
+                    if close_file:
+                        if file: file.flush(); file.close(); file=writer=None
+                        with self.lock:
+                            self.close_file=False; self.want_file=False; self.log_path=None
+                        self.log_open.clear(); self.log_closed.set(); self.capture_paused.set()
+                    elif want_file and writer is None:
+                        path=Path(path)
+                        file=path.open('x',newline='',encoding='utf-8',buffering=1024*1024)
+                        writer=csv.writer(file)
+                        writer.writerow((*lep.CSV_HEADER, *(f'{axis}_tare' for axis in lep.AXES)))
+                        file.flush()
+                        self.log_open.set()
+                    if requested:
+                        self.capture_paused.clear()
+                    else:
+                        if was_logging and file: file.flush()
+                        was_logging=False; self.capture_paused.set()
+                    sample=sensor.read_sample()
+                    if sample is None: continue
+                    now=sample.time_pc_ns; last=now; count+=1
+                    if first is None: first=now
+                    with self.lock:
+                        self.history.append((sample.time_sensor_s,*sample.values)); self.count=count
+                        if count>1 and last>first: self.rate=(count-1)*1e9/(last-first)
+                    if writer and requested:
+                        with self.lock: offset=self.tare_offset
+                        corrected=tuple(v-z for v,z in zip(sample.values,offset))
+                        writer.writerow((*sample.csv_row(), *(f'{v:.9f}' for v in corrected)))
+                        with self.lock:
+                            self.logged_count+=1; self.last_sample_pc_ns=sample.time_pc_ns
+                            flush_now=self.logged_count%1200==0
+                        if flush_now: file.flush()
+                        was_logging=True
+                self.diagnostics=vars(sensor.diagnostics).copy()
+        except Exception as exc: self.error=str(exc); self.ready.set()
+        finally:
+            if file:
+                try: file.flush(); file.close()
+                except Exception: pass
+            self.log_open.clear(); self.log_closed.set(); self.capture_paused.set()
+
+    def open_experiment_log(self,path):
+        with self.lock:
+            if self.error: raise RuntimeError(self.error)
+            if self.want_file: raise RuntimeError('Leptrino experiment log is already open.')
+            self.log_path=Path(path); self.want_file=True; self.close_file=False
+            self.log_closed.clear()
+        if not self.log_open.wait(3): raise TimeoutError('Leptrino CSV logger did not start')
+
+    def start_log(self,path=None):
+        with self.lock:
+            if self.error: raise RuntimeError(self.error)
+            if not self.want_file or not self.log_open.is_set(): raise RuntimeError('Open the experiment log before starting acquisition.')
+            baseline=self.logged_count; self.logging=True; self.last_sample_pc_ns=time.perf_counter_ns()
+        self.capture_paused.clear()
+        deadline=time.monotonic()+5
+        while time.monotonic()<deadline:
+            if self.error:
+                with self.lock: self.logging=False
+                self.capture_paused.wait(2)
+                raise RuntimeError(f'Leptrino acquisition stopped: {self.error}')
+            with self.lock: count=self.logged_count
+            if count>=baseline+2: return
+            time.sleep(.05)
+        with self.lock: self.logging=False
+        self.capture_paused.wait(2)
+        raise TimeoutError('Leptrino logger opened, but no samples were written in 5 seconds; check the sensor stream and COM port.')
+
+    def stop_log(self):
+        with self.lock: self.logging=False
+        if not self.capture_paused.wait(2): raise TimeoutError('Leptrino logger did not pause between chirps')
+
+    def close_experiment_log(self):
+        self.stop_log()
+        with self.lock: self.close_file=True
+        if not self.log_closed.wait(5): raise TimeoutError('Leptrino CSV logger did not close')
+        return self.diagnostics_snapshot()
+
+    def tare(self):
+        with self.lock:
+            if len(self.history)<max(30,round(.25*LEPTRINO_FS)): raise RuntimeError('Leptrino has not collected enough samples to tare.')
+            values=list(self.history)[-min(len(self.history),round(.5*LEPTRINO_FS)):]
+            self.tare_offset=tuple(statistics.mean(row[i+1] for row in values) for i in range(6))
+            return self.tare_offset
+
+    def snapshot(self):
+        with self.lock: return list(self.history), self.rate, self.count, self.tare_offset, self.logging, self.logged_count, self.last_sample_pc_ns
+
+    def diagnostics_snapshot(self):
+        sensor=getattr(self,'sensor',None)
+        return vars(sensor.diagnostics).copy() if sensor else {}
+
+    def close(self):
+        self.stop_event.set(); self.thread.join(timeout=5)
+
+
+class Experiment:
+    def __init__(self, teensy_port=TEENSY_PORT, leptrino_port=LEPTRINO_PORT, output_dir=DATA_DIR):
+        self.teensy_port=teensy_port; self.leptrino_port=leptrino_port; self.output_dir=Path(output_dir)
+        self.motor_select='unknown'
+        self.communication_online=None
+        self.ser=None; self.reader=None; self.reader_thread=None; self.rx_queue=deque(); self.rx_cv=threading.Condition()
+        self.write_lock=threading.Lock(); self.data_lock=threading.Lock(); self.lep=None
+        self.folder=None; self.output_csv=None; self.completed=False; self.active=False; self.done_chirps=0
+        self.pre_trials=[]; self.pre_stats={}; self.post_trials=[]; self.post_stats={}
+        self.teensy_raw_path=None; self.lep_raw_path=None; self.sync_info_path=None
+        self.teensy_file=None; self.teensy_writer=None; self.info={}; self.error=None
+        self.teensy_received_samples=0; self.invalid_teensy_data_rows=0
+        self.last_teensy_data_rx_ns=None
+        self.sync_response_pc_ns={}; self.lep_diagnostics_start={}; self.lep_diagnostics_end={}
+        self.communication_state_events=[]; self.teensy_diagnostic_messages=[]
+        self.run_started_ns=None
+
+    def connect(self):
+        import serial
+        if self.ser is None:
+            self.ser=serial.Serial(self.teensy_port,115200,timeout=.25,write_timeout=3,dsrdtr=False,rtscts=False)
+            self.ser.dtr=False; self.ser.rts=False; time.sleep(1.5); self.ser.reset_input_buffer()
+            self.reader_thread=threading.Thread(target=self._read_teensy,name='Teensy serial reader',daemon=True)
+            self.reader_thread.start()
+            # STATUS is a request/response handshake even when READY was printed before USB opened.
+            status=self._send('STATUS','STATUS,',5).split(',')
+            state={status[i]:status[i+1] for i in range(1,len(status)-1,2)}
+            self.motor_select=state.get('MOTOR','unknown')
+            self.communication_online=state.get('COMM') == '1'
+        if self.lep is None:
+            self.lep=LepAcquisition(self.leptrino_port)
+            if not self.lep.ready.wait(8): raise TimeoutError('Leptrino connection timed out')
+            if self.lep.error: raise RuntimeError(self.lep.error)
+        return f'Teensy {self.teensy_port}; Leptrino {self.leptrino_port}'
+
+    def _read_teensy(self):
+        while self.ser and self.ser.is_open:
+            try:
+                raw_line=self.ser.readline()
+                pc_receive_timestamp_ns=time.perf_counter_ns()
+                line=raw_line.decode('ascii','replace').strip()
+            except Exception as exc: self.error=str(exc); break
+            if not line: continue
+            if line.startswith('DATA,'):
+                p=line.split(',')
+                try:
+                    if len(p)!=12: raise ValueError('wrong DATA field count')
+                    values=p[1:]
+                    int(values[0]); int(values[1]); int(values[2]); int(values[3])
+                    for value in values[4:8]:
+                        if not math.isfinite(float(value)): raise ValueError('nonfinite DATA value')
+                    int(values[8]); int(values[9]); int(values[10])
+                    with self.data_lock:
+                        if self.teensy_writer:
+                            # Wire values: sample index, Teensy timestamp, trial, phase,
+                            # position, speed, command, estimate, feedback time, sequence, age.
+                            self.teensy_writer.writerow((values[0],values[1],pc_receive_timestamp_ns,
+                                *values[2:]))
+                            self.teensy_received_samples+=1
+                            self.last_teensy_data_rx_ns=pc_receive_timestamp_ns
+                except (ValueError, IndexError):
+                    self.invalid_teensy_data_rows+=1
+                continue
+            with self.rx_cv:
+                if line.startswith('SYNC,'):
+                    try: self.sync_response_pc_ns[int(line.split(',')[1])&0xffffffff]=pc_receive_timestamp_ns
+                    except (ValueError,IndexError): pass
+                if line in ('communication online','communication offline'):
+                    self.communication_state_events.append({'pc_receive_timestamp_ns':pc_receive_timestamp_ns,'state':line})
+                elif line.startswith(('CHIRP_RESULT,','TX_FAIL_POINT,','TX_FAIL_DETAIL,','CAN_ERROR_','RX_SEEN,','STOP_UNCONFIRMED')):
+                    self.teensy_diagnostic_messages.append({'pc_receive_timestamp_ns':pc_receive_timestamp_ns,'message':line})
+                self.rx_queue.append(line); self.rx_cv.notify_all()
+
+    def _wait_line(self,predicate,timeout=8):
+        deadline=time.monotonic()+timeout
+        with self.rx_cv:
+            while time.monotonic()<deadline:
+                for i,line in enumerate(self.rx_queue):
+                    if predicate(line):
+                        self.rx_queue.remove(line)
+                        return line
+                    if line.startswith('ERROR,'): raise RuntimeError('Teensy: '+line)
+                self.rx_cv.wait(min(.1,max(0,deadline-time.monotonic())))
+        raise TimeoutError('Teensy response timed out')
+
+    def _send(self,command,prefix,timeout=8):
+        if self.ser is None: self.connect()
+        with self.write_lock: self.ser.write((command+'\n').encode('ascii')); self.ser.flush()
+        return self._wait_line(lambda s:s.startswith(prefix),timeout)
+
+    def _send_sync(self):
+        line=self._send('SYNC','SYNC,',3)
+        raw=int(line.split(',')[1])&0xffffffff
+        with self.rx_cv: receive_ns=self.sync_response_pc_ns.pop(raw,None)
+        return raw,receive_ns
+
+    def zero_calibration(self):
+        if self.lep is None: self.connect()
+        if self.active: raise RuntimeError('Cannot tare while experiment acquisition is active.')
+        return self.lep.tare()
+
+    def initiate_experiment(self):
+        self.connect()
+        if self.active: raise RuntimeError('An experiment is already active.')
+        self.output_dir.mkdir(parents=True,exist_ok=True)
+        self.folder=self.output_dir/datetime.now().strftime('%Y%m%d_%H%M%S_%f'); self.folder.mkdir()
+        self.teensy_raw_path=self.folder/'teensy_raw.csv'; self.lep_raw_path=self.folder/'leptrino_raw.csv'
+        self.sync_info_path=self.folder/'sync_info.json'
+        self.output_csv=self.folder/f'AK80_Leptrino_MIT_test_{self.folder.name}.csv'
+        self.info={'experiment_datetime':datetime.now().astimezone().isoformat(),
+                   'firmware':'AK80_Leptrino_MIT_test','teensy_port':self.teensy_port,'leptrino_port':self.leptrino_port,
+                   'pc_clock':'time.perf_counter_ns','sync_method':'minimum RTT midpoint, pre/post affine drift correction',
+                   'teensy_clock':'micros() uint32 rollover-unwrapped',
+                   'teensy_feedback_timestamp_definition':'feedback_rx_timestamp_us is captured by the existing CAN receive polling handler, not a hardware receive timestamp.',
+                   'teensy_pc_receive_timestamp_definition':'Not recorded for Teensy samples; MIT_test records locally to SD. The CSV column is empty. The Teensy acquisition clock is mapped to PC time using pre/post SYNC affine correction.',
+                   'leptrino_timestamp_definition':'time_pc_ns and pc_parse_timestamp_ns are parser completion times; pc_read_end_ns is shared by frames completed in the same serial read batch.',
+                   'leptrino_sample_index_definition':'PC-side sequential index of valid received and parsed measurement samples; missing device samples cannot be inferred from it.',
+                   'conditions':{**CONDITIONS,'motor_profile':self.motor_select},
+                   'leptrino_zero_offset':self.lep.snapshot()[3] if self.lep else None,
+                   'expected_teensy_sample_count':EXPECTED_TEENSY_SAMPLES,
+                   'execution_status':'preparing','sync_pre':{},'sync_post':{},'diagnostics':{}}
+        self._persist_info()
+        self._init_sync_csvs()
+        try:
+            self.lep.open_experiment_log(self.lep_raw_path)
+            self.lep_diagnostics_start=self.lep.diagnostics_snapshot()
+            self.lep.start_log()
+            self.pre_trials,self.pre_stats=sync_trials(self._send_sync,
+                on_trial=lambda row:self._append_sync_trial('pre',row))
+            self.info['sync_pre']=self.pre_stats
+            self._persist_info()
+            self.run_started_ns=time.perf_counter_ns()
+            self._send('INIT','EXPERIMENT_ACCEPTED')
+            self.active=True; self.completed=False; self.done_chirps=0
+            self.info['execution_status']='running'
+            self.info['experiment_start_pc_ns']=self.run_started_ns
+            self._persist_info()
+        except Exception as exc:
+            self.info.update({'execution_status':'initialization_failed','error':str(exc),
+                              'failure_pc_timestamp_ns':time.perf_counter_ns()})
+            try: self._send('ABORT','EXPERIMENT_ABORTED',timeout=1)
+            except Exception: pass
+            self._wait_for_teensy_data_quiet(timeout_s=2.0)
+            try: self.lep.close_experiment_log()
+            except Exception: pass
+            self._close_teensy_raw()
+            self._persist_info()
+            raise
+        return str(self.folder)
+
+    def _init_sync_csvs(self):
+        for label in ('pre','post'):
+            with (self.folder/f'sync_{label}.csv').open('x',newline='',encoding='utf-8') as f:
+                csv.DictWriter(f,fieldnames=SYNC_FIELDS).writeheader()
+
+    def _append_sync_trial(self,label,row):
+        with (self.folder/f'sync_{label}.csv').open('a',newline='',encoding='utf-8') as f:
+            csv.DictWriter(f,fieldnames=SYNC_FIELDS).writerow(row); f.flush()
+
+    def _close_teensy_raw(self):
+        with self.data_lock:
+            if self.teensy_file and not self.teensy_file.closed:
+                self.teensy_file.flush(); self.teensy_file.close()
+            self.teensy_file=None; self.teensy_writer=None
+
+    def _disconnect_teensy(self):
+        ser=self.ser; self.ser=None
+        if ser:
+            try:
+                if ser.is_open: ser.close()
+            except Exception: pass
+        thread=self.reader_thread; self.reader_thread=None
+        if thread and thread is not threading.current_thread(): thread.join(timeout=2)
+        with self.rx_cv:
+            self.rx_queue.clear()
+        self.error=None
+
+    def _download_teensy_sd_log(self):
+        """Fetch the CRC-verified SD binary after Leptrino logging has stopped."""
+        fetch_script=ROOT.parent/'SDlog'/'fetch_log.ps1'
+        self._disconnect_teensy()
+        command=['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',str(fetch_script),
+                 '-Port',self.teensy_port,'-OutputDir',str(self.folder),'-PythonExe',sys.executable]
+        result=subprocess.run(command,text=True,capture_output=True,timeout=900)
+        (self.folder/'fetch_log.txt').write_text(result.stdout+'\n'+result.stderr,encoding='utf-8')
+        if result.returncode:
+            raise RuntimeError(f'Teensy SD log transfer failed; see {self.folder / "fetch_log.txt"}')
+        binaries=list(self.folder.glob('AK80_Leptrino_MIT_test_*.bin'))
+        if len(binaries)!=1:
+            raise RuntimeError(f'Expected one fetched MIT_test binary, found {len(binaries)}')
+        binary=binaries[0].replace(self.folder/'teensy_raw.bin')
+        converted=mit_sd.convert(binary,self.folder/'teensy_raw.csv')
+        self.info['teensy_sd_log']={**converted,'binary_file':binary.name,
+                                    'conversion_file':'teensy_raw.csv'}
+        self.teensy_received_samples=int(converted['recorded_samples'])
+        self.info['teensy_raw_samples_received']=self.teensy_received_samples
+        self.info['teensy_sd_dropped_samples']=int(converted['dropped_samples'])
+        self.info['teensy_sample_queue_overruns']=int(converted['dropped_samples'])
+        self.info['teensy_sample_count_expected']=EXPECTED_TEENSY_SAMPLES
+        try: self.connect()
+        except Exception as exc: self.info['post_sd_transfer_reconnect_warning']=str(exc)
+        return converted
+
+    def _wait_for_teensy_data_quiet(self,quiet_s=0.75,timeout_s=6.0):
+        started=time.monotonic(); deadline=started+timeout_s
+        while time.monotonic()<deadline:
+            with self.data_lock: last=self.last_teensy_data_rx_ns
+            if last is None:
+                if time.monotonic()-started>=quiet_s: return
+            elif time.perf_counter_ns()-last>=quiet_s*1e9:
+                return
+            time.sleep(.05)
+
+    def _persist_info(self):
+        if not self.sync_info_path: return
+        self.info['teensy_raw_samples_received']=self.teensy_received_samples
+        self.info['invalid_teensy_data_rows']=self.invalid_teensy_data_rows
+        self.info['leptrino_logged_samples']=self.lep.snapshot()[5] if self.lep else 0
+        self.info['leptrino_diagnostics_start']=self.lep_diagnostics_start
+        self.info['leptrino_diagnostics_end']=self.lep_diagnostics_end or (self.lep.diagnostics_snapshot() if self.lep else {})
+        write_json_atomic(self.sync_info_path,self.info)
+
+    def abort(self,reason='User aborted experiment',status='aborted'):
+        if not self.folder: return
+        was_active=self.active
+        comm_error=None
+        if self.active:
+            try: self._send('ABORT','EXPERIMENT_ABORTED',timeout=3)
+            except Exception as exc: comm_error=str(exc)
+            deadline=time.monotonic()+5
+            while time.monotonic()<deadline:
+                try:
+                    status_line=self._send('STATUS','STATUS,',2).split(',')
+                    state={status_line[i]:status_line[i+1] for i in range(1,len(status_line)-1,2)}
+                    self.info['teensy_status_at_stop']=state
+                    self.info['teensy_sample_queue_overruns']=int(state.get('SD_DROPPED',state.get('QUEUE_OVERRUNS','-1')))
+                    if state.get('RUNNING')=='0': break
+                except Exception as exc:
+                    comm_error=comm_error or str(exc); break
+                time.sleep(.1)
+            if self.pre_trials and not self.post_trials:
+                try:
+                    self.post_trials,self.post_stats=sync_trials(self._send_sync,
+                        anchor=self.pre_stats['representative_teensy_us'],
+                        on_trial=lambda row:self._append_sync_trial('post',row))
+                    self.info['sync_post']=self.post_stats
+                except Exception as exc: comm_error=comm_error or f'post-SYNC: {exc}'
+        if self.lep:
+            try: self.lep_diagnostics_end=self.lep.close_experiment_log()
+            except Exception as exc: comm_error=comm_error or str(exc)
+        if was_active:
+            self.info['execution_status']='downloading_incomplete_sd_log'
+            self._persist_info()
+            try: self._download_teensy_sd_log()
+            except Exception as exc: comm_error=comm_error or str(exc)
+        if self.ser: self._disconnect_teensy()
+        self.active=False
+        self.info.update({'execution_status':status if not comm_error else 'communication_or_logging_error',
+                          'error':comm_error or reason,'completed_trials':self.done_chirps,
+                          'communication_state_events':self.communication_state_events,
+                          'teensy_diagnostic_messages':self.teensy_diagnostic_messages,
+                          'finished_pc_timestamp_ns':time.perf_counter_ns()})
+        self._persist_info()
+
+    def poll_events(self):
+        events=[]
+        with self.rx_cv:
+            pending=deque()
+            while self.rx_queue:
+                line=self.rx_queue.popleft()
+                if line.startswith('CHIRP_DONE,'):
+                    self.done_chirps=int(line.split(',')[1].split('/')[0])
+                    events.append(('chirp_done',self.done_chirps))
+                elif line=='EXPERIMENT_DONE': events.append(('experiment_done',self.done_chirps))
+                elif line.startswith('EXPERIMENT_ERROR,'): events.append(('experiment_error',line.split(',',1)[1]))
+                elif line=='communication online':
+                    self.communication_online=True; events.append(('communication_state',True))
+                elif line=='communication offline':
+                    self.communication_online=False; events.append(('communication_state',False))
+                else: pending.append(line)
+            self.rx_queue=pending
+        return events
+
+    def finish_experiment(self):
+        if self.completed: return str(self.output_csv)
+        try:
+            if self.lep.error: raise RuntimeError(f'Leptrino acquisition thread failed: {self.lep.error}')
+            status=self._send('STATUS','STATUS,',3).split(',')
+            state={status[i]:status[i+1] for i in range(1,len(status)-1,2)}
+            if state.get('DONE') != str(CHIRP_COUNT) or state.get('ACTIVE') != '0':
+                raise RuntimeError(f'Teensy does not report a completed {CHIRP_COUNT}-trial experiment.')
+            queue_overruns=int(state.get('SD_DROPPED',state.get('QUEUE_OVERRUNS','-1')))
+            self.info['teensy_sample_queue_overruns']=queue_overruns
+            self.info['teensy_status_end']=state
+            self.info['teensy_diagnostic_messages']=self.teensy_diagnostic_messages
+            self.info['communication_state_events']=self.communication_state_events
+            self.post_trials,self.post_stats=sync_trials(self._send_sync,
+                anchor=self.pre_stats['representative_teensy_us'],
+                on_trial=lambda row:self._append_sync_trial('post',row))
+            self.lep_diagnostics_end=self.lep.close_experiment_log()
+            self.info.update({'sync_post':self.post_stats,'execution_status':'downloading_sd_log',
+                              'completed_trials':self.done_chirps,'finished_pc_timestamp_ns':time.perf_counter_ns()})
+            self._persist_info()
+            converted=self._download_teensy_sd_log()
+            self.active=False
+            if (int(converted['recorded_samples'])!=EXPECTED_TEENSY_SAMPLES or
+                    int(converted['dropped_samples'])!=0 or int(converted['stop_reason'])!=0):
+                raise RuntimeError(f"Teensy SD log incomplete: {converted['recorded_samples']} recorded, {converted['dropped_samples']} dropped, stop_reason={converted['stop_reason']}; expected {EXPECTED_TEENSY_SAMPLES} rows and stop_reason=0.")
+            if queue_overruns!=0:
+                raise RuntimeError(f'Teensy SD logger reported {queue_overruns} dropped samples.')
+            self.info['execution_status']='synchronizing'
+            self._persist_info()
+            self.info=resynchronize_folder(self.folder)
+            self.completed=True; self.active=False
+            self.info['execution_status']='completed'
+            self._persist_info()
+            return str(self.output_csv)
+        except Exception as exc:
+            if self.active:
+                self.abort(str(exc),'synchronization_failed')
+            else:
+                if self.lep:
+                    try: self.lep_diagnostics_end=self.lep.close_experiment_log()
+                    except Exception: pass
+                if self.ser: self._disconnect_teensy()
+                self.info.update({'execution_status':'synchronization_failed','error':str(exc),
+                                  'completed_trials':self.done_chirps,'failure_pc_timestamp_ns':time.perf_counter_ns()})
+                self._persist_info()
+            raise
+
+    def close(self):
+        if self.active:
+            try: self.abort()
+            except Exception: pass
+        if self.lep: self.lep.close(); self.lep=None
+        if self.ser:
+            try: self.ser.close()
+            except Exception: pass
+            self.ser=None
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--teensy-port',default=TEENSY_PORT); p.add_argument('--leptrino-port',default=LEPTRINO_PORT)
+    p.add_argument('--output-dir',type=Path,default=DATA_DIR)
+    p.add_argument('--resync',type=Path,help='Rebuild a run folder CSV from its saved raw logs, without connecting to hardware.')
+    a=p.parse_args()
+    if a.resync:
+        info=resynchronize_folder(a.resync)
+        print('Regenerated synchronized CSV:',a.resync/info['synchronized_csv_filename'])
+        print('Raw logs retained in:',a.resync)
+        return
+    ex=Experiment(a.teensy_port,a.leptrino_port,a.output_dir)
+    try:
+        print('Connected:',ex.connect())
+        print('Use experiment_gui_MIT_test.py for the automatic 18-trial experiment.')
+    finally: ex.close()
+
+if __name__=='__main__': main()
+
+
+========================================================================================
+SOURCE FILE: leptrino_logger.py
+========================================================================================
+"""Leptrino PFS080YS102U6 USB logger (Windows, Python 3).
+
+CLI: python leptrino_logger.py [--duration 10] [--port COM10]
+Module: with Leptrino() as sensor: sensor.start(); sample = sensor.read_sample()
+Requires: pip install pyserial
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import math
+import struct
+import sys
+import time
+from dataclasses import dataclass
+from datetime import datetime
+from functools import reduce
+from operator import xor
+from pathlib import Path
+
+PORT = "COM10"
+BAUD = 460800
+FS = 1200.0  # Confirmed on the current sensor; nominal sample rate [Hz]
+OUTPUT_DIR = Path(r"C:\0Telepalpation_control\data_Leptrino")
+AXES = ("Fx_N", "Fy_N", "Fz_N", "Mx_Nm", "My_Nm", "Mz_Nm")
+CSV_HEADER = ("sample_index", "time_sensor_s", "time_pc_s", "time_pc_ns",
+              "pc_read_start_ns", "pc_read_end_ns", "pc_parse_timestamp_ns",
+              "read_batch_id", "read_batch_bytes", "frame_index_in_batch", *AXES)
+
+
+def command(cmd: int) -> bytes:
+    body = bytes((4, 0xFF, cmd, 0))
+    bcc = reduce(xor, body, 0x03)
+    return b"\x10\x02" + body.replace(b"\x10", b"\x10\x10") + b"\x10\x03" + bytes((bcc,))
+
+
+@dataclass
+class Diagnostics:
+    read_calls: int = 0
+    read_bytes: int = 0
+    valid_frames: int = 0
+    bcc_errors: int = 0
+    length_errors: int = 0
+    framing_errors: int = 0
+    rejected_samples: int = 0
+
+
+class FrameReader:
+    """Incremental DLE/STX/ETX parser; retains partial frames across reads."""
+
+    def __init__(self, ser, diagnostics: Diagnostics):
+        self.ser = ser
+        self.diagnostics = diagnostics
+        self.frames = self._iter_frames()
+
+    def read(self):
+        """Return (body, timing/batch metadata), or None on read timeout."""
+        return next(self.frames)
+
+    def _iter_frames(self):
+        state = 0
+        body = bytearray()
+        read_batch_id = 0
+        while True:
+            pc_read_start_ns = time.perf_counter_ns()
+            chunk = self.ser.read(min(self.ser.in_waiting or 1, 65536))
+            pc_read_end_ns = time.perf_counter_ns()
+            self.diagnostics.read_calls += 1
+            self.diagnostics.read_bytes += len(chunk)
+            this_batch_id = read_batch_id
+            read_batch_id += 1
+            read_batch_bytes = len(chunk)
+            frame_index_in_batch = 0
+            if not chunk:
+                yield None
+                continue
+            for b in chunk:
+                if state == 0:
+                    if b == 0x10:
+                        state = 1
+                elif state == 1:
+                    if b == 0x02:
+                        body.clear()
+                        state = 2
+                    elif b != 0x10:
+                        state = 0
+                elif state == 2:
+                    if b == 0x10:
+                        state = 3
+                    else:
+                        body.append(b)
+                elif state == 3:
+                    if b == 0x10:
+                        body.append(b)
+                        state = 2
+                    elif b == 0x03:
+                        state = 4
+                    elif b == 0x02:
+                        self.diagnostics.framing_errors += 1
+                        body.clear()
+                        state = 2
+                    else:
+                        self.diagnostics.framing_errors += 1
+                        state = 0
+                elif state == 4:
+                    state = 0
+                    frame_index = frame_index_in_batch
+                    frame_index_in_batch += 1
+                    if not body or body[0] != len(body):
+                        self.diagnostics.length_errors += 1
+                    elif reduce(xor, body, 0x03) != b:
+                        self.diagnostics.bcc_errors += 1
+                    else:
+                        self.diagnostics.valid_frames += 1
+                        pc_parse_timestamp_ns = time.perf_counter_ns()
+                        metadata = {
+                            "pc_read_start_ns": pc_read_start_ns,
+                            "pc_read_end_ns": pc_read_end_ns,
+                            "pc_parse_timestamp_ns": pc_parse_timestamp_ns,
+                            "read_batch_id": this_batch_id,
+                            "read_batch_bytes": read_batch_bytes,
+                            "frame_index_in_batch": frame_index,
+                        }
+                        yield bytes(body), metadata
+                if state in (2, 3) and len(body) > 255:
+                    self.diagnostics.length_errors += 1
+                    state = 0
+                    body.clear()
+
+
+@dataclass(frozen=True)
+class Sample:
+    sample_index: int
+    time_sensor_s: float
+    time_pc_s: float
+    time_pc_ns: int
+    pc_read_start_ns: int
+    pc_read_end_ns: int
+    pc_parse_timestamp_ns: int
+    read_batch_id: int
+    read_batch_bytes: int
+    frame_index_in_batch: int
+    values: tuple[float, ...]
+
+    def csv_row(self):
+        return (self.sample_index, f"{self.time_sensor_s:.9f}",
+                f"{self.time_pc_s:.9f}", self.time_pc_ns,
+                self.pc_read_start_ns, self.pc_read_end_ns, self.pc_parse_timestamp_ns,
+                self.read_batch_id, self.read_batch_bytes, self.frame_index_in_batch,
+                *(f"{v:.6f}" for v in self.values))
+
+
+class Leptrino:
+    """Single-owner synchronous serial acquisition module; no filtering/tare."""
+
+    def __init__(self, port: str = PORT, baud: int = BAUD, fs: float = FS):
+        if not math.isfinite(fs) or fs <= 0:
+            raise ValueError("fs must be positive and finite")
+        self.port, self.baud, self.fs = port, baud, fs
+        self.ser = None
+        self.reader = None
+        self.diagnostics = Diagnostics()
+        self.product_info = ""
+        self.limits = ()
+        self.scale = ()
+        self.streaming = False
+        self.sample_index = 0
+        self.t0_ns = 0
+
+    def __enter__(self):
+        self.open()
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            self.close()
+        except Exception as err:
+            if exc_type is None:
+                raise
+            print(f"Warning: cleanup failed: {err}", file=sys.stderr)
+
+    def open(self):
+        if self.ser is not None:
+            raise RuntimeError("Serial port already open")
+        import serial
+        from serial.tools import list_ports
+        # The tested sensor is STM USB CDC. Guard against sending binary
+        # commands to the Teensy or a Bluetooth port if COM numbers change.
+        ports = [p for p in list_ports.comports() if p.device.upper() == self.port.upper()]
+        if not ports or (ports[0].vid, ports[0].pid) != (0x0483, 0x5740):
+            raise RuntimeError(f"{self.port} is not the expected STM USB device (0483:5740). Check list_ports.")
+        self.ser = serial.Serial(self.port, self.baud, bytesize=8, parity="N",
+                                 stopbits=1, timeout=0.1, write_timeout=1.0)
+        try:
+            time.sleep(0.2)
+            self.ser.write(command(0x33))  # stop any pre-existing stream
+            time.sleep(0.2)
+            self.ser.reset_input_buffer()
+            self.diagnostics = Diagnostics()
+            self.reader = FrameReader(self.ser, self.diagnostics)
+            info = self._request(0x2A, 4)
+            self.product_info = info[4:].decode("ascii", errors="replace").strip()
+            if not self.product_info.startswith(
+                ("PFS080YS102U6", "CFS018CA101")
+            ):
+                raise RuntimeError(f"Unexpected sensor: {self.product_info!r}")
+            p = self._request(0x2B, 28)
+            self.limits = struct.unpack_from("<6f", p, 4)
+            if not all(math.isfinite(v) and v > 0 for v in self.limits):
+                raise RuntimeError(f"Invalid rated capacities: {self.limits}")
+            self.scale = tuple(v / 10000.0 for v in self.limits)
+        except BaseException:
+            self.ser.close()
+            self.ser = None
+            raise
+
+    def _request(self, cmd: int, min_length: int, timeout: float = 2.0, attempts: int = 2):
+        for attempt in range(attempts):
+            self.ser.write(command(cmd))
+            deadline = time.perf_counter() + timeout
+            while time.perf_counter() < deadline:
+                packet = self.reader.read()
+                if packet is None:
+                    continue
+                p, _metadata = packet
+                if len(p) >= 4 and p[2] == cmd:
+                    if p[3] != 0:
+                        raise RuntimeError(f"Command 0x{cmd:02X} failed: status 0x{p[3]:02X}")
+                    if len(p) >= min_length:
+                        return p
+            if attempt + 1 < attempts:
+                time.sleep(0.1)
+        d = self.diagnostics
+        raise TimeoutError(
+            f"No valid reply for command 0x{cmd:02X} after {attempts} attempts "
+            f"(read_calls={d.read_calls}, read_bytes={d.read_bytes}, valid_frames={d.valid_frames}, "
+            f"BCC_errors={d.bcc_errors}, length_errors={d.length_errors}, framing_errors={d.framing_errors}). "
+            "Check that the selected COM port is the Leptrino sensor and that no other program has it open."
+        )
+
+    def start(self):
+        if self.ser is None or self.streaming:
+            raise RuntimeError("Open an idle sensor before starting")
+        self.ser.reset_input_buffer()
+        self.diagnostics = Diagnostics()
+        self.reader = FrameReader(self.ser, self.diagnostics)
+        self.sample_index = 0
+        self.t0_ns = time.perf_counter_ns()
+        self.streaming = True
+        self.ser.write(command(0x32))
+
+    def read_sample(self) -> Sample | None:
+        """Return one valid six-axis sample, or None after a timeout/rejected frame."""
+        if not self.streaming:
+            raise RuntimeError("Start measurement before reading")
+        packet = self.reader.read()
+        if packet is None:
+            return None
+        p, timing = packet
+        if len(p) < 3 or p[2] != 0x32:
+            return None
+        if len(p) < 20 or p[3] != 0:
+            self.diagnostics.rejected_samples += 1
+            return None
+        raw = struct.unpack_from("<6h", p, 4)
+        k = self.sample_index
+        self.sample_index += 1
+        parse_ns = timing["pc_parse_timestamp_ns"]
+        return Sample(k, k / self.fs, (parse_ns - self.t0_ns) / 1e9, parse_ns,
+                      timing["pc_read_start_ns"], timing["pc_read_end_ns"], parse_ns,
+                      timing["read_batch_id"], timing["read_batch_bytes"],
+                      timing["frame_index_in_batch"],
+                      tuple(r * s for r, s in zip(raw, self.scale)))
+
+    def stop(self):
+        if self.ser is not None and self.streaming:
+            try:
+                self.ser.write(command(0x33))
+                self.ser.flush()
+            finally:
+                self.streaming = False
+
+    def close(self):
+        if self.ser is not None:
+            try:
+                self.stop()
+            finally:
+                self.ser.close()
+                self.ser = None
+
+
+def record(port: str, output_dir: Path, duration: float | None = None) -> Path:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    path = output_dir / f"leptrino_{datetime.now():%Y%m%d_%H%M%S_%f}.csv"
+    count = 0
+    first_ns = last_ns = None
+    with Leptrino(port=port) as sensor:
+        print(f"Sensor: {sensor.product_info}")
+        print("Rated capacities: " + ", ".join(f"{a}={v:g}" for a, v in zip(AXES, sensor.limits)))
+        print(f"Output: {path}")
+        print("Recording at nominal 1200 Hz. Press Ctrl+C to stop.")
+        # Buffered output; no disk flush or console print per sample.
+        with path.open("x", newline="", encoding="utf-8", buffering=1024 * 1024) as f:
+            writer = csv.writer(f)
+            writer.writerow(CSV_HEADER)
+            try:
+                sensor.start()
+                last_rx = last_report = sensor.t0_ns
+                while True:
+                    now_ns = time.perf_counter_ns()
+                    if duration is not None and (now_ns - sensor.t0_ns) / 1e9 >= duration:
+                        break
+                    sample = sensor.read_sample()
+                    if sample is not None:
+                        if first_ns is None:
+                            first_ns = sample.time_pc_ns
+                        last_ns = last_rx = sample.time_pc_ns
+                        writer.writerow(sample.csv_row())
+                        count += 1
+                        if last_ns - last_report >= 1_000_000_000:
+                            last_report = last_ns
+                            rate = (count - 1) * 1e9 / (last_ns - first_ns) if last_ns > first_ns else 0
+                            print(f"{sample.time_pc_s:7.2f} s | {count:8d} samples | {rate:7.2f} Hz | " +
+                                  "  ".join(f"{a}={v:+.3f}" for a, v in zip(AXES, sample.values)))
+                    if time.perf_counter_ns() - last_rx > 2_000_000_000:
+                        raise TimeoutError("No valid measurement data for 2 seconds")
+            except KeyboardInterrupt:
+                print("\nStopped by user.")
+            finally:
+                try:
+                    sensor.stop()
+                finally:
+                    f.flush()
+                    print(f"Saved: {path}")
+                    print(f"Samples written: {count}")
+                    if count > 1 and last_ns > first_ns:
+                        print(f"Effective host receive rate: {(count-1)*1e9/(last_ns-first_ns):.2f} Hz")
+                    d = sensor.diagnostics
+                    print(f"BCC errors: {d.bcc_errors}; length errors: {d.length_errors}; "
+                          f"framing errors: {d.framing_errors}; rejected samples: {d.rejected_samples}")
+    return path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", default=PORT)
+    parser.add_argument("--duration", type=float, default=None, help="Seconds; omit to record until Ctrl+C")
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
+    args = parser.parse_args()
+    if args.duration is not None and (not math.isfinite(args.duration) or args.duration <= 0):
+        parser.error("--duration must be positive and finite")
+    try:
+        record(args.port, args.output_dir, args.duration)
+    except ImportError:
+        print("Install pyserial: python -m pip install pyserial", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("Cancelled.", file=sys.stderr)
+        return 130
+    except Exception as err:
+        print(f"Error: {err}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+
+========================================================================================
+SOURCE FILE: convert_MIT_test_sd.py
+========================================================================================
+"""Convert and validate the Teensy MITTEST1 binary log to teensy_raw.csv."""
+from __future__ import annotations
+
+import argparse
+import csv
+from pathlib import Path
+import struct
+
+HEADER = struct.Struct('<8s7I')
+ROW = struct.Struct('<6I4fB3x')
+FOOTER = struct.Struct('<8s5I')
+MAGIC = b'MITSD001'
+END_MAGIC = b'ENDMIT01'
+FIELDS = ('sample_index', 'timestamp_us', 'pc_receive_timestamp_ns', 'chirp_index', 'phase',
+          'position_rad', 'speed_rad_s', 'input_torque_nm', 'ak_output_torque_estimate_nm',
+          'feedback_rx_timestamp_us', 'feedback_sequence', 'feedback_age_us')
+
+
+def convert(source: Path, destination: Path) -> dict:
+    source, destination = Path(source), Path(destination)
+    temp = destination.with_suffix(destination.suffix + '.partial')
+    metadata_path = destination.with_name(destination.stem + '_metadata.txt')
+    size = source.stat().st_size
+    with source.open('rb') as f:
+        raw_header = f.read(HEADER.size)
+        if len(raw_header) != HEADER.size:
+            raise ValueError('Truncated MITTEST1 header')
+        magic, version, header_bytes, record_bytes, metadata_bytes, period_us, start_us, start_epoch = HEADER.unpack(raw_header)
+        if magic != MAGIC or version != 1 or record_bytes != ROW.size:
+            raise ValueError('Unsupported MITTEST1 schema or record size')
+        if period_us != 500 or header_bytes != HEADER.size + metadata_bytes:
+            raise ValueError('Invalid MITTEST1 header dimensions or control period')
+        if size < header_bytes + FOOTER.size:
+            raise ValueError('Truncated MITTEST1 log')
+        metadata = f.read(metadata_bytes)
+        if len(metadata) != metadata_bytes:
+            raise ValueError('Truncated MITTEST1 metadata')
+        f.seek(-FOOTER.size, 2)
+        end_magic, recorded, dropped, attempted, end_us, stop_reason = FOOTER.unpack(f.read(FOOTER.size))
+        if end_magic != END_MAGIC:
+            raise ValueError('Missing MITTEST1 completion footer')
+        if attempted != recorded + dropped:
+            raise ValueError('MITTEST1 attempted, recorded, and dropped counts disagree')
+        if size != header_bytes + recorded * ROW.size + FOOTER.size:
+            raise ValueError('MITTEST1 file size does not match its footer')
+
+        f.seek(header_bytes)
+        previous_timestamp = previous_index = None
+        index_gaps = 0
+        try:
+            with temp.open('x', newline='', encoding='utf-8') as out:
+                writer = csv.writer(out, lineterminator='\n')
+                writer.writerow(FIELDS)
+                for row_number in range(recorded):
+                    raw = f.read(ROW.size)
+                    if len(raw) != ROW.size:
+                        raise ValueError(f'Truncated MITTEST1 record {row_number}')
+                    timestamp, index, chirp, feedback_us, sequence, age, position, speed, command, torque, phase = ROW.unpack(raw)
+                    if index >= attempted or (previous_index is None and index != 0) or (previous_index is not None and index <= previous_index):
+                        raise ValueError(f'Invalid or non-increasing sample index at row {row_number}: got {index}')
+                    if previous_index is not None:
+                        index_gaps += index - previous_index - 1
+                    if previous_timestamp is not None:
+                        delta = (timestamp - previous_timestamp) & 0xffffffff
+                        if delta == 0 or delta >= 0x80000000:
+                            raise ValueError(f'Non-monotonic Teensy timestamp at row {expected_index}')
+                    previous_timestamp = timestamp
+                    previous_index = index
+                    writer.writerow((index, timestamp, '', chirp, phase, position, speed, command, torque,
+                                     feedback_us, sequence, age))
+        except Exception:
+            temp.unlink(missing_ok=True)
+            raise
+
+        index_gaps += attempted - (previous_index + 1 if previous_index is not None else 0)
+        if index_gaps != dropped:
+            temp.unlink(missing_ok=True)
+            raise ValueError(f'Sample-index gaps ({index_gaps}) do not match dropped count ({dropped})')
+
+    temp.replace(destination)
+    metadata_text = metadata.decode('utf-8', 'strict')
+    metadata_tmp = metadata_path.with_suffix(metadata_path.suffix + '.partial')
+    metadata_tmp.write_text(metadata_text, encoding='utf-8')
+    metadata_tmp.replace(metadata_path)
+    return {'schema': 'MITTEST1', 'recorded_samples': recorded, 'dropped_samples': dropped,
+            'sample_index_gaps': index_gaps,
+            'attempted_samples': attempted, 'stop_reason': stop_reason, 'start_timestamp_us': start_us,
+            'start_epoch': start_epoch, 'end_timestamp_us': end_us, 'control_period_us': period_us,
+            'metadata_file': metadata_path.name}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('binary', type=Path)
+    parser.add_argument('-o', '--output', type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        result = convert(args.binary, args.output)
+    except (OSError, ValueError, struct.error, UnicodeDecodeError) as exc:
+        parser.exit(1, f'ERROR: {exc}\n')
+    print(f"PASS: {result['recorded_samples']} rows, dropped={result['dropped_samples']} -> {args.output}")
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
+
+
+========================================================================================
+SOURCE FILE: firmware\AK80_Leptrino_MIT_test\AK80_Leptrino_MIT_test.ino
+========================================================================================
+// Synchronized, automatically sequenced AK80 MIT torque chirps for Teensy 4.1.
+#include <Arduino.h>
+#include <IntervalTimer.h>
+#include <FlexCAN_T4.h>
+#include <stdint.h>
+#include <math.h>
+#include <float.h>
+#include <string.h>
+
+struct MotorFrame;
+struct MotorFeedback;
+enum Phase : uint32_t;
+#include <stdint.h>
+#include <math.h>
+#include <float.h>
+
+// Select hardware here: "80A" = CAN1/ID1, "80B" = CAN2/ID2, "60" = CAN3/ID3.
+constexpr char MOTOR_SELECT[] = "80B";
+constexpr bool sameText(const char *a, const char *b) {
+  return *a == *b && (*a == '\0' || sameText(a+1,b+1));
+}
+constexpr bool IS_80A = sameText(MOTOR_SELECT,"80A");
+constexpr bool IS_80B = sameText(MOTOR_SELECT,"80B");
+constexpr bool IS_60 = sameText(MOTOR_SELECT,"60");
+static_assert(IS_80A || IS_80B || IS_60, "MOTOR_SELECT must be 80A, 80B or 60");
+constexpr uint32_t CAN_PORT_NUMBER = IS_60 ? 3 : (IS_80A ? 1 : 2);
+constexpr uint32_t MOTOR_ID = IS_60 ? 3 : (IS_80A ? 1 : 2);
+#include "mit_sd_logger.h"
+constexpr uint32_t MOTOR_PROTOCOL = IS_60 ? 1 : 0; // 0=AK80 standard, 1=AK60 extended.
+constexpr uint32_t CAN_BITRATE = 1000000;
+constexpr uint32_t RX_POLL_PERIOD_US = 100;
+constexpr uint8_t RX_BUDGET_PER_POLL = 4;
+constexpr uint32_t TX_QUEUE_FAULT_COUNT = 2;
+constexpr uint8_t CAN_IRQ_PRIORITY = 128;
+
+// Experiment conditions: edit these values together with the hold times.
+constexpr double SAMPLING_FREQUENCY_HZ = 2000.0;
+constexpr double SWEEP_DURATION_S = 20.0;
+constexpr double START_FREQUENCY_HZ = 0.5;
+constexpr double END_FREQUENCY_HZ = 100.0;
+constexpr double TRIAL_AMPLITUDES_NM[] = {0.3, 0.5, 0.7, 1.0, 3.0, 5.0};
+constexpr uint32_t REPETITIONS_PER_AMPLITUDE = 3;
+constexpr double PRE_HOLD_DURATION_S = 1.0;
+constexpr double POST_HOLD_DURATION_S = 1.0;
+// One automatic run contains all six amplitudes, three trials each.
+constexpr uint32_t AMPLITUDE_COUNT = sizeof(TRIAL_AMPLITUDES_NM) / sizeof(TRIAL_AMPLITUDES_NM[0]);
+constexpr uint32_t CYCLE_COUNT = AMPLITUDE_COUNT * REPETITIONS_PER_AMPLITUDE;
+constexpr uint32_t EXPERIMENT_CHIRP_COUNT = CYCLE_COUNT;
+
+// P: virtual spring about the average position measured during zero-torque startup.
+// 0.00278 Nm/deg gives about 1 Nm at 360 deg; this trial uses three times that.
+// 0.00834 Nm/deg gives 3.0024 Nm at 360 deg, 1.5012 Nm at 180 deg,
+// and about 0.478 Nm/rad. Do not mix deg and rad.
+// About +/- one turn is intended; this gain does NOT enforce a rotation range.
+constexpr float KP_PD = 0.0f; // MIT torque mode: no position feedback.
+// D: virtual damper opposing measured rotation; fixed target => target velocity 0.
+// 0.1 Nm/(rad/s): 0.1 Nm at 1 rad/s, 1 Nm at 10 rad/s,
+// about 0.628 Nm at one revolution/s. Initial tuning value only:
+// neither optimal tuning nor stability on the real machine is guaranteed.
+constexpr float KD_PD = 0.0f; // MIT torque mode: no velocity feedback.
+constexpr float TORQUE_LIMIT_NM = 15.0f; // Experiment limit; exceeding it ABORTS.
+
+// AK80 profiles retain the requested legacy AK80-8 KV60 ranges;
+// AK60 uses the existing AK80_timer_test / Mode1_Motor3 profile.
+// Ranges match manual v1.0.18 p.63 and Jia motor1ak80. Boundary behavior
+// and the motor-side timeout remain unverified on the physical motor.
+// Never mix this +/-37.5 rad/s profile with the +/-45 rad/s implementation.
+constexpr float POSITION_MIN_RAD = IS_60 ? -12.56f : -12.5f, POSITION_MAX_RAD = -POSITION_MIN_RAD;
+constexpr float VELOCITY_MAX_RAD_S = IS_60 ? 60.0f : 37.5f;
+constexpr float MIT_TORQUE_MAX_NM = IS_60 ? 12.0f : 32.0f; // Encoding range, NOT experiment limit.
+// AK60 conversions copied from AK80_timer_test and integrated Mode1_Motor3.
+// Nominal estimate only, NOT an external torque sensor measurement.
+constexpr float AK60_POLE_PAIRS = 14.0f, AK60_GEAR_RATIO = 6.0f;
+constexpr float AK60_KT_NM_PER_A = 0.5994f;
+#ifndef CHIRP_NO_MOTOR
+#define CHIRP_NO_MOTOR 0
+#endif
+constexpr bool NO_MOTOR_TEST = CHIRP_NO_MOTOR != 0;
+// Documentary evidence, not a claim of physical-machine validation.
+constexpr bool MOTOR_PROFILE_DOCUMENTED = true; // Manual/project evidence, not physical-machine validation.
+// Record actual motor-side timeout after verification; 0 means UNKNOWN, not disabled.
+constexpr uint32_t VERIFIED_MOTOR_TIMEOUT_MS = 0;
+
+// Each PRE_HOLD_DURATION_S interval is a ZERO TORQUE position-average interval,
+// with PD disabled. No return-to-zero or settling requirement. Never reset origin.
+constexpr uint32_t MIN_REFERENCE_SAMPLES = 2;
+constexpr uint8_t ISR_PRIORITY = 96;
+constexpr uint32_t FEEDBACK_TIMEOUT_US = 20000, START_TIMEOUT_US = 500000;
+constexpr uint32_t STOP_TIMEOUT_US = 100000;
+constexpr float POSITION_JUMP_TOLERANCE_RAD = 0.05f;
+constexpr float POSITION_BOUNDARY_MARGIN_RAD = 0.05f;
+
+static_assert(SAMPLING_FREQUENCY_HZ > 0 && SAMPLING_FREQUENCY_HZ <= 1000000, "Invalid fs");
+constexpr double SAMPLING_PERIOD_S = 1.0 / SAMPLING_FREQUENCY_HZ;
+constexpr double TIMER_PERIOD_US = 1000000.0 / SAMPLING_FREQUENCY_HZ;
+constexpr uint32_t PERIOD_US = static_cast<uint32_t>(TIMER_PERIOD_US);
+static_assert(PERIOD_US == TIMER_PERIOD_US && PERIOD_US > 0, "Period must be integer us");
+constexpr double SWEEP_STEPS = SWEEP_DURATION_S * SAMPLING_FREQUENCY_HZ;
+constexpr double PRE_STEPS_VALUE = PRE_HOLD_DURATION_S * SAMPLING_FREQUENCY_HZ;
+constexpr double POST_STEPS_VALUE = POST_HOLD_DURATION_S * SAMPLING_FREQUENCY_HZ;
+static_assert(SWEEP_STEPS >= 1 && SWEEP_STEPS < UINT32_MAX &&
+              PRE_STEPS_VALUE >= 0 && PRE_STEPS_VALUE < UINT32_MAX &&
+              POST_STEPS_VALUE >= 0 && POST_STEPS_VALUE < UINT32_MAX, "Invalid duration");
+constexpr uint32_t STEPS = static_cast<uint32_t>(SWEEP_STEPS);
+constexpr uint32_t PRE_STEPS = static_cast<uint32_t>(PRE_STEPS_VALUE);
+constexpr uint32_t POST_STEPS = static_cast<uint32_t>(POST_STEPS_VALUE);
+static_assert(STEPS == SWEEP_STEPS && PRE_STEPS == PRE_STEPS_VALUE &&
+              POST_STEPS == POST_STEPS_VALUE, "Durations must contain integer steps");
+constexpr uint64_t CYCLE_STEPS_64 = uint64_t(PRE_STEPS) + STEPS + POST_STEPS;
+constexpr uint64_t TOTAL_STEPS_64 = CYCLE_STEPS_64 * CYCLE_COUNT;
+
+constexpr uint32_t DURATION_US = STEPS * PERIOD_US;
+constexpr uint32_t MAX_CONTROL_GAP_US = 4 * PERIOD_US;
+static_assert(0 < START_FREQUENCY_HZ && START_FREQUENCY_HZ < END_FREQUENCY_HZ &&
+              END_FREQUENCY_HZ < SAMPLING_FREQUENCY_HZ / 2, "Invalid sweep frequencies");
+static_assert(TRIAL_AMPLITUDES_NM[0] > 0 && TRIAL_AMPLITUDES_NM[5] <= TORQUE_LIMIT_NM,
+              "Invalid trial amplitude or torque limit");
+static_assert(TORQUE_LIMIT_NM > 0 && TORQUE_LIMIT_NM <= MIT_TORQUE_MAX_NM, "Invalid torque limit");
+static_assert(KP_PD >= 0 && KP_PD <= FLT_MAX && KD_PD >= 0 && KD_PD <= FLT_MAX, "Invalid PD gains");
+const double CHIRP_K = log(END_FREQUENCY_HZ / START_FREQUENCY_HZ) / SWEEP_DURATION_S;
+
+// Same amplitude and phase equations as the original calculateChirp().
+inline float calculateChirp(double t, double amplitude) {
+  if (t < 0 || t >= SWEEP_DURATION_S) return 0;
+  const double growth = expm1(CHIRP_K * t);
+  const double phase = 6.2831853071795864769 * START_FREQUENCY_HZ * growth / CHIRP_K;
+  return amplitude * sin(phase);
+}
+
+enum Phase : uint32_t { PRE_HOLD=0, SWEEP=1, POST_HOLD=2 };
+enum RunState : uint32_t { IDLE, WAIT_FEEDBACK, AVERAGING, RUNNING, STOPPING, STOPPED };
+inline Phase phaseAt(uint32_t controlTick) {
+  const uint32_t withinCycle = controlTick % (PRE_STEPS + STEPS + POST_STEPS);
+  return withinCycle < PRE_STEPS ? PRE_HOLD :
+         withinCycle < PRE_STEPS + STEPS ? SWEEP : POST_HOLD;
+}
+inline float pdTorque(float targetDeg, float positionDeg, float speedRadS) {
+  return KP_PD * (targetDeg - positionDeg) - KD_PD * speedRadS;
+}
+enum Status : uint32_t {
+ COMPLETE=0, USER_ABORT=1, TX_FAILED=2, FEEDBACK_LOST=3, MOTOR_ERROR=4,
+ POSITION_INVALID=5, TORQUE_LIMIT=6, CONTROL_DEADLINE=7, CAN_ERROR=8,
+ START_TIMEOUT=9, STOP_FAILED=10, REFERENCE_INVALID=11, NONFINITE_CONTROL=12
+};
+
+
+// Hardware-independent protocol helpers; the Arduino adapter only moves bytes.
+struct MotorFrame {
+  uint32_t id;
+  bool extended, remote, overrun;
+  uint8_t len;
+  uint8_t data[8];
+};
+struct MotorFeedback {
+  bool valid;
+  float positionRad, speedRadS, torqueEstimateNm;
+  uint32_t error, raw;
+};
+inline constexpr uint32_t encode(float x, float low, float high, unsigned bits) {
+  return uint32_t((fmaxf(low, fminf(high, x)) - low) * ((1u << bits) - 1) / (high-low));
+}
+inline constexpr float decode(uint32_t x, float low, float high, unsigned bits) {
+  return x * (high-low) / ((1u << bits) - 1) + low;
+}
+inline constexpr MotorFrame packRawCommand(uint32_t p, uint32_t v, uint32_t t) {
+  MotorFrame f = {IS_60 ? ((8u<<8)|MOTOR_ID) : MOTOR_ID, IS_60, false, false, 8, {}};
+  if (IS_60) {
+    // Extended MIT order: kp(12), kd(12), p(16), v(12), t(12); kp=kd=0.
+    f.data[0]=0; f.data[1]=0; f.data[2]=0;
+    f.data[3]=p>>8; f.data[4]=p; f.data[5]=v>>4;
+    f.data[6]=(v&15)<<4 | (t>>8); f.data[7]=t;
+  } else {
+    f.data[0]=p>>8; f.data[1]=p; f.data[2]=v>>4;
+    f.data[3]=(v&15)<<4; f.data[4]=0; f.data[5]=0;
+    f.data[6]=t>>8; f.data[7]=t;
+  }
+  return f;
+}
+inline constexpr MotorFrame torqueFrame(float torque, float limit = TORQUE_LIMIT_NM) {
+  const uint32_t p=encode(0,POSITION_MIN_RAD,POSITION_MAX_RAD,16);
+  const uint32_t v=encode(0,-VELOCITY_MAX_RAD_S,VELOCITY_MAX_RAD_S,12);
+  uint32_t t=encode(torque,-MIT_TORQUE_MAX_NM,MIT_TORQUE_MAX_NM,12);
+  const uint32_t low=uint32_t(ceil((MIT_TORQUE_MAX_NM-limit)*4095.0/(2*MIT_TORQUE_MAX_NM)));
+  const uint32_t high=uint32_t(floor((MIT_TORQUE_MAX_NM+limit)*4095.0/(2*MIT_TORQUE_MAX_NM)));
+  if (t<low) t=low;
+  if (t>high) t=high;
+  return packRawCommand(p,v,t);
+}
+inline constexpr bool isTargetFeedback(const MotorFrame &f) {
+  return !f.remote && f.len==8 && (IS_60 ?
+      (f.extended && f.id==((0x29u<<8)|MOTOR_ID)) :
+      (!f.extended && (f.id==MOTOR_ID || f.data[0]==MOTOR_ID)));
+}
+inline constexpr int32_t signed16(uint32_t x) { return x&0x8000 ? int32_t(x)-65536 : int32_t(x); }
+inline constexpr MotorFeedback decodeMotorFeedback(const MotorFrame &f) {
+  if (!isTargetFeedback(f)) return {};
+  MotorFeedback out={true,0,0,0,f.data[7],0};
+  if (IS_60) {
+    const int32_t p=signed16((uint32_t(f.data[0])<<8)|f.data[1]);
+    const int32_t v=signed16((uint32_t(f.data[2])<<8)|f.data[3]);
+    out.raw=(uint32_t(f.data[4])<<8)|f.data[5]; // Store uint16 bits, including negative currents.
+    out.positionRad=p*0.1f*(3.14159265358979323846f/180.0f);
+    out.speedRadS=v*10.0f/AK60_POLE_PAIRS/AK60_GEAR_RATIO*(2.0f*3.14159265358979323846f/60.0f);
+    out.torqueEstimateNm=signed16(out.raw)*0.01f*AK60_KT_NM_PER_A;
+  } else {
+    out.positionRad=decode((uint32_t(f.data[1])<<8)|f.data[2],POSITION_MIN_RAD,POSITION_MAX_RAD,16);
+    out.speedRadS=decode((uint32_t(f.data[3])<<4)|(f.data[4]>>4),-VELOCITY_MAX_RAD_S,VELOCITY_MAX_RAD_S,12);
+    out.raw=((uint32_t(f.data[4])&15)<<8)|f.data[5];
+    out.torqueEstimateNm=decode(out.raw,-MIT_TORQUE_MAX_NM,MIT_TORQUE_MAX_NM,12);
+  }
+  return out;
+}
+
+
+// Each fresh CAN response is counted once, not repeatedly at the control rate.
+struct ReferenceAverage {
+  double sumRad = 0;
+  uint32_t count = 0, lastSequence = 0;
+  float minRad = 0, maxRad = 0;
+  constexpr void reset() { sumRad = 0; count = lastSequence = 0; minRad = maxRad = 0; }
+  constexpr bool observe(float positionRad, uint32_t sequence) {
+    if (sequence == lastSequence || !sequence) return true;
+    if (!__builtin_isfinite(positionRad) || count == UINT32_MAX) return false;
+    if (!count) minRad = maxRad = positionRad;
+    if (positionRad < minRad) minRad = positionRad;
+    if (positionRad > maxRad) maxRad = positionRad;
+    sumRad += positionRad; ++count; lastSequence = sequence;
+    return __builtin_isfinite(sumRad);
+  }
+  constexpr bool valid() const { return count >= MIN_REFERENCE_SAMPLES && __builtin_isfinite(sumRad); }
+  constexpr float meanRad() const { return count ? float(sumRad/count) : 0; }
+};
+
+#include <Arduino.h>
+#include <IntervalTimer.h>
+#include <FlexCAN_T4.h>
+
+#if !defined(ARDUINO_TEENSY41)
+#error "Select Teensy 4.1"
+#endif
+
+constexpr CAN_DEV_TABLE MOTOR_CAN_BUS = IS_60 ? CAN3 : (IS_80A ? CAN1 : CAN2);
+FlexCAN_T4<MOTOR_CAN_BUS, RX_SIZE_256, TX_SIZE_16> MotorCan;
+struct Feedback {
+  float positionRad, speedRadS, torqueEstimateNm;
+  uint32_t rxUs, sequence, error, raw;
+};
+Feedback feedback = {};
+volatile uint32_t rxFault = COMPLETE;
+volatile RunState runState = IDLE;
+volatile uint32_t status=COMPLETE, stopFlags=0;
+volatile uint32_t txFailPoint=0;
+volatile uint32_t txFailDetail=0;
+volatile uint32_t canErrorSource=0, canErrorSnapshot=0;
+volatile uint32_t canFaultState=0;
+volatile uint32_t canErrorEvents=0, canAckErrorEvents=0;
+volatile uint32_t canTxErrorCount=0, canRxErrorCount=0;
+volatile uint32_t rxSeenCount=0, rxValidCount=0, rxRejectedCount=0, rxBudgetHits=0;
+volatile bool userStopRequested=false, startRequested=false;
+volatile bool experimentActive=false;
+volatile uint32_t completedChirps=0;
+volatile bool communicationOnline=false, communicationProbing=false;
+volatile bool communicationRetryRequested=false, chirpStartReport=false;
+volatile uint32_t communicationValidFrames=0;
+enum CommunicationFailure : uint32_t {
+  COMM_FAILURE_NONE=0, COMM_FAILURE_BUS_OFF=1, COMM_FAILURE_RX_FAULT=2,
+  COMM_FAILURE_PROBE_TIMEOUT=3, COMM_FAILURE_PROBE_TX=4,
+  COMM_FAILURE_FEEDBACK_TIMEOUT=5, COMM_FAILURE_STANDBY_TX=6,
+  COMM_FAILURE_RUN_FINISHED=7
+};
+volatile uint32_t communicationFailure=COMM_FAILURE_NONE;
+bool timerReady=false, canReady=false;
+volatile bool restartLocked=false;
+uint32_t previousTickUs=0, waitStartedUs=0, stopStartedUs=0;
+uint32_t communicationProbeStartedUs=0, nextCommunicationAttemptMs=0;
+bool communicationStatusReported=false, lastReportedCommunicationOnline=false;
+volatile uint32_t controlTick=0; uint32_t stopStage=0;
+ReferenceAverage referenceAverage; uint32_t sweepStartTick=0;
+bool controlling(){return runState==AVERAGING||runState==RUNNING;}
+bool zeroSent=false;
+float holdDeg=NAN;
+IntervalTimer controlTimer;
+uint8_t controlDivider=0;
+
+bool sendFrame(const CAN_message_t &frame, bool allowBacklog = false) {
+  if (NO_MOTOR_TEST) return false; // No CAN write at all in test mode.
+  // Use FlexCAN_T4's queue-backed write path, as in the RFOB controller.
+  const int result = MotorCan.write(frame);
+  if (result != 1 && result != -1) { if (!txFailDetail) txFailDetail = 1; return false; }
+  if (!allowBacklog && MotorCan.getTXQueueCount() >= TX_QUEUE_FAULT_COUNT) {
+    if (!txFailDetail) txFailDetail = 2;
+    return false;
+  }
+  return true;
+}
+bool sendTorque(float torque, float limit = TORQUE_LIMIT_NM, bool allowBacklog = false) {
+  const MotorFrame frame=torqueFrame(torque, limit);
+  CAN_message_t m = {};
+  m.id=frame.id; m.flags.extended=frame.extended; m.len=frame.len;
+  memcpy(m.buf,frame.data,8);
+  return sendFrame(m, allowBacklog);
+}
+bool sendSpecial(uint8_t code, bool allowBacklog = false) {
+  if (IS_60) return false; // AK60 has no verified AK80 FC/FD commands.
+  CAN_message_t m = {}; m.id = MOTOR_ID; m.len = 8;
+  for (unsigned i = 0; i < 7; ++i) m.buf[i] = 0xff;
+  m.buf[7] = code;
+  return sendFrame(m, allowBacklog);
+}
+
+void processReceivedFrame(const CAN_message_t &m) {
+  ++rxSeenCount;
+  const uint32_t now = micros(); // Poll timestamp, not hardware bus timestamp.
+  if (m.flags.overrun) { canErrorSource = 1; rxFault = CAN_ERROR; return; }
+  MotorFrame frame={m.id,m.flags.extended,m.flags.remote,m.flags.overrun,m.len,{}};
+  memcpy(frame.data,m.buf,8);
+  const MotorFeedback decoded=decodeMotorFeedback(frame);
+  if (!decoded.valid) { ++rxRejectedCount; return; }
+  ++rxValidCount;
+  Feedback next = {};
+  next.positionRad=decoded.positionRad; next.speedRadS=decoded.speedRadS;
+  next.torqueEstimateNm=decoded.torqueEstimateNm; next.raw=decoded.raw;
+  // Both torque fields are internal estimates, never external sensor readings.
+  next.rxUs=now; next.sequence=feedback.sequence+1; next.error=decoded.error;
+  if (next.error) rxFault = MOTOR_ERROR;
+  // NO 360-degree or 25-rad unwrapping: actual firmware wrap is unknown.
+  // Within the encoded multi-turn range raw position is used directly. Refuse
+  // boundary approach or a nonphysical jump rather than invent a revolution.
+  if (next.positionRad <= POSITION_MIN_RAD + POSITION_BOUNDARY_MARGIN_RAD ||
+      next.positionRad >= POSITION_MAX_RAD - POSITION_BOUNDARY_MARGIN_RAD)
+    rxFault = POSITION_INVALID;
+  if (feedback.sequence) {
+    const float bound = VELOCITY_MAX_RAD_S * ((now - feedback.rxUs) * 1e-6f) +
+                        POSITION_JUMP_TOLERANCE_RAD;
+    if (fabsf(next.positionRad - feedback.positionRad) > bound) rxFault = POSITION_INVALID;
+  }
+  feedback = next;
+  if (runState == IDLE && communicationProbing && communicationValidFrames < UINT32_MAX)
+    ++communicationValidFrames;
+  if (runState == AVERAGING && (controlTick % (PRE_STEPS+STEPS+POST_STEPS)) < PRE_STEPS && rxFault == COMPLETE &&
+      !referenceAverage.observe(next.positionRad, next.sequence)) rxFault = REFERENCE_INVALID;
+  __asm__ volatile("dmb" ::: "memory");
+}
+
+void receivePollISR() {
+  const bool active = runState == WAIT_FEEDBACK || controlling() ||
+      communicationProbing || communicationOnline;
+  uint8_t count = 0;
+  for (; count < RX_BUDGET_PER_POLL; ++count) {
+    CAN_message_t m = {};
+    if (!MotorCan.read(m)) break;
+    if (active) processReceivedFrame(m); // Drain stale traffic while idle.
+    if (rxFault != COMPLETE) break;
+  }
+  if (count == RX_BUDGET_PER_POLL) ++rxBudgetHits;
+}
+
+void controlISR();
+void beginStop(uint32_t reason, uint32_t now);
+void serviceStop(uint32_t now);
+void communicationISR() {
+  const uint32_t started = micros();
+  if (!NO_MOTOR_TEST) receivePollISR();
+  if (++controlDivider >= PERIOD_US / RX_POLL_PERIOD_US) {
+    controlDivider = 0;
+    controlISR();
+  }
+  const uint32_t elapsed = micros() - started;
+  if (controlling() && elapsed > RX_POLL_PERIOD_US) {
+    const uint32_t now = micros();
+    beginStop(CONTROL_DEADLINE, now);
+    if (runState == STOPPING) serviceStop(now);
+  }
+}
+
+void beginStop(uint32_t reason, uint32_t now) {
+  if (runState == STOPPING || runState == STOPPED || runState == IDLE) return;
+  if (status == COMPLETE) status = reason; // Retain first cause.
+  runState = STOPPING; stopStartedUs = now; stopStage = 0;
+  if (NO_MOTOR_TEST) { stopFlags = 16; runState = STOPPED; return; }
+}
+void serviceStop(uint32_t now) {
+  if (NO_MOTOR_TEST) { stopFlags = 16; runState = STOPPED; return; }
+  if (stopStage == 0 && sendTorque(0, TORQUE_LIMIT_NM, true)) {
+    stopFlags |= 1;
+    stopStage = 1;
+  } else if (stopStage == 1 && MotorCan.getTXQueueCount() == 0) {
+    stopFlags |= 2;
+    if (IS_60) runState = STOPPED; // Zero torque only; no verified AK60 exit command.
+    else if (sendSpecial(0xfd, true)) { stopFlags |= 4; stopStage = 2; }
+  } else if (stopStage == 2 && MotorCan.getTXQueueCount() == 0) {
+    stopFlags |= 8;
+    runState = STOPPED;
+  }
+  if (runState != STOPPED && now - stopStartedUs >= STOP_TIMEOUT_US) {
+    // Keep the original cause, expose failed stop in stopFlags, lock restart.
+    if (status == COMPLETE) status = STOP_FAILED;
+    restartLocked = true;
+    runState = STOPPED;
+  }
+}
+
+void simulateFeedback(uint32_t now, uint32_t index) {
+  const double t = index * SAMPLING_PERIOD_S;
+  feedback.positionRad = (5.0 * exp(-2*t) + 0.05 * sin(0.7*t)) * (3.141592653589793 / 180);
+  feedback.speedRadS = (-10.0 * exp(-2*t) + 0.035 * cos(0.7*t)) * (3.141592653589793 / 180);
+  feedback.torqueEstimateNm = 0; feedback.raw = 0;
+  feedback.rxUs = now; feedback.sequence++; feedback.error = 0;
+}
+void stopBeforeSample(uint32_t reason,uint32_t entry){beginStop(reason,entry);if(runState==STOPPING)serviceStop(entry);}
+void controlISR() {
+  const uint32_t entry = micros();
+  if (runState == IDLE && startRequested && (communicationOnline || NO_MOTOR_TEST)) {
+    startRequested = false;
+    feedback = {}; rxFault = COMPLETE;
+    status = COMPLETE; stopFlags = 0; holdDeg = NAN;
+    sweepStartTick = controlTick = 0; referenceAverage.reset();
+    zeroSent = false; waitStartedUs = entry; runState = WAIT_FEEDBACK;
+    txFailPoint = txFailDetail = 0;
+    canErrorSource = canErrorSnapshot = canFaultState = 0;
+    canErrorEvents = canAckErrorEvents = canTxErrorCount = canRxErrorCount = 0;
+    rxSeenCount = rxValidCount = rxRejectedCount = rxBudgetHits = 0;
+    chirpStartReport = true;
+  }
+  if (runState == STOPPED) return;
+  if (runState == IDLE) {
+    if (NO_MOTOR_TEST || !canReady) return;
+    const uint32_t esr = FLEXCANb_ESR1(MOTOR_CAN_BUS);
+    canErrorSnapshot = esr;
+    canFaultState = FLEXCAN_ESR_get_fault_code(esr);
+    if (canFaultState == CAN_ERROR_BUS_OFF) {
+      canErrorSource = 2; communicationFailure = COMM_FAILURE_BUS_OFF;
+      communicationOnline = false;
+      communicationProbing = false; communicationRetryRequested = true;
+      return;
+    }
+    if (rxFault != COMPLETE) {
+      communicationFailure = COMM_FAILURE_RX_FAULT;
+      communicationOnline = false;
+      communicationProbing = false; communicationRetryRequested = true;
+      return;
+    }
+    if (communicationProbing) {
+      // A transient ACK error is diagnostic evidence, not by itself proof that
+      // the motor link is down. Require live feedback and a healthy CAN state
+      // before declaring the link online; bus-off is handled above.
+      if (canFaultState == CAN_ERROR_BUS_OFF) {
+        communicationProbing = false;
+        communicationRetryRequested = true;
+        return;
+      }
+      if (communicationValidFrames >= 2 && feedback.sequence &&
+          entry - feedback.rxUs <= FEEDBACK_TIMEOUT_US &&
+          canFaultState == CAN_ERROR_ACTIVE &&
+          MotorCan.getTXQueueCount() < TX_QUEUE_FAULT_COUNT) {
+        communicationProbing = false;
+        communicationOnline = true;
+        if (!sendTorque(0)) {
+          communicationFailure = COMM_FAILURE_PROBE_TX;
+          communicationOnline = false;
+          communicationRetryRequested = true;
+        }
+      } else if (entry - communicationProbeStartedUs >= START_TIMEOUT_US) {
+        communicationFailure = COMM_FAILURE_PROBE_TIMEOUT;
+        communicationProbing = false;
+        communicationRetryRequested = true;
+      } else if ((feedback.sequence || IS_60) && !sendTorque(0)) {
+        communicationFailure = COMM_FAILURE_PROBE_TX;
+        communicationProbing = false;
+        communicationRetryRequested = true;
+      }
+      return;
+    }
+    if (communicationOnline) {
+      // Do not flap offline on a single transient ACK error while valid motor
+      // feedback is still arriving. A stale feedback stream or bus-off is the
+      // actual loss-of-link signal in standby.
+      if (canFaultState == CAN_ERROR_BUS_OFF ||
+          !feedback.sequence || entry - feedback.rxUs > FEEDBACK_TIMEOUT_US) {
+        communicationFailure = canFaultState == CAN_ERROR_BUS_OFF
+            ? COMM_FAILURE_BUS_OFF : COMM_FAILURE_FEEDBACK_TIMEOUT;
+        communicationOnline = false;
+        communicationRetryRequested = true;
+      } else if (!sendTorque(0)) {
+        communicationFailure = COMM_FAILURE_STANDBY_TX;
+        communicationOnline = false;
+        communicationRetryRequested = true;
+      }
+    }
+    return;
+  }
+  if (userStopRequested) { userStopRequested = false; stopBeforeSample(USER_ABORT, entry); return; }
+  if (runState == STOPPING) { serviceStop(entry); return; }
+  if (!NO_MOTOR_TEST) {
+    const uint32_t esr = FLEXCANb_ESR1(MOTOR_CAN_BUS);
+    canErrorSnapshot = esr;
+    canFaultState = FLEXCAN_ESR_get_fault_code(esr);
+    if (canFaultState == CAN_ERROR_BUS_OFF) {
+      canErrorSource = 2; canErrorSnapshot = esr;
+      stopBeforeSample(CAN_ERROR, entry); return;
+    }
+  }
+  if (rxFault != COMPLETE) { stopBeforeSample(rxFault, entry); return; }
+  if (runState == STOPPING) { serviceStop(entry); return; }
+  if (NO_MOTOR_TEST) {
+    simulateFeedback(entry, controlTick);
+    if (runState == AVERAGING && (controlTick % (PRE_STEPS+STEPS+POST_STEPS)) < PRE_STEPS &&
+        !referenceAverage.observe(feedback.positionRad, feedback.sequence)) {
+      stopBeforeSample(REFERENCE_INVALID, entry); return;
+    }
+  }
+  if (runState == WAIT_FEEDBACK) {
+    if (entry - waitStartedUs >= START_TIMEOUT_US) { beginStop(START_TIMEOUT, entry); return; }
+    if (!NO_MOTOR_TEST && !zeroSent) {
+      if (!sendTorque(0)) { txFailPoint=3; beginStop(TX_FAILED, entry); }
+      else zeroSent = true;
+      return;
+    }
+    if (!feedback.sequence || entry - feedback.rxUs > FEEDBACK_TIMEOUT_US) {
+      if (!NO_MOTOR_TEST && !sendTorque(0)) { txFailPoint=4; beginStop(TX_FAILED, entry); }
+      return;
+    }
+    // Capture initial position under zero commanded torque; no homing/PD here.
+    previousTickUs = entry;
+    controlTick = 0; sweepStartTick = PRE_STEPS;
+    referenceAverage.reset();
+    // The first B interval starts at this timestamp; each fresh response is counted once.
+    if (NO_MOTOR_TEST && !referenceAverage.observe(feedback.positionRad, feedback.sequence)) {
+      beginStop(REFERENCE_INVALID, entry); return;
+    }
+    runState = AVERAGING;
+  }
+  const Feedback fb = feedback; // Same-priority ISR snapshot, never a mixed frame.
+  const uint32_t age = entry - fb.rxUs;
+  if (age > FEEDBACK_TIMEOUT_US) { stopBeforeSample(FEEDBACK_LOST, entry); return; }
+  if (controlTick && entry - previousTickUs > MAX_CONTROL_GAP_US) {
+    stopBeforeSample(CONTROL_DEADLINE, entry); return;
+  }
+  previousTickUs = entry;
+  if (!isfinite(fb.positionRad) || !isfinite(fb.speedRadS) || !isfinite(fb.torqueEstimateNm)) {
+    stopBeforeSample(NONFINITE_CONTROL, entry); return;
+  }
+  const uint32_t tick = controlTick;
+  const uint32_t cycleTicks = PRE_STEPS + STEPS + POST_STEPS;
+  const uint32_t within = tick % cycleTicks;
+  const uint32_t cycle = tick / cycleTicks;
+  if (cycle >= CYCLE_COUNT) {
+    beginStop(COMPLETE, entry);
+    serviceStop(entry);
+    return;
+  }
+
+  if (within == 0 && tick != 0) {
+    referenceAverage.reset();
+    holdDeg = NAN;
+    runState = AVERAGING;
+  }
+  if (within == PRE_STEPS && runState == AVERAGING) {
+    if (!referenceAverage.valid()) { stopBeforeSample(REFERENCE_INVALID, entry); return; }
+    holdDeg = referenceAverage.meanRad()*(180.0f/PI);
+    if (!isfinite(holdDeg)) { stopBeforeSample(REFERENCE_INVALID, entry); return; }
+    sweepStartTick = tick;
+    runState = RUNNING;
+  }
+
+ const Phase phase=phaseAt(tick);
+ const float positionDeg = fb.positionRad*(180.0f/PI);
+  const double amplitude = TRIAL_AMPLITUDES_NM[cycle / REPETITIONS_PER_AMPLITUDE];
+  const float chirp = phase == SWEEP ? calculateChirp((tick-sweepStartTick)*SAMPLING_PERIOD_S, amplitude) : 0;
+  const float pd = phase == PRE_HOLD ? 0 : pdTorque(holdDeg, positionDeg, fb.speedRadS);
+  const float raw = chirp+pd;
+  if (!isfinite(raw) || !isfinite(pd) || !isfinite(chirp)) {
+    stopBeforeSample(NONFINITE_CONTROL, entry); return;
+  }
+  const bool limited = fabsf(raw) > TORQUE_LIMIT_NM;
+  const float command = limited ? 0 : raw;
+  
+  if (limited) beginStop(TORQUE_LIMIT, entry);
+  else if (!NO_MOTOR_TEST) {
+    if (!sendTorque(command)) { txFailPoint=5; beginStop(TX_FAILED, entry); }
+  }
+
+  if (experimentActive && (runState == AVERAGING || runState == RUNNING)) {
+    MITSDLogger::LogSample r{};
+    r.timestampUs=entry; r.chirpIndex=cycle+1;
+    r.feedbackRxTimestampUs=fb.rxUs; r.feedbackSequence=fb.sequence; r.feedbackAgeUs=age;
+    r.phase=uint8_t(phase); r.positionRad=fb.positionRad; r.speedRadS=fb.speedRadS;
+    r.commandNm=command; r.akTorqueNm=fb.torqueEstimateNm;
+    MITSDLogger::push(r);
+  }
+
+  const uint32_t execution = micros()-entry;
+  controlTick = tick+1;
+  if (execution >= PERIOD_US && controlling()) beginStop(CONTROL_DEADLINE, micros());
+  if (runState == STOPPING) serviceStop(entry);
+}
+
+void startRun() {
+  if (!experimentActive || completedChirps >= EXPERIMENT_CHIRP_COUNT) {
+    Serial.println("ERROR,NO_ACTIVE_EXPERIMENT"); return;
+  }
+  if (!timerReady || restartLocked || runState != IDLE || startRequested) {
+    Serial.println("ERROR,NOT_READY"); return;
+  }
+  if (!NO_MOTOR_TEST && !canReady) {
+    Serial.println("ERROR,CAN_INIT");
+    return;
+  }
+  userStopRequested = false;
+  startRequested = true;
+  if (!NO_MOTOR_TEST && !communicationOnline)
+    Serial.println("CHIRP_WAITING_FOR_COMMUNICATION");
+}
+
+void reportStoppedRun() {
+  if (runState != STOPPED) return;
+  // The binary file is synced and renamed before the completion event is sent.
+  MITSDLogger::stop(uint32_t(status),micros());
+  Serial.print("CHIRP_RESULT,Status,");
+  Serial.print(status);
+  Serial.print(",StopFlags,");
+  Serial.println(stopFlags);
+  Serial.print("TX_FAIL_POINT,");
+  Serial.println(txFailPoint);
+  Serial.print("TX_FAIL_DETAIL,");
+  Serial.println(txFailDetail);
+  Serial.print("CAN_ERROR_SOURCE,");
+  Serial.print(canErrorSource);
+  Serial.print(",ESR1,");
+  Serial.print(canErrorSnapshot, HEX);
+  Serial.print(",CAN_FAULT_STATE,"); Serial.println(canFaultState);
+  Serial.print("CAN_ERROR_EVENTS,"); Serial.print(canErrorEvents);
+  Serial.print(",ACK_ERROR_EVENTS,"); Serial.print(canAckErrorEvents);
+  Serial.print(",TX_ERROR_COUNT,"); Serial.print(canTxErrorCount);
+  Serial.print(",RX_ERROR_COUNT,"); Serial.println(canRxErrorCount);
+  Serial.print("RX_SEEN,"); Serial.print(rxSeenCount);
+  Serial.print(",RX_VALID,"); Serial.print(rxValidCount);
+  Serial.print(",RX_REJECTED,"); Serial.print(rxRejectedCount);
+  Serial.print(",RX_BUDGET_HITS,"); Serial.println(rxBudgetHits);
+  if (restartLocked) Serial.println("STOP_UNCONFIRMED; POWER_OFF_AND_CHECK_BUS");
+  if (IS_60 && !NO_MOTOR_TEST)
+    Serial.println("AK60_STOP_IS_ZERO_TORQUE_KEEPALIVE_NOT_MODE_EXIT");
+  if (experimentActive && status == COMPLETE) {
+    completedChirps=CYCLE_COUNT;
+    Serial.print("CHIRP_DONE,"); Serial.print(completedChirps); Serial.print('/');
+    Serial.println(EXPERIMENT_CHIRP_COUNT);
+    if (completedChirps >= EXPERIMENT_CHIRP_COUNT) {
+      experimentActive=false;
+      Serial.println("EXPERIMENT_DONE");
+    }
+  } else if (experimentActive) {
+    experimentActive=false;
+    Serial.print("EXPERIMENT_ERROR,"); Serial.println(status);
+  }
+  if (!NO_MOTOR_TEST && !IS_60) {
+    communicationFailure = COMM_FAILURE_RUN_FINISHED;
+    communicationOnline = false;
+    communicationProbing = false;
+    communicationRetryRequested = !restartLocked;
+    nextCommunicationAttemptMs = millis() + 100;
+  }
+  runState = IDLE;
+}
+
+bool setupCAN() {
+  MotorCan.begin();
+  MotorCan.setBaudRate(CAN_BITRATE);
+  NVIC_SET_PRIORITY(IS_60 ? IRQ_CAN3 : (IS_80A ? IRQ_CAN1 : IRQ_CAN2), CAN_IRQ_PRIORITY);
+  return true;
+}
+void serviceCanErrors() {
+  for (uint8_t n = 0; n < 4; ++n) {
+    CAN_error_t snapshot{};
+    if (!MotorCan.error(snapshot, false)) break;
+    ++canErrorEvents;
+    if (snapshot.ACK_ERR) ++canAckErrorEvents;
+    if (snapshot.TX_ERR_COUNTER > canTxErrorCount) canTxErrorCount = snapshot.TX_ERR_COUNTER;
+    if (snapshot.RX_ERR_COUNTER > canRxErrorCount) canRxErrorCount = snapshot.RX_ERR_COUNTER;
+  }
+}
+void reportCommunicationState() {
+  if (NO_MOTOR_TEST) return;
+  const bool online = communicationOnline;
+  if (!communicationStatusReported || online != lastReportedCommunicationOnline) {
+    Serial.println(online ? "communication online" : "communication offline");
+    if (!online && communicationStatusReported && lastReportedCommunicationOnline) {
+      const uint32_t reason = communicationFailure;
+      const uint32_t ageUs = feedback.sequence ? micros() - feedback.rxUs : UINT32_MAX;
+      Serial.print("COMM_OFFLINE_DIAG,REASON,"); Serial.print(reason);
+      Serial.print(",ESR1,"); Serial.print(FLEXCANb_ESR1(MOTOR_CAN_BUS), HEX);
+      Serial.print(",ECR,"); Serial.print(FLEXCANb_ECR(MOTOR_CAN_BUS), HEX);
+      Serial.print(",CAN_FAULT_STATE,"); Serial.print(canFaultState);
+      Serial.print(",RX_FAULT,"); Serial.print(rxFault);
+      Serial.print(",RX_SEQUENCE,"); Serial.print(feedback.sequence);
+      Serial.print(",RX_AGE_US,"); Serial.print(ageUs);
+      Serial.print(",ACK_ERRORS,"); Serial.print(canAckErrorEvents);
+      Serial.print(",TX_QUEUE,"); Serial.println(MotorCan.getTXQueueCount());
+    }
+    lastReportedCommunicationOnline = online;
+    communicationStatusReported = true;
+  }
+}
+void serviceIdleCommunication() {
+  if (NO_MOTOR_TEST || runState != IDLE || communicationOnline ||
+      communicationProbing || restartLocked || !canReady) return;
+  if (communicationRetryRequested) {
+    communicationRetryRequested = false;
+    nextCommunicationAttemptMs = millis() + 100;
+  }
+  if (int32_t(millis() - nextCommunicationAttemptMs) < 0) return;
+
+  controlTimer.end();
+  timerReady = false;
+  canReady = setupCAN(); // Reset the FlexCAN queues and error state before retrying.
+  for (uint16_t i = 0; i < 256; ++i) {
+    CAN_message_t stale = {};
+    if (!MotorCan.read(stale)) break;
+  }
+  feedback = {};
+  rxFault = COMPLETE;
+  communicationValidFrames = 0;
+  txFailPoint = txFailDetail = 0;
+  canErrorSource = 0;
+  canErrorEvents = canAckErrorEvents = 0;
+  canTxErrorCount = canRxErrorCount = 0;
+  canErrorSnapshot = 0;
+  canFaultState = CAN_ERROR_ACTIVE;
+  communicationProbeStartedUs = micros();
+  controlDivider = 0;
+  communicationProbing = true;
+  if (!IS_60 && !sendSpecial(0xfc, true)) {
+    communicationProbing = false;
+    communicationRetryRequested = true;
+  }
+  controlTimer.priority(ISR_PRIORITY);
+  timerReady = controlTimer.begin(communicationISR, RX_POLL_PERIOD_US);
+  if (!timerReady) {
+    communicationProbing = false;
+    restartLocked = true;
+    Serial.println("ERROR,TIMER_INIT");
+  }
+}
+void setup() {
+  Serial.begin(115200);
+  const uint32_t started = millis();
+  while (!Serial && millis()-started < 5000) {}
+  MITSDLogger::begin();
+  if (!NO_MOTOR_TEST) {
+    canReady = setupCAN();
+  }
+  controlTimer.priority(ISR_PRIORITY);
+  timerReady = controlTimer.begin(communicationISR, RX_POLL_PERIOD_US);
+  Serial.print(NO_MOTOR_TEST ? "MIT_TEST,NO_MOTOR_TEST,MOTOR," : "MIT_TEST,MOTOR,");
+  Serial.print(MOTOR_SELECT);
+  Serial.print(",CAN,");
+  Serial.print(CAN_PORT_NUMBER);
+  Serial.print(",ID,");
+  Serial.println(MOTOR_ID);
+  Serial.println(timerReady && (NO_MOTOR_TEST || canReady)
+      ? "READY: INIT (AUTO 18 TRIALS), ABORT, STATUS, SYNC"
+      : "ERROR,CAN_OR_TIMER_INIT");
+}
+
+void handleCommand(const String &command) {
+  if (command == "SYNC") {
+    const uint32_t syncTimestampUs=micros();
+    Serial.print("SYNC,"); Serial.println(syncTimestampUs);
+  } else if (command == "STATUS") {
+    Serial.print("STATUS,"); Serial.print("ACTIVE,"); Serial.print(experimentActive ? 1 : 0);
+    Serial.print(",DONE,"); Serial.print(completedChirps);
+    Serial.print(",RUNNING,"); Serial.print(controlling() || runState == WAIT_FEEDBACK ? 1 : 0);
+    Serial.print(",COMM,"); Serial.print(communicationOnline ? 1 : 0);
+    Serial.print(",FAULT,"); Serial.print(status); Serial.print(",QUEUE_OVERRUNS,");
+    Serial.print(MITSDLogger::dropped()); Serial.print(",SD_DROPPED,");
+    Serial.print(MITSDLogger::dropped()); Serial.print(",MOTOR,"); Serial.print(MOTOR_SELECT);
+    Serial.print(",CAN,"); Serial.print(CAN_PORT_NUMBER); Serial.print(",ID,"); Serial.println(MOTOR_ID);
+  } else if (command == "INIT") {
+    if (runState != IDLE || !communicationOnline || restartLocked || experimentActive) {
+      Serial.println("ERROR,NOT_READY"); return;
+    }
+    if (!MITSDLogger::beginLog(micros(),MITSDLogger::getRtcEpoch())) {
+      Serial.println("ERROR,SD_LOG_PREPARE"); return;
+    }
+    completedChirps=0;
+    experimentActive=true;
+    Serial.println("EXPERIMENT_ACCEPTED");
+    startRun();
+  } else if (command == "START_CHIRP") {
+    startRun();
+    if (startRequested) Serial.println("CHIRP_ACCEPTED");
+  } else if (command == "ABORT") {
+    experimentActive=false;
+    if (runState != IDLE) userStopRequested=true;
+    Serial.println("EXPERIMENT_ABORTED");
+  } else if (command.length() > 0) {
+    Serial.println("ERROR,UNKNOWN_COMMAND");
+  }
+}
+
+void loop() {
+  static String command;
+  while (Serial.available()) {
+    const char c=Serial.read();
+    if (SDlog::consumeCommandByte(c,MITSDLogger::FIRMWARE_ID,MITSDLogger::SCHEMA_ID,MITSDLogger::fetch)) continue;
+    if (c=='\n' || c=='\r') { if (command.length() > 0) { handleCommand(command); command=""; } }
+    else if (command.length()<64) command += c;
+    else command="";
+  }
+  MITSDLogger::service();
+  if (!NO_MOTOR_TEST && canReady) serviceCanErrors();
+  reportStoppedRun();
+  reportCommunicationState();
+  serviceIdleCommunication();
+  if (chirpStartReport) {
+    chirpStartReport = false;
+    Serial.println("CHIRP_START");
+  }
+}
+
+
+
+
+
+========================================================================================
+SOURCE FILE: firmware\AK80_Leptrino_MIT_test\mit_sd_logger.h
+========================================================================================
+#pragma once
+
+// MIT_test SD logging, adapted from controller_implementation/.../sd_logger.h.
+// ISR callers only enqueue fixed-size records; loop() performs all SD I/O.
+#include <Arduino.h>
+#include <SdFat.h>
+#include <stdint.h>
+#include <string.h>
+#include <stdio.h>
+#include <time.h>
+#include "C:/0Telepalpation_control/SDlog/LogProtocol.h"
+
+namespace MITSDLogger {
+inline void memoryBarrier(){ asm volatile("dmb" ::: "memory"); }
+
+constexpr char FIRMWARE_ID[] = "AK80_Leptrino_MIT_test";
+constexpr char SCHEMA_ID[] = "MITTEST1";
+constexpr uint32_t BUFFER_COUNT = 4096, BUFFER_MASK = BUFFER_COUNT - 1;
+constexpr uint32_t WRITE_BATCH = 128;
+static_assert((BUFFER_COUNT & BUFFER_MASK) == 0, "BUFFER_COUNT must be a power of two");
+
+struct LogSample {
+  uint32_t timestampUs, sampleIndex, chirpIndex;
+  uint32_t feedbackRxTimestampUs, feedbackSequence, feedbackAgeUs;
+  float positionRad, speedRadS, commandNm, akTorqueNm;
+  uint8_t phase, reserved[3];
+};
+static_assert(sizeof(float)==4 && sizeof(LogSample)==44, "MITTEST1 record ABI");
+
+struct LogHeader {
+  char magic[8]; uint32_t version, headerBytes, recordBytes, metadataBytes;
+  uint32_t controlPeriodUs, startTimestampUs, startEpoch;
+};
+struct LogFooter {
+  char magic[8]; uint32_t recordedSamples, droppedSamples, attemptedSamples;
+  uint32_t endTimestampUs, stopReason;
+};
+static_assert(sizeof(LogHeader)==36 && sizeof(LogFooter)==28, "MITTEST1 file ABI");
+constexpr char HEADER_MAGIC[8]={'M','I','T','S','D','0','0','1'};
+constexpr char FOOTER_MAGIC[8]={'E','N','D','M','I','T','0','1'};
+
+constexpr uint32_t CONTROL_PERIOD_US=500;
+DMAMEM static LogSample ringBuffer[BUFFER_COUNT];
+static LogSample writeBuffer[WRITE_BATCH];
+static volatile uint32_t head=0, tail=0, attemptedSamples=0, droppedSamples=0;
+static uint32_t recordedSamples=0, startTimestampUs=0, startEpoch=0;
+static volatile bool recording=false;
+static bool sdReady=false, fileActive=false, writeFailed=false;
+static SdFs sd;
+static FsFile logFile;
+static char activeFilename[40]={}, finalFilename[40]={};
+
+inline bool isRecording(){ return recording; }
+inline uint32_t dropped(){ return droppedSamples; }
+inline uint32_t recorded(){ return recordedSamples; }
+inline uint32_t getRtcEpoch(){
+  const uint32_t now=uint32_t(Teensy3Clock.get());
+  return now>=315532800UL?now:0;
+}
+inline bool begin(){
+  sdReady=sd.begin(SdioConfig(FIFO_SDIO));
+  Serial.println(sdReady?"SD,READY":"SD,INIT_ERROR");
+  return sdReady;
+}
+
+inline bool beginLog(uint32_t timestampUs, uint32_t epoch){
+  if(!sdReady || fileActive || recording) return false;
+  bool opened=false;
+  for(uint32_t n=1;n<1000000UL;++n){
+    snprintf(activeFilename,sizeof(activeFilename),"MITTEST_%06lu.tmp",(unsigned long)n);
+    snprintf(finalFilename,sizeof(finalFilename),"MITTEST_%06lu.bin",(unsigned long)n);
+    if(!sd.exists(activeFilename) && !sd.exists(finalFilename) &&
+       logFile.open(activeFilename,O_WRONLY|O_CREAT|O_EXCL)) { opened=true; break; }
+  }
+  if(!opened) return false;
+  fileActive=true; writeFailed=false; head=tail=attemptedSamples=droppedSamples=recordedSamples=0;
+  startTimestampUs=timestampUs; startEpoch=epoch;
+  char metadata[512];
+  const int metadataBytes=snprintf(metadata,sizeof(metadata),
+    "# firmware=%s\n# schema=%s\n# format_version=1\n# start_timestamp_us=%lu\n"
+    "# start_epoch=%lu\n# control_period_us=%lu\n# sample_frequency_hz=2000\n"
+    "# chirp_count=18\n# sweep_duration_s=20\n# start_frequency_hz=0.5\n"
+    "# end_frequency_hz=100\n# pre_hold_s=1\n# post_hold_s=1\n"
+    "# kp=0\n# kd=0\n# motor=%s\n# can_bus=%lu\n# motor_id=%lu\n",
+    FIRMWARE_ID,SCHEMA_ID,(unsigned long)timestampUs,(unsigned long)epoch,
+    (unsigned long)CONTROL_PERIOD_US,MOTOR_SELECT,(unsigned long)CAN_PORT_NUMBER,
+    (unsigned long)MOTOR_ID);
+  if(metadataBytes<0 || size_t(metadataBytes)>=sizeof(metadata)) goto fail;
+  {
+    LogHeader h{}; memcpy(h.magic,HEADER_MAGIC,8); h.version=1;
+    h.headerBytes=sizeof(h)+uint32_t(metadataBytes); h.recordBytes=sizeof(LogSample);
+    h.metadataBytes=uint32_t(metadataBytes); h.controlPeriodUs=CONTROL_PERIOD_US;
+    h.startTimestampUs=timestampUs; h.startEpoch=epoch;
+    if(logFile.write(&h,sizeof(h))!=sizeof(h) ||
+       logFile.write(metadata,size_t(metadataBytes))!=size_t(metadataBytes)) goto fail;
+  }
+  memoryBarrier(); recording=true;
+  return true;
+fail:
+  writeFailed=true; logFile.close(); fileActive=false; sd.remove(activeFilename); return false;
+}
+
+inline void push(LogSample sample){
+  if(!recording) return;
+  sample.sampleIndex=attemptedSamples++;
+  const uint32_t h=head,t=tail;
+  if(uint32_t(h-t)>=BUFFER_COUNT){ ++droppedSamples; return; }
+  ringBuffer[h&BUFFER_MASK]=sample; memoryBarrier(); head=h+1;
+}
+
+inline void service(bool flushAll=false){
+  if(!fileActive || writeFailed) return;
+  do {
+    const uint32_t t=tail,h=head,available=h-t;
+    if(!available || (!flushAll && available<WRITE_BATCH)) return;
+    const uint32_t count=available<WRITE_BATCH?available:WRITE_BATCH;
+    memoryBarrier();
+    for(uint32_t i=0;i<count;++i) writeBuffer[i]=ringBuffer[(t+i)&BUFFER_MASK];
+    memoryBarrier(); tail=t+count;
+    const size_t bytes=size_t(count)*sizeof(LogSample);
+    if(logFile.write(writeBuffer,bytes)!=bytes){ writeFailed=true; recording=false; Serial.println("SD,WRITE_ERROR"); return; }
+    recordedSamples+=count;
+  } while(flushAll);
+}
+
+inline void stop(uint32_t reason,uint32_t endTimestampUs){
+  recording=false;
+  if(!fileActive) return;
+  service(true);
+  if(!writeFailed){
+    LogFooter f{}; memcpy(f.magic,FOOTER_MAGIC,8); f.recordedSamples=recordedSamples;
+    f.droppedSamples=droppedSamples; f.attemptedSamples=attemptedSamples;
+    f.endTimestampUs=endTimestampUs; f.stopReason=reason;
+    if(logFile.write(&f,sizeof(f))!=sizeof(f)) writeFailed=true;
+  }
+  if(!logFile.sync()) writeFailed=true;
+  logFile.close(); fileActive=false;
+  if(!writeFailed && !sd.rename(activeFilename,finalFilename)){
+    writeFailed=true; Serial.println("SD,RENAME_ERROR");
+  }
+  Serial.print("SD,RECORDED,"); Serial.print(recordedSamples);
+  Serial.print(",DROPPED,"); Serial.println(droppedSamples);
+  if(writeFailed) Serial.println("SD,FINALIZE_ERROR");
+}
+
+inline bool validFile(const char* name, LogHeader& header){
+  FsFile f; if(!f.open(name,O_RDONLY)) return false;
+  LogFooter foot{}; const uint64_t size=uint64_t(f.fileSize());
+  bool ok=f.read(&header,sizeof(header))==sizeof(header) &&
+    !memcmp(header.magic,HEADER_MAGIC,8) && header.version==1 &&
+    header.recordBytes==sizeof(LogSample) && header.headerBytes==sizeof(header)+header.metadataBytes &&
+    size>=uint64_t(header.headerBytes)+sizeof(foot);
+  if(ok){
+    f.seekSet(size-sizeof(foot));
+    ok=f.read(&foot,sizeof(foot))==sizeof(foot) && !memcmp(foot.magic,FOOTER_MAGIC,8) &&
+      foot.attemptedSamples==foot.recordedSamples+foot.droppedSamples &&
+      size==uint64_t(header.headerBytes)+uint64_t(foot.recordedSamples)*sizeof(LogSample)+sizeof(foot);
+  }
+  f.close(); return ok;
+}
+
+inline void fetch(bool previous){
+  if(fileActive || recording){ Serial.println("LOG,1,ERROR,LOG_ACTIVE"); return; }
+  FsFile root,entry;
+  if(!root.open("/",O_RDONLY)){ Serial.println("LOG,1,ERROR,OPEN_ROOT"); return; }
+  char latest[40]={},prior[40]={}; uint32_t latestNumber=0,priorNumber=0;
+  while(entry.openNext(&root,O_RDONLY)){
+    char name[40]={}; const bool isFile=!entry.isDir(); entry.getName(name,sizeof(name)); entry.close();
+    if(!isFile || strlen(name)!=18 || strncmp(name,"MITTEST_",8) || strcmp(name+14,".bin")) continue;
+    uint32_t number=0; bool validNumber=true;
+    for(int i=8;i<14;++i){ if(name[i]<'0'||name[i]>'9'){validNumber=false;break;} number=number*10+uint32_t(name[i]-'0'); }
+    if(!validNumber || !number) continue;
+    LogHeader h{}; if(!validFile(name,h)) continue;
+    if(number>latestNumber){ priorNumber=latestNumber; strcpy(prior,latest); latestNumber=number; strcpy(latest,name); }
+    else if(number>priorNumber){ priorNumber=number; strcpy(prior,name); }
+  }
+  root.close(); const char* chosen=previous?prior:latest;
+  if(!chosen[0]){ Serial.println(previous?"LOG,1,ERROR,NO_PREVIOUS_FILE":"LOG,1,ERROR,NO_FILE"); return; }
+  LogHeader h{}; if(!validFile(chosen,h)){ Serial.println("LOG,1,ERROR,INVALID_FILE"); return; }
+  FsFile f; if(!f.open(chosen,O_RDONLY)){ Serial.println("LOG,1,ERROR,OPEN"); return; }
+  SDlog::sendFile(f,FIRMWARE_ID,SCHEMA_ID,chosen,h.startEpoch); f.close();
+}
+}
+
+
+========================================================================================
+SOURCE FILE: SDlog\LogProtocol.h
+========================================================================================
+#pragma once
+
+#include <Arduino.h>
+#include <stdint.h>
+#include <string.h>
+
+// Shared stop-and-wait serial transport. The payload is the exact SD file;
+// interpretation and CSV conversion stay keyed by the schema identifier.
+namespace SDlog {
+constexpr uint16_t BLOCK_BYTES = 4096;
+constexpr uint8_t MAX_RETRIES = 25;
+constexpr uint32_t ACK_TIMEOUT_MS = 30000;
+
+using FetchHandler = void (*)(bool previous);
+
+// Intercept line-oriented common commands in older sketches that otherwise
+// consume single-character commands directly (s/x/d). Returns false for
+// ordinary input so the sketch can preserve its original control keys.
+inline bool consumeCommandByte(char c, const char *firmware, const char *schema,
+                               FetchHandler fetch) {
+  static char line[64];
+  static uint8_t length = 0;
+  static bool discarding = false;
+  if (!length && !discarding && c != 'L') return false;
+  if (c == '\r' || c == '\n') {
+    if (!discarding) line[length] = 0;
+    if (!discarding && !strcmp(line, "LOG,1,IDENTIFY")) {
+      Serial.print("LOG,1,IDENTIFY,"); Serial.print(firmware); Serial.print(','); Serial.println(schema);
+    } else if (!discarding && !strcmp(line, "LOG,1,SYNC")) {
+      // Capture the device clock as soon as the complete command is recognized.
+      Serial.print("LOG,1,SYNC,"); Serial.println(micros());
+    } else if (!discarding && !strcmp(line, "LOG,1,FETCH,LATEST")) {
+      if (fetch) fetch(false);
+    } else if (!discarding && !strcmp(line, "LOG,1,FETCH,PREVIOUS")) {
+      if (fetch) fetch(true);
+      else Serial.println("LOG,1,ERROR,PREVIOUS_UNSUPPORTED");
+    }
+    length = 0; discarding = false;
+    return true;
+  }
+  if (discarding) return true;
+  if (length < sizeof(line)-1) line[length++] = c;
+  else { length = 0; discarding = true; }
+  return true;
+}
+
+inline uint32_t crc32Update(uint32_t crc, const uint8_t *data, size_t length) {
+  while (length--) {
+    crc ^= *data++;
+    for (uint8_t bit = 0; bit < 8; ++bit)
+      crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
+  }
+  return crc;
+}
+
+template <typename FileT>
+uint32_t crc32File(FileT &file) {
+  uint32_t crc = 0xffffffffu;
+  uint8_t buffer[512];
+  file.seekSet(0);
+  for (;;) {
+    int count = file.read(buffer, sizeof(buffer));
+    if (count <= 0) break;
+    crc = crc32Update(crc, buffer, size_t(count));
+  }
+  file.seekSet(0);
+  return ~crc;
+}
+
+template <typename FileT>
+bool sendFile(FileT &file, const char *firmware, const char *schema,
+              const char *filename, uint32_t epoch = 0) {
+  Serial.println("LOG,1,PROGRESS,CRC_BEGIN"); Serial.flush();
+  const uint64_t size = uint64_t(file.fileSize());
+  const uint32_t wholeCrc = crc32File(file);
+  Serial.println("LOG,1,PROGRESS,CRC_READY"); Serial.flush();
+  Serial.print("LOG,1,FILE,"); Serial.print(firmware); Serial.print(',');
+  Serial.print(schema); Serial.print(','); Serial.print(filename); Serial.print(',');
+  Serial.print((unsigned long long)size); Serial.print(','); Serial.print(wholeCrc, HEX); Serial.print(',');
+  Serial.println(epoch); Serial.flush();
+
+  uint8_t buffer[BLOCK_BYTES];
+  uint64_t offset = 0;
+  while (offset < size) {
+    const uint16_t length = uint16_t((size - offset) < sizeof(buffer) ? size - offset : sizeof(buffer));
+    uint16_t readCount = 0;
+    while (readCount < length) {
+      int n = file.read(buffer + readCount, length - readCount);
+      if (n <= 0) { Serial.println("LOG,1,ERROR,SD_READ"); return false; }
+      readCount += uint16_t(n);
+    }
+    const uint32_t blockCrc = ~crc32Update(0xffffffffu, buffer, length);
+    bool accepted = false;
+    for (uint8_t attempt = 0; attempt < MAX_RETRIES && !accepted; ++attempt) {
+      Serial.print("LOG,1,BLOCK,"); Serial.print((unsigned long long)offset); Serial.print(',');
+      Serial.print(length); Serial.print(','); Serial.println(blockCrc, HEX); Serial.flush();
+      size_t sent = 0;
+      while (sent < length) {
+        size_t n = Serial.write(buffer + sent, length - sent);
+        if (!n) { yield(); continue; }
+        sent += n;
+      }
+      const uint32_t started = millis();
+      while (uint32_t(millis() - started) < ACK_TIMEOUT_MS) {
+        if (Serial.available()) {
+          const int response = Serial.read();
+          if (response == '+') { accepted = true; break; }
+          if (response == '-') break;
+        }
+        yield();
+      }
+    }
+    if (!accepted) { Serial.println("LOG,1,ERROR,ACK_TIMEOUT"); return false; }
+    offset += length;
+  }
+  Serial.print("LOG,1,END,"); Serial.print((unsigned long long)size); Serial.print(',');
+  Serial.println(wholeCrc, HEX); Serial.flush();
+  return true;
+}
+}
+
+
+========================================================================================
+SOURCE FILE: SDlog\fetch_log.ps1
+========================================================================================
+param(
+  [string]$Port = 'COM3',
+  [ValidateSet('LATEST','PREVIOUS')][string]$Which = 'LATEST',
+  [string]$OutputDir = '',
+  [string]$PythonExe = 'python'
+)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+if([string]::IsNullOrWhiteSpace($OutputDir)) { $dataDir = Join-Path $root 'data' }
+else { $dataDir = [IO.Path]::GetFullPath($OutputDir) }
+[IO.Directory]::CreateDirectory($dataDir) | Out-Null
+
+Add-Type -TypeDefinition @'
+using System;
+public static class SDlogCrc32 {
+  private static readonly uint[] Table = Build();
+  private static uint[] Build() {
+    var t = new uint[256];
+    for (uint i=0;i<256;i++) { uint c=i; for(int b=0;b<8;b++) c=(c&1)!=0?0xedb88320u^(c>>1):c>>1; t[i]=c; }
+    return t;
+  }
+  public static uint Update(uint crc, byte[] data, int count) {
+    for(int i=0;i<count;i++) crc=Table[(crc^data[i])&255]^(crc>>8);
+    return crc;
+  }
+  public static uint Compute(byte[] data) { return Update(0xffffffffu,data,data.Length)^0xffffffffu; }
+}
+'@
+
+$serial = $null; $tempPath = $null; $payloadPath = $null
+try {
+  $serial = [IO.Ports.SerialPort]::new($Port,115200,[IO.Ports.Parity]::None,8,[IO.Ports.StopBits]::One)
+  $serial.ReadBufferSize = 4194304
+  $serial.DtrEnable = $false; $serial.RtsEnable = $false
+  $serial.ReadTimeout = 1000; $serial.WriteTimeout = 10000; $serial.NewLine = "`n"
+  $serial.Open(); Start-Sleep -Milliseconds 500
+  $serial.Write("LOG,1,IDENTIFY`n")
+  $identity = $null; $deadline = [DateTime]::UtcNow.AddMinutes(3); $recoveringTransfer=$false
+  while ([DateTime]::UtcNow -lt $deadline) {
+    try { $line = $serial.ReadLine().Trim() } catch [TimeoutException] { continue }
+    if ($line -match '^LOG,1,IDENTIFY,([^,]+),([^,]+)$') { Write-Host "DEVICE: $line"; $identity = $line.Split(','); break }
+    if ($line -match '^LOG,1,BLOCK,([0-9]+),([0-9]+),([0-9A-Fa-f]+)$') {
+      if(-not $recoveringTransfer) { Write-Host 'An interrupted transfer was in progress; draining verified blocks before retrying IDENTIFY.'; $recoveringTransfer=$true }
+      $length=[int]::Parse($Matches[2]); $blockCrc=[Convert]::ToUInt32($Matches[3],16)
+      if($length -le 0 -or $length -gt 4096){throw "Invalid orphan block length: $line"}
+      $block=[byte[]]::new($length); $received=0; $blockDeadline=[DateTime]::UtcNow.AddSeconds(60)
+      while($received -lt $length -and [DateTime]::UtcNow -lt $blockDeadline) {
+        try { $n=$serial.Read($block,$received,$length-$received); if($n -gt 0){$received+=$n} }
+        catch [TimeoutException] { continue }
+      }
+      if($received -ne $length){throw "Timed out draining interrupted block at offset $($Matches[1])."}
+      if([SDlogCrc32]::Compute($block) -eq $blockCrc){$serial.Write('+')}
+      else {$serial.Write('-')}
+      continue
+    }
+    if($line -match '^LOG,1,END,[0-9]+,[0-9A-Fa-f]+$') {
+      if($recoveringTransfer) { Write-Host 'Interrupted transfer drained; retrying IDENTIFY.'; $recoveringTransfer=$false }
+      Start-Sleep -Milliseconds 100; $serial.Write("LOG,1,IDENTIFY`n"); $serial.BaseStream.Flush(); continue
+    }
+    if($line -match '^(LOG,1,)?ERROR,') {
+      if($recoveringTransfer -or $line -match 'ACK_TIMEOUT') {
+        Start-Sleep -Milliseconds 100; $serial.Write("LOG,1,IDENTIFY`n"); $serial.BaseStream.Flush(); continue
+      }
+      throw "Device rejected IDENTIFY: $line"
+    } elseif($line) { Write-Host "DEVICE: $line" }
+  }
+  if (-not $identity) { throw 'No common logging identity response. Ensure a _LOGtest firmware is running.' }
+  $firmware = $identity[3]; $schema = $identity[4]
+  Start-Sleep -Milliseconds 100
+  $serial.WriteLine("LOG,1,FETCH,$Which")
+  $serial.BaseStream.Flush()
+
+  # SD file discovery/validation and the first whole-file CRC pass may take
+  # appreciable time on large logs before the device can announce metadata.
+  $fileHeader = $null; $deadline = [DateTime]::UtcNow.AddMinutes(2)
+  while ([DateTime]::UtcNow -lt $deadline) {
+    try { $line = $serial.ReadLine().Trim() } catch [TimeoutException] { continue }
+    if ($line) { Write-Host "DEVICE: $line" }
+    if ($line -match '^(LOG,1,)?ERROR,') { throw "Device: $line" }
+    if ($line.StartsWith('LOG,1,FILE,')) { $fileHeader = $line; break }
+  }
+  if (-not $fileHeader) { throw 'Timed out waiting for the file header.' }
+  $p = $fileHeader.Split(',')
+  if ($p.Length -ne 9) { throw "Malformed file header: $fileHeader" }
+  if ($p[3] -ne $firmware) { throw "Firmware identity changed during transfer: $($p[3])" }
+  $remoteName = $p[5]; $expectedSize = [long]::Parse($p[6]); $expectedCrc = [Convert]::ToUInt32($p[7],16)
+  $epoch = [long]::Parse($p[8])
+  if ($expectedSize -lt 0) { throw "Invalid payload length: $expectedSize" }
+  if ($epoch -gt 0) { $stamp = [DateTimeOffset]::FromUnixTimeSeconds($epoch).ToLocalTime().ToString('yyyyMMdd_HHmmss') }
+  else { $stamp = Get-Date -Format 'yyyyMMdd_HHmmss' }
+  $safeName = [IO.Path]::GetFileName($remoteName)
+  $base = "${firmware}_${stamp}"
+  $outputPath = Join-Path $dataDir ($base+'.csv')
+  $index=1
+  while((Test-Path -LiteralPath $outputPath) -or
+        (Test-Path -LiteralPath (Join-Path $dataDir (".$base.$safeName.partial"))) -or
+        (Test-Path -LiteralPath (Join-Path $dataDir (".$base.$safeName.payload"))) -or
+        (Test-Path -LiteralPath (Join-Path $dataDir (".$base.$safeName.csv"))) -or
+        (Test-Path -LiteralPath (Join-Path $dataDir ($base+'_steps.csv'))) -or
+        (Test-Path -LiteralPath (Join-Path $dataDir ($base+'_metadata.json')))) {
+    $base = "{0}_{1:D2}" -f "${firmware}_${stamp}",$index
+    $outputPath = Join-Path $dataDir ($base+'.csv')
+    $index++
+  }
+  $tempPath = Join-Path $dataDir (".$base.$safeName.partial")
+  $payloadPath = Join-Path $dataDir (".$base.$safeName.payload")
+  $stream = [IO.File]::Open($tempPath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+  $crc = [uint32]::MaxValue; $offset = 0L
+  try {
+    while ($offset -lt $expectedSize) {
+      $blockHeader = $null; $deadline = [DateTime]::UtcNow.AddSeconds(60)
+      while ([DateTime]::UtcNow -lt $deadline) {
+        try { $candidate = $serial.ReadLine().Trim() } catch [TimeoutException] { continue }
+        if ($candidate -match '^(LOG,1,)?ERROR,') { throw "Device: $candidate" }
+        if ($candidate.StartsWith('LOG,1,BLOCK,')) { $blockHeader = $candidate; break }
+      }
+      if (-not $blockHeader) { throw "Timed out waiting for block at byte $offset." }
+      $b = $blockHeader.Split(',')
+      if ($b.Length -ne 6) { throw "Malformed block header: $blockHeader" }
+      $blockOffset = [long]::Parse($b[3]); $blockLength = [int]::Parse($b[4]); $blockCrc = [Convert]::ToUInt32($b[5],16)
+      if ($blockOffset -ne $offset -or $blockLength -le 0 -or $blockLength -gt 4096 -or ($offset+$blockLength) -gt $expectedSize) { throw "Unexpected block header: $blockHeader" }
+      $received = 0; $block = [byte[]]::new($blockLength)
+      while ($received -lt $blockLength) {
+        try { $n=$serial.Read($block,$received,$blockLength-$received); if($n -gt 0){$received+=$n} }
+        catch [TimeoutException] {
+          # Drain the remainder of this advertised block before asking for retry.
+          $serial.ReadTimeout=1000
+          while($received -lt $blockLength) { try{$n=$serial.Read($block,$received,$blockLength-$received);if($n -gt 0){$received+=$n}}catch [TimeoutException]{break} }
+          break
+        }
+      }
+      $valid = $received -eq $blockLength -and [SDlogCrc32]::Compute($block) -eq $blockCrc
+      if (-not $valid) { $serial.Write('-'); continue }
+      $stream.Write($block,0,$blockLength)
+      $crc = [SDlogCrc32]::Update($crc,$block,$blockLength)
+      $serial.Write('+'); $offset += $blockLength
+    }
+    $stream.Flush($true)
+  } finally { $stream.Dispose() }
+  if ($offset -ne $expectedSize -or (($crc -bxor [uint32]::MaxValue) -ne $expectedCrc)) { throw 'Whole-file length or CRC32 mismatch.' }
+  $endDeadline=[DateTime]::UtcNow.AddSeconds(30); $end=$false
+  while([DateTime]::UtcNow -lt $endDeadline) {
+    try{$line=$serial.ReadLine().Trim()}catch [TimeoutException]{continue}
+    if($line -match '^LOG,1,END,([0-9]+),([0-9A-Fa-f]+)$') { if([long]$Matches[1] -ne $expectedSize -or [Convert]::ToUInt32($Matches[2],16) -ne $expectedCrc){throw "End marker mismatch: $line"};$end=$true;break }
+    if($line -match '^(LOG,1,)?ERROR,'){throw "Device: $line"}
+  }
+  if(-not $end){throw 'Missing verified end marker.'}
+  Move-Item -LiteralPath $tempPath -Destination $payloadPath; $tempPath=$null
+
+  switch ($schema) {
+    'CHIRPMC1' {
+      $converter=Join-Path $root ("sys_identification\{0}\convert_multi_cycle.py" -f $firmware)
+      & python $converter $payloadPath
+      if($LASTEXITCODE -ne 0){throw "Chirp conversion failed with exit code $LASTEXITCODE"}
+      $converted=[IO.Path]::ChangeExtension($payloadPath,'.csv')
+      if(-not (Test-Path -LiteralPath $converted)){throw 'Chirp converter did not produce CSV.'}
+      Move-Item -LiteralPath $converted -Destination $outputPath
+      Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($payloadPath,'.config.json')) -ErrorAction SilentlyContinue
+      Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($payloadPath,'.validation.json')) -ErrorAction SilentlyContinue
+    }
+    'TCBIN2' {
+      $converter=Join-Path $root 'controller_implementation\trans_ctrl_test3_LOGtest\convert_trans_log.py'
+      & python $converter $payloadPath -o $outputPath
+      if($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $outputPath)){throw "Controller conversion failed with exit code $LASTEXITCODE"}
+    }
+    'TCBIN3' {
+      $converter=Join-Path $root 'controller_implementation\trans_ctrl_notch5\convert_trans_log.py'
+      & python $converter $payloadPath -o $outputPath
+      if($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $outputPath)){throw "Controller conversion failed with exit code $LASTEXITCODE"}
+    }
+    'GRAVPD1' {
+      $reader=[IO.File]::OpenText($payloadPath)
+      try {
+        $metadata=@{}; $expectedHeader='time_us,m1_angle_rad,m1_velocity_rad_s,m1_command_torque_Nm,m1_feedback_torque_Nm,m2_angle_rad,m2_velocity_rad_s,m2_command_torque_Nm,m2_feedback_torque_Nm'
+        $headerSeen=$false; $dataEnded=$false; $rowCount=0; $declaredRows=$null
+        $numberPattern='^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$'
+        while(($line=$reader.ReadLine()) -ne $null) {
+          if($line.StartsWith('#')) {
+            if($line -match '^#rows,([0-9]+)$') { $declaredRows=[long]::Parse($Matches[1]); $dataEnded=$true; continue }
+            if($line -match '^#([^,]+),(.*)$') { $metadata[$Matches[1]]=$Matches[2] }
+            continue
+          }
+          if($dataEnded) { throw 'GRAVPD1 has data after its completion footer.' }
+          if(-not $headerSeen) {
+            if($line -cne $expectedHeader) { throw 'GRAVPD1 data header does not match the expected nine columns.' }
+            $headerSeen=$true; continue
+          }
+          $fields=$line.Split(',')
+          if($fields.Length -ne 9) { throw "GRAVPD1 row $rowCount does not contain nine fields." }
+          foreach($field in $fields) { if($field -cnotmatch $numberPattern) { throw "GRAVPD1 row $rowCount contains a non-numeric field." } }
+          $rowCount++
+        }
+        foreach($key in @('firmware','schema','control_period_us','motor1_id','motor1_can_bus','motor2_id','motor2_can_bus','kp_Nm_per_deg','kd_Nm_per_rad_s','torque_limit_Nm','MIT_kp','MIT_kd','target_angle_m1_rad','target_angle_m2_rad','stop_reason')) {
+          if(-not $metadata.ContainsKey($key)) { throw "GRAVPD1 is missing metadata '$key'." }
+        }
+        if($metadata['firmware'] -cne 'gravity_estimate_PD' -or $metadata['schema'] -cne 'GRAVPD1') { throw 'GRAVPD1 metadata does not match its schema identity.' }
+        if(-not $headerSeen -or $null -eq $declaredRows -or $declaredRows -ne $rowCount) { throw 'GRAVPD1 header or completion row count is missing or inconsistent.' }
+      } finally { $reader.Dispose() }
+      Move-Item -LiteralPath $payloadPath -Destination $outputPath; $payloadPath=$null
+    }
+    {$_ -in 'CHIRPSD6','CHIRPSI1'} {
+      $converter=Join-Path $root 'sys_identification\convert_sd_chirp.py'
+      & python $converter $payloadPath
+      if($LASTEXITCODE -ne 0){throw "Chirp conversion failed with exit code $LASTEXITCODE"}
+      $converted=[IO.Path]::ChangeExtension($payloadPath,'.csv')
+      if(-not (Test-Path -LiteralPath $converted)){throw 'Chirp converter did not produce CSV.'}
+      Move-Item -LiteralPath $converted -Destination $outputPath
+      Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($payloadPath,'.config.json')) -ErrorAction SilentlyContinue
+    }
+    {$_ -in 'CONSTVL1','STEPTOR1','VELRAMP1'} {
+      $converter=Join-Path $root 'SDlog\convert_motion_log.py'
+      & python $converter $payloadPath -o $outputPath
+      if($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $outputPath)){throw "Motion-log conversion failed with exit code $LASTEXITCODE"}
+    }
+    {$_ -in 'RFOBFR2','RFOBFR3'} {
+      $converter = Join-Path $root 'SDlog\convert_motion_log.py'
+      & $PythonExe $converter $payloadPath -o $outputPath
+      if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $outputPath)) {
+        throw "$schema conversion failed with exit code $LASTEXITCODE"
+      }
+      if($schema -eq 'RFOBFR3') {
+        $binaryPath=Join-Path $dataDir ($base+'.bin')
+        Move-Item -LiteralPath $payloadPath -Destination $binaryPath
+        $payloadPath=$null
+        Write-Output "Preserved binary log at $binaryPath"
+      }
+    }
+    'SYNC0001' {
+      $converter=Join-Path $root 'TeensySD-LeptrinoSerial\convert_sync_log.py'
+      & $PythonExe $converter $payloadPath -o $outputPath
+      if($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $outputPath)){throw "SYNC conversion failed with exit code $LASTEXITCODE"}
+      $binaryPath=Join-Path $dataDir ($base+'.bin')
+      Move-Item -LiteralPath $payloadPath -Destination $binaryPath
+      $payloadPath=$null
+      Write-Output "Preserved binary log at $binaryPath"
+    }
+    'MITTEST1' {
+      $binaryPath=Join-Path $dataDir ($base+'.bin')
+      Move-Item -LiteralPath $payloadPath -Destination $binaryPath
+      $payloadPath=$null
+      Write-Output "Downloaded MIT_test binary log at $binaryPath"
+    }
+    'FRIC001' {
+      $converter=Join-Path $root 'fric_identification\convert_friction.py'
+      & python $converter $payloadPath
+      if($LASTEXITCODE -ne 0){throw "Friction conversion failed with exit code $LASTEXITCODE"}
+      $converted=[IO.Path]::ChangeExtension($payloadPath,'.csv')
+      if(-not (Test-Path -LiteralPath $converted)){throw 'Friction converter did not produce CSV.'}
+      Move-Item -LiteralPath $converted -Destination $outputPath
+      $steps=[IO.Path]::ChangeExtension($payloadPath,'.steps.csv')
+      if(Test-Path -LiteralPath $steps){Move-Item -LiteralPath $steps -Destination (Join-Path $dataDir ($base+'_steps.csv'))}
+      $metadata=[IO.Path]::ChangeExtension($payloadPath,'.metadata.json')
+      if(Test-Path -LiteralPath $metadata){Move-Item -LiteralPath $metadata -Destination (Join-Path $dataDir ($base+'_metadata.json'))}
+    }
+    {$_ -in 'CSV-RAW','CSV-FRIC1'} {
+      $reader=[IO.File]::OpenText($payloadPath)
+      try {
+        $firstLine=$reader.ReadLine(); $hasComma=$false; $hasFooter=$false
+        if($firstLine -and $firstLine.Contains(',')){$hasComma=$true}
+        while(($line=$reader.ReadLine()) -ne $null) {
+          if($line.Contains(',')){$hasComma=$true}
+          if($line -match '^# result=' -or $line -match '^#rows,'){$hasFooter=$true}
+        }
+      } finally { $reader.Dispose() }
+      if(-not $hasComma -or -not $hasFooter){throw "CSV payload failed header/footer validation; CRC-verified payload retained at $payloadPath"}
+      Move-Item -LiteralPath $payloadPath -Destination $outputPath; $payloadPath=$null
+    }
+    'CSV-FRIC2' {
+      $reader=[IO.File]::OpenText($payloadPath)
+      try {
+        $firstLine=$reader.ReadLine(); $hasHeader=$false; $hasFooter=$false
+        while(($line=$reader.ReadLine()) -ne $null) {
+          if($line -match '^record_type,time_us,'){$hasHeader=$true}
+          if($line -match '^# result='){$hasFooter=$true}
+        }
+      } finally { $reader.Dispose() }
+      if(-not $hasHeader -or -not $hasFooter){throw "Friction CSV is missing its record_type header or completion footer. CRC-verified payload retained at $payloadPath"}
+      Move-Item -LiteralPath $payloadPath -Destination $outputPath; $payloadPath=$null
+    }
+    default { throw "Unsupported schema '$schema'. Verified payload retained at $payloadPath" }
+  }
+  if($payloadPath) { Remove-Item -LiteralPath $payloadPath -ErrorAction SilentlyContinue; $payloadPath=$null }
+  Write-Output "Saved $outputPath ($expectedSize bytes, CRC32 $($expectedCrc.ToString('X8')), schema $schema)."
+} catch {
+  Write-Error $_.Exception.Message
+  exit 1
+} finally {
+  if($tempPath -and (Test-Path -LiteralPath $tempPath)){Remove-Item -LiteralPath $tempPath -ErrorAction SilentlyContinue}
+  if($serial){if($serial.IsOpen){$serial.Close()};$serial.Dispose()}
+}
+
+
+========================================================================================
+SOURCE FILE: tests\test_MIT_test_logging_sync.py
+========================================================================================
+import csv
+import hashlib
+import json
+import sys
+import tempfile
+import unittest
+from collections import deque
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import experiment_MIT_test as experiment
+import leptrino_logger as lep
+
+
+class ChunkSerial:
+    def __init__(self, chunks):
+        self.chunks = deque(chunks)
+
+    @property
+    def in_waiting(self):
+        return len(self.chunks[0]) if self.chunks else 0
+
+    def read(self, count):
+        if not self.chunks:
+            return b''
+        chunk = self.chunks.popleft()
+        if len(chunk) > count:
+            self.chunks.appendleft(chunk[count:])
+            return chunk[:count]
+        return chunk
+
+
+def wire_frame(payload):
+    body = bytes((len(payload) + 1,)) + payload
+    bcc = 0x03
+    for value in body:
+        bcc ^= value
+    return b'\x10\x02' + body + b'\x10\x03' + bytes((bcc,))
+
+
+class FrameBatchTests(unittest.TestCase):
+    def test_two_frames_share_one_read_timestamp_and_have_distinct_indices(self):
+        data = wire_frame(bytes((0x32, 1, 2))) + wire_frame(bytes((0x32, 3, 4)))
+        reader = lep.FrameReader(ChunkSerial([data]), lep.Diagnostics())
+        first, first_meta = reader.read()
+        second, second_meta = reader.read()
+        self.assertNotEqual(first, second)
+        self.assertEqual(first_meta['read_batch_id'], second_meta['read_batch_id'])
+        self.assertEqual(first_meta['read_batch_bytes'], len(data))
+        self.assertEqual(first_meta['pc_read_end_ns'], second_meta['pc_read_end_ns'])
+        self.assertEqual([first_meta['frame_index_in_batch'], second_meta['frame_index_in_batch']], [0, 1])
+
+    def test_frame_split_across_reads_uses_terminating_batch_metadata(self):
+        data = wire_frame(bytes((0x32, 5, 6)))
+        reader = lep.FrameReader(ChunkSerial([data[:4], data[4:]]), lep.Diagnostics())
+        packet, metadata = reader.read()
+        self.assertIsNotNone(packet)
+        self.assertEqual(metadata['read_batch_id'], 1)
+        self.assertEqual(metadata['read_batch_bytes'], len(data) - 4)
+        self.assertEqual(metadata['frame_index_in_batch'], 0)
+
+
+class OfflineSyncTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.folder = Path(self.temp.name)
+        self.wrap = experiment.WRAP
+        self.base_teensy_us = self.wrap - 100_000
+        self.pc_base_ns = 5_000_000_000_000_000
+        self.true_ns_per_us = 1000.2
+        self.teensy_count = 6000
+        self.dropped = set(range(2000, 2016))
+        self._write_sync_rows('pre', self.base_teensy_us - 50000)
+        self._write_sync_rows('post', self.base_teensy_us + self.teensy_count * 500 + 50000)
+        self._write_teensy()
+        self._write_leptrino()
+        info = {
+            'execution_status': 'aborted',
+            'conditions': {'teensy_sampling_frequency_hz': 2000.0},
+            'leptrino_zero_offset': [0.0] * 6,
+            'leptrino_logged_samples': 3600,
+            'invalid_teensy_data_rows': 0,
+            'teensy_sample_queue_overruns': 0,
+            'leptrino_diagnostics_start': {'valid_frames': 10, 'bcc_errors': 2, 'length_errors': 1,
+                                           'framing_errors': 0, 'rejected_samples': 1},
+            'leptrino_diagnostics_end': {'valid_frames': 3610, 'bcc_errors': 3, 'length_errors': 1,
+                                         'framing_errors': 2, 'rejected_samples': 4},
+            'synchronized_csv_filename': 'AK80_Leptrino_MIT_test_synthetic.csv',
+        }
+        (self.folder / 'sync_info.json').write_text(json.dumps(info), encoding='utf-8')
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def _pc_for(self, teensy_us):
+        return int(self.pc_base_ns + self.true_ns_per_us * (teensy_us - self.base_teensy_us))
+
+    def _write_sync_rows(self, label, anchor_us):
+        rows = []
+        for i in range(experiment.SYNC_TRIALS):
+            t_us = anchor_us + i - 50
+            mid = self._pc_for(t_us)
+            rtt = 10000 + i * 100
+            rows.append({'trial_index': i, 't0_ns': mid - rtt // 2, 't1_ns': mid + rtt // 2,
+                         'teensy_us': t_us & 0xffffffff, 'teensy_us_unwrapped': t_us,
+                         'rtt_ns': rtt, 'pc_mid_ns': mid, 'sync_response_pc_ns': mid + 200})
+        experiment.write_sync_trials(self.folder, label, rows)
+
+    def _write_teensy(self):
+        fields = ('sample_index', 'timestamp_us', 'pc_receive_timestamp_ns', 'chirp_index', 'phase',
+                  'position_rad', 'speed_rad_s', 'input_torque_nm', 'ak_output_torque_estimate_nm',
+                  'feedback_rx_timestamp_us', 'feedback_sequence', 'feedback_age_us')
+        with (self.folder / 'teensy_raw.csv').open('w', newline='', encoding='utf-8') as f:
+            writer = csv.DictWriter(f, fieldnames=fields)
+            writer.writeheader()
+            for i in range(self.teensy_count):
+                if i in self.dropped:
+                    continue
+                t_us_abs = self.base_teensy_us + i * 500
+                t_raw = t_us_abs & 0xffffffff
+                mapped = self._pc_for(t_us_abs)
+                seq = i // 10
+                fb_abs = self.base_teensy_us + seq * 5000
+                writer.writerow({'sample_index': i, 'timestamp_us': t_raw,
+                    'pc_receive_timestamp_ns': mapped + (i % 8) * 100000,
+                    'chirp_index': min(18, i // 500 + 1), 'phase': 1,
+                    'position_rad': i * 0.001, 'speed_rad_s': 0.1,
+                    'input_torque_nm': 0.3, 'ak_output_torque_estimate_nm': 0.25,
+                    'feedback_rx_timestamp_us': fb_abs & 0xffffffff,
+                    'feedback_sequence': seq, 'feedback_age_us': t_us_abs - fb_abs})
+
+    def _write_leptrino(self):
+        fields = (*lep.CSV_HEADER, *(f'{axis}_tare' for axis in lep.AXES))
+        sample_period_ns = 1e9 / 1200.0 * 1.0001
+        with (self.folder / 'leptrino_raw.csv').open('w', newline='', encoding='utf-8') as f:
+            writer = csv.writer(f)
+            writer.writerow(fields)
+            for i in range(3600):
+                batch = i // 4
+                frame = i % 4
+                ideal = self.pc_base_ns + int(i * sample_period_ns)
+                read_end = self.pc_base_ns + int((batch * 4 + 4) * sample_period_ns) + 1500000
+                parse_ns = read_end + frame * 100
+                read_start = read_end - 3000000
+                values = [f'{i + axis / 10:.6f}' for axis in range(6)]
+                writer.writerow((i, f'{i / 1200:.9f}', f'{(parse_ns-self.pc_base_ns)/1e9:.9f}',
+                    parse_ns, read_start, read_end, parse_ns, batch, 128, frame,
+                    *values, *values))
+
+    def test_offline_resync_uses_saved_logs_and_reports_rollover_delay_and_gaps(self):
+        raw_digests = {name: hashlib.sha256((self.folder / name).read_bytes()).hexdigest()
+                       for name in ('teensy_raw.csv', 'leptrino_raw.csv')}
+        info = experiment.resynchronize_folder(self.folder)
+        self.assertEqual(info['execution_status'], 'aborted')
+        self.assertAlmostEqual(info['sync_transform']['teensy_drift_ppm'], 200.0, delta=2.0)
+        self.assertGreater(info['diagnostics']['teensy_sample_index_missing_count'], len(self.dropped))
+        self.assertGreater(info['diagnostics']['teensy_pc_receive_minus_affine_sample_time_ns']['max'], 0)
+        self.assertAlmostEqual(info['diagnostics']['teensy_control_period_us']['mean'], 500.0, delta=0.01)
+        self.assertGreater(info['diagnostics']['teensy_observed_record_interval_us']['max'], 8000.0)
+        self.assertEqual(info['diagnostics']['leptrino_error_counter_delta']['bcc_errors'], 1)
+        self.assertEqual(info['diagnostics']['teensy_expected_sample_count'], 792000)
+        self.assertGreater(info['diagnostics']['leptrino_samples_excluded'], 0)
+        self.assertTrue((self.folder / 'teensy_raw.csv').exists())
+        self.assertTrue((self.folder / 'leptrino_raw.csv').exists())
+        self.assertEqual(raw_digests['teensy_raw.csv'], hashlib.sha256((self.folder / 'teensy_raw.csv').read_bytes()).hexdigest())
+        self.assertEqual(raw_digests['leptrino_raw.csv'], hashlib.sha256((self.folder / 'leptrino_raw.csv').read_bytes()).hexdigest())
+        self.assertEqual(len(experiment.read_sync_trials(self.folder, 'pre')), experiment.SYNC_TRIALS)
+        self.assertEqual(len(experiment.read_sync_trials(self.folder, 'post')), experiment.SYNC_TRIALS)
+        with (self.folder / 'sync_diagnostics.csv').open(newline='', encoding='utf-8') as f:
+            excluded = list(csv.DictReader(f))
+        self.assertTrue(any(row['reason'] == 'teensy_interval_exceeds_3ms' for row in excluded))
+        with (self.folder / 'AK80_Leptrino_MIT_test_synthetic.csv').open(newline='', encoding='utf-8') as f:
+            header = next(line for line in f if not line.startswith('#'))
+        self.assertTrue(header.startswith('time_common_s,chirp_index,phase,teensy_timestamp_us'))
+        self.assertIn('leptrino_pc_read_end_ns', header)
+
+    def test_nominal_experiment_sample_count(self):
+        self.assertEqual(experiment.EXPECTED_TEENSY_SAMPLES, 792000)
+
+
+if __name__ == '__main__':
+    unittest.main()

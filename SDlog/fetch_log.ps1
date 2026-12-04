@@ -234,6 +234,18 @@ try {
       $payloadPath=$null
       Write-Output "Preserved binary log at $binaryPath"
     }
+    'MITTEST1' {
+      $binaryPath=Join-Path $dataDir ($base+'.bin')
+      Move-Item -LiteralPath $payloadPath -Destination $binaryPath
+      $payloadPath=$null
+      Write-Output "Downloaded MIT_test binary log at $binaryPath"
+    }
+    'BACKDRV1' {
+      $binaryPath=Join-Path $dataDir ($base+'.bin')
+      Move-Item -LiteralPath $payloadPath -Destination $binaryPath
+      $payloadPath=$null
+      Write-Output "Downloaded Backdrive binary log at $binaryPath"
+    }
     'FRIC001' {
       $converter=Join-Path $root 'fric_identification\convert_friction.py'
       & python $converter $payloadPath

@@ -1,0 +1,300 @@
+{
+  "experiment_datetime": "2026-12-02T17:54:48.031565+09:00",
+  "firmware": "AK80_Leptrino_MIT_test",
+  "teensy_port": "COM4",
+  "leptrino_port": "COM10",
+  "pc_clock": "time.perf_counter_ns",
+  "sync_method": "minimum RTT midpoint, pre/post affine drift correction",
+  "teensy_clock": "micros() uint32 rollover-unwrapped",
+  "teensy_feedback_timestamp_definition": "feedback_rx_timestamp_us is captured by the existing CAN receive polling handler, not a hardware receive timestamp.",
+  "teensy_pc_receive_timestamp_definition": "Not recorded for Teensy samples; MIT_test records locally to SD. The CSV column is empty. The Teensy acquisition clock is mapped to PC time using pre/post SYNC affine correction.",
+  "leptrino_timestamp_definition": "time_pc_ns and pc_parse_timestamp_ns are parser completion times; pc_read_end_ns is shared by frames completed in the same serial read batch.",
+  "leptrino_sample_index_definition": "PC-side sequential index of valid received and parsed measurement samples; missing device samples cannot be inferred from it.",
+  "conditions": {
+    "chirp_count": 18,
+    "teensy_sampling_frequency_hz": 2000.0,
+    "leptrino_nominal_sampling_frequency_hz": 1200.0,
+    "sweep_duration_s": 20.0,
+    "start_frequency_hz": 0.5,
+    "end_frequency_hz": 100.0,
+    "trial_amplitudes_nm": [
+      0.3,
+      0.5,
+      0.7,
+      1.0,
+      3.0,
+      5.0
+    ],
+    "repetitions_per_amplitude": 3,
+    "amplitude_frequency_dependence": "none; constant amplitude",
+    "pre_hold_s": 1.0,
+    "post_hold_s": 1.0,
+    "trial_duration_s": 22.0,
+    "total_duration_s": 396.0,
+    "motor_profile": "80B",
+    "control_mode": "AK80 MIT torque command",
+    "kp": 0.0,
+    "kd": 0.0,
+    "torque_limit_nm": 15.0
+  },
+  "leptrino_zero_offset": [
+    14.349333333333334,
+    -0.4831666666666667,
+    -13.569666666666667,
+    0.30931333333333333,
+    -0.0011333333333333334,
+    -0.18413
+  ],
+  "expected_teensy_sample_count": 792000,
+  "execution_status": "completed",
+  "sync_pre": {
+    "rtt_min_ns": 280400,
+    "rtt_mean_ns": 350679,
+    "rtt_median_ns": 333500.0,
+    "best_rtt_ns": 280400,
+    "representative_teensy_us": 34624460,
+    "representative_pc_ns": 1736177817523900,
+    "uncertainty_estimate_ns": 140200.0
+  },
+  "sync_post": {
+    "rtt_min_ns": 303700,
+    "rtt_mean_ns": 394465,
+    "rtt_median_ns": 359350.0,
+    "best_rtt_ns": 303700,
+    "representative_teensy_us": 430827290,
+    "representative_pc_ns": 1736574024444950,
+    "uncertainty_estimate_ns": 151850.0
+  },
+  "diagnostics": {
+    "synchronized_rows_written": 475040,
+    "leptrino_samples_excluded": 320,
+    "teensy_expected_sample_count": 792000,
+    "teensy_actual_received_sample_count": 792000,
+    "teensy_unique_indices_in_expected_range": 792000,
+    "teensy_sample_index_missing_count": 0,
+    "teensy_duplicate_sample_index_count": 0,
+    "teensy_invalid_data_row_count": 0,
+    "teensy_control_period_us": {
+      "count": 791999,
+      "mean": 500.00000000000017,
+      "std": 0.005025195421243742,
+      "min": 499.0,
+      "max": 501.0
+    },
+    "teensy_observed_record_interval_us": {
+      "count": 791999,
+      "mean": 500.00000000000017,
+      "std": 0.005025195421243742,
+      "min": 499.0,
+      "max": 501.0
+    },
+    "teensy_pc_receive_minus_affine_sample_time_ns": {
+      "count": 0,
+      "mean": null,
+      "std": null,
+      "min": null,
+      "max": null
+    },
+    "ak_feedback_update_interval_us": {
+      "count": 791999,
+      "mean": 500.0,
+      "std": 0.0,
+      "min": 500.0,
+      "max": 500.0
+    },
+    "ak_feedback_sequence_gap_count": 0,
+    "ak_feedback_same_sequence_reuse_count": 0,
+    "ak_feedback_age_us": {
+      "count": 792000,
+      "mean": 211.99991414141448,
+      "std": 0.009265598877561175,
+      "min": 211.0,
+      "max": 212.0
+    },
+    "teensy_sample_queue_overruns": 0,
+    "leptrino_valid_samples_logged": 475360,
+    "leptrino_regression_residual_ns": {
+      "count": 475360,
+      "mean": 37742275.05099602,
+      "std": 10602555.4791079,
+      "min": -163696.0,
+      "max": 56860161.0
+    },
+    "leptrino_pc_parse_sample_interval_ns": {
+      "count": 475359,
+      "mean": 833663.8456408725,
+      "std": 84559.94386021791,
+      "min": 12600.0,
+      "max": 5987200.0
+    },
+    "leptrino_pc_read_end_batch_interval_ns": {
+      "count": 475199,
+      "mean": 833944.538814268,
+      "std": 82699.06855669424,
+      "min": 28400.0,
+      "max": 5989100.0
+    },
+    "leptrino_read_batch_size_bytes": {
+      "count": 475200,
+      "mean": 24.0315025252525,
+      "std": 0.621186671652927,
+      "min": 12.0,
+      "max": 174.0
+    },
+    "leptrino_error_counters_start": {
+      "read_calls": 14975,
+      "read_bytes": 187389,
+      "valid_frames": 7495,
+      "bcc_errors": 0,
+      "length_errors": 0,
+      "framing_errors": 0,
+      "rejected_samples": 1
+    },
+    "leptrino_error_counters_end": {
+      "read_calls": 965263,
+      "read_bytes": 12082293,
+      "valid_frames": 482857,
+      "bcc_errors": 0,
+      "length_errors": 0,
+      "framing_errors": 0,
+      "rejected_samples": 1
+    },
+    "leptrino_error_counter_delta": {
+      "valid_frames": 475362,
+      "bcc_errors": 0,
+      "length_errors": 0,
+      "framing_errors": 0,
+      "rejected_samples": 0
+    },
+    "sync_exclusion_policy": "Rows with no bracket or a Teensy interval >3 ms are excluded and listed in sync_diagnostics.csv."
+  },
+  "teensy_raw_samples_received": 792000,
+  "invalid_teensy_data_rows": 0,
+  "leptrino_logged_samples": 475360,
+  "leptrino_diagnostics_start": {
+    "read_calls": 14975,
+    "read_bytes": 187389,
+    "valid_frames": 7495,
+    "bcc_errors": 0,
+    "length_errors": 0,
+    "framing_errors": 0,
+    "rejected_samples": 1
+  },
+  "leptrino_diagnostics_end": {
+    "read_calls": 965263,
+    "read_bytes": 12082293,
+    "valid_frames": 482857,
+    "bcc_errors": 0,
+    "length_errors": 0,
+    "framing_errors": 0,
+    "rejected_samples": 1
+  },
+  "experiment_start_pc_ns": 1736177863625800,
+  "teensy_sample_queue_overruns": 0,
+  "teensy_status_end": {
+    "ACTIVE": "0",
+    "DONE": "18",
+    "RUNNING": "0",
+    "COMM": "0",
+    "FAULT": "0",
+    "QUEUE_OVERRUNS": "0",
+    "SD_DROPPED": "0",
+    "MOTOR": "80B",
+    "CAN": "2",
+    "ID": "2"
+  },
+  "teensy_diagnostic_messages": [
+    {
+      "pc_receive_timestamp_ns": 1736573892914500,
+      "message": "CHIRP_RESULT,Status,0,StopFlags,15"
+    },
+    {
+      "pc_receive_timestamp_ns": 1736573893020200,
+      "message": "TX_FAIL_POINT,0"
+    },
+    {
+      "pc_receive_timestamp_ns": 1736573893144800,
+      "message": "TX_FAIL_DETAIL,0"
+    },
+    {
+      "pc_receive_timestamp_ns": 1736573893433700,
+      "message": "CAN_ERROR_SOURCE,0,ESR1,40080,CAN_FAULT_STATE,0"
+    },
+    {
+      "pc_receive_timestamp_ns": 1736573893952600,
+      "message": "CAN_ERROR_EVENTS,0,ACK_ERROR_EVENTS,0,TX_ERROR_COUNT,0,RX_ERROR_COUNT,0"
+    },
+    {
+      "pc_receive_timestamp_ns": 1736573894458100,
+      "message": "RX_SEEN,792003,RX_VALID,792003,RX_REJECTED,0,RX_BUDGET_HITS,0"
+    }
+  ],
+  "communication_state_events": [
+    {
+      "pc_receive_timestamp_ns": 1736573894852300,
+      "state": "communication offline"
+    },
+    {
+      "pc_receive_timestamp_ns": 1736573993975300,
+      "state": "communication online"
+    }
+  ],
+  "completed_trials": 18,
+  "finished_pc_timestamp_ns": 1736574046877500,
+  "teensy_sd_log": {
+    "schema": "MITTEST1",
+    "recorded_samples": 792000,
+    "dropped_samples": 0,
+    "sample_index_gaps": 0,
+    "attempted_samples": 792000,
+    "stop_reason": 0,
+    "start_timestamp_us": 34670722,
+    "start_epoch": 1796234087,
+    "end_timestamp_us": 430678938,
+    "control_period_us": 500,
+    "metadata_file": "teensy_raw_metadata.txt",
+    "binary_file": "teensy_raw.bin",
+    "conversion_file": "teensy_raw.csv"
+  },
+  "teensy_sd_dropped_samples": 0,
+  "teensy_sample_count_expected": 792000,
+  "sync_transform": {
+    "teensy_a_ns_per_us": 1000.0103256455791,
+    "teensy_b_ns": 1736143192706380.0,
+    "teensy_anchor_us": 34624460,
+    "teensy_anchor_pc_ns": 1736177817523900,
+    "teensy_post_anchor_us": 430827290,
+    "teensy_post_anchor_pc_ns": 1736574024444950,
+    "teensy_drift_ppm": 10.325645579012388,
+    "leptrino_a_ns_per_sample": 833621.7820784335,
+    "leptrino_b_ns": 1736171508269743.2,
+    "leptrino_reference_sample_index": 7495,
+    "leptrino_reference_pc_ns": 1736177756265000,
+    "leptrino_estimated_sampling_frequency_hz": 1199.5847775315356,
+    "leptrino_sampling_drift_from_nominal_ppm": -346.01872372030937,
+    "leptrino_fit_sample_count": 475360,
+    "leptrino_batch_size_bytes": {
+      "count": 475200,
+      "mean": 24.0315025252525,
+      "std": 0.621186671652927,
+      "min": 12.0,
+      "max": 174.0
+    },
+    "leptrino_pc_read_end_sample_interval_ns": {
+      "count": 475359,
+      "mean": 833663.843326827,
+      "std": 84088.28775333485,
+      "min": 0.0,
+      "max": 5989100.0
+    },
+    "leptrino_pc_read_end_batch_interval_ns": {
+      "count": 475199,
+      "mean": 833944.538814268,
+      "std": 82699.06855669424,
+      "min": 28400.0,
+      "max": 5989100.0
+    }
+  },
+  "synchronized_csv_filename": "AK80_Leptrino_MIT_test_20261202_175448_030989.csv",
+  "last_resynchronization_pc_timestamp_ns": 1736608412756600
+}
