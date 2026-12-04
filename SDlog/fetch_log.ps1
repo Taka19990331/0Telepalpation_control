@@ -240,7 +240,7 @@ try {
       $payloadPath=$null
       Write-Output "Downloaded MIT_test binary log at $binaryPath"
     }
-    'BACKDRV1' {
+    {$_ -in 'BACKDRV1','RFOB001'} {
       $binaryPath=Join-Path $dataDir ($base+'.bin')
       Move-Item -LiteralPath $payloadPath -Destination $binaryPath
       $payloadPath=$null

@@ -13,8 +13,13 @@
 namespace BackdriveSDLogger {
 inline void memoryBarrier(){ asm volatile("dmb" ::: "memory"); }
 
+#if RFOB_LOGGING
+constexpr char FIRMWARE_ID[] = "AK80_Leptrino_RFOB_test";
+constexpr char SCHEMA_ID[] = "RFOB001";
+#else
 constexpr char FIRMWARE_ID[] = "AK80_Leptrino_backdrive_power-off";
 constexpr char SCHEMA_ID[] = "BACKDRV1";
+#endif
 constexpr uint32_t BUFFER_COUNT = 4096, BUFFER_MASK = BUFFER_COUNT - 1;
 constexpr uint32_t WRITE_BATCH = 128;
 static_assert((BUFFER_COUNT & BUFFER_MASK) == 0, "BUFFER_COUNT must be a power of two");
@@ -24,8 +29,16 @@ struct LogSample {
   uint32_t feedbackRxTimestampUs, feedbackSequence, feedbackAgeUs, feedbackRaw;
   float positionRad, speedRadS, commandNm, akTorqueNm;
   uint8_t phase, reserved[3];
+#if RFOB_LOGGING
+  float tauExtHatNm, velocityHatRadS, tauFrictionHatNm;
+  uint32_t estimatorExecutionTimeUs, estimatorFault;
+#endif
 };
+#if RFOB_LOGGING
+static_assert(sizeof(float)==4 && sizeof(LogSample)==68, "RFOB001 record ABI");
+#else
 static_assert(sizeof(float)==4 && sizeof(LogSample)==48, "BACKDRV1 record ABI");
+#endif
 
 struct LogHeader {
   char magic[8]; uint32_t version, headerBytes, recordBytes, metadataBytes;
@@ -36,9 +49,14 @@ struct LogFooter {
   uint32_t endTimestampUs, stopReason;
 };
 static_assert(sizeof(LogHeader)==36 && sizeof(LogFooter)==28, "BACKDRV1 file ABI");
+#if RFOB_LOGGING
+constexpr char HEADER_MAGIC[8]={'R','F','O','B','S','D','0','1'};
+constexpr char FOOTER_MAGIC[8]={'E','N','D','R','F','0','0','1'};
+#else
 constexpr char HEADER_MAGIC[8]={'B','A','C','K','S','D','0','1'};
 constexpr char FOOTER_MAGIC[8]={'E','N','D','B','D','0','0','1'};
 
+#endif
 constexpr uint32_t CONTROL_PERIOD_US=500;
 DMAMEM static LogSample ringBuffer[BUFFER_COUNT];
 static LogSample writeBuffer[WRITE_BATCH];
@@ -93,13 +111,19 @@ inline bool beginLog(uint32_t timestampUs, uint32_t epoch){
   lastFinalFilename[0]=0;
   fileActive=true; writeFailed=false; head=tail=attemptedSamples=droppedSamples=recordedSamples=0;
   startTimestampUs=timestampUs; startEpoch=epoch;
-  char metadata[512];
+  char metadata[1024];
   const int metadataBytes=snprintf(metadata,sizeof(metadata),
     "# firmware=%s\n# schema=%s\n# format_version=1\n# start_timestamp_us=%lu\n"
     "# start_epoch=%lu\n# control_period_us=%lu\n# sample_frequency_hz=2000\n"
     "# experiment=manual_backdrive\n# commanded_torque_nm=0\n"
     "# kp=0\n# kd=0\n# motor=%s\n# can_bus=%lu\n# motor_id=%lu\n"
+#if RFOB_LOGGING
+    "# record_layout=7xu32,4xf32,u8,3xpad,3xf32,2xu32\n# record_bytes=68\n"
+    RFOB_PARAMETER_METADATA
+    "# estimator_precision=float32\n# rfob_feedback_enabled=0\n",
+#else
     "# record_layout=7xu32,4xf32,u8,3xpad\n# record_bytes=48\n",
+#endif
     FIRMWARE_ID,SCHEMA_ID,(unsigned long)timestampUs,(unsigned long)epoch,
     (unsigned long)CONTROL_PERIOD_US,MOTOR_SELECT,(unsigned long)CAN_PORT_NUMBER,
     (unsigned long)MOTOR_ID);

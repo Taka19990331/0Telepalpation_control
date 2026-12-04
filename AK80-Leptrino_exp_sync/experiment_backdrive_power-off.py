@@ -21,6 +21,8 @@ sys.path.insert(0, str(ROOT))
 import leptrino_logger as lep
 import convert_backdrive_sd as backdrive_sd
 
+FIRMWARE_ID = 'AK80_Leptrino_backdrive_power-off'
+SCHEMA_ID = 'BACKDRV1'
 TEENSY_PORT = 'COM4'
 LEPTRINO_PORT = 'COM10'
 TEENSY_FS = 2000.0
@@ -264,10 +266,13 @@ def resync_folder(folder,mode='parse',output_path=None,feedback_time=False):
     appended=['leptrino_time_pc_ns','leptrino_estimated_pc_timestamp_ns','teensy_sample_index_before','teensy_sample_index_after',
               'teensy_timestamp_before_us','teensy_timestamp_after_us','teensy_interval_ns','interpolation_fraction',
               'feedback_rx_timestamp_us','feedback_sequence','feedback_age_us','feedback_raw']
-    fieldnames=original+appended
+    rfob_fields = backdrive_sd.RFOB_FIELDS if trows and 'tau_ext_hat_nm' in trows[0] else ()
+    rfob_inputs = ('estimator_input_timestamp_us','estimator_input_position_rad',
+                   'estimator_input_speed_rad_s','estimator_input_tau_fb_nm') if rfob_fields else ()
+    fieldnames=original+appended+list(rfob_fields)+list(rfob_inputs)
     if output_path is None:
-        output_path=folder/f'AK80_Leptrino_backdrive_power-off_{folder.name}.csv'
-        if output_path.exists(): output_path=folder/f'AK80_Leptrino_backdrive_power-off_{folder.name}_resync_{datetime.now():%H%M%S_%f}.csv'
+        output_path=folder/f'{FIRMWARE_ID}_{folder.name}.csv'
+        if output_path.exists(): output_path=folder/f'{FIRMWARE_ID}_{folder.name}_resync_{datetime.now():%H%M%S_%f}.csv'
     output_path=Path(output_path)
     excluded=[]; written=0; j=0; common0=min(t_pc[0],lep_pc[0]); tmin=min(t_pc); tmax=max(t_pc)
     with output_path.open('x',newline='',encoding='utf-8') as out:
@@ -307,6 +312,12 @@ def resync_folder(folder,mode='parse',output_path=None,feedback_time=False):
                  'teensy_timestamp_after_us':b['timestamp_us'],'teensy_interval_ns':gap,'interpolation_fraction':f'{frac:.9f}',
                  'feedback_rx_timestamp_us':nearest['feedback_rx_timestamp_us'],'feedback_sequence':nearest['feedback_sequence'],
                  'feedback_age_us':nearest['feedback_age_us'],'feedback_raw':nearest['feedback_raw']}
+            if rfob_fields:
+                row.update({key:nearest[key] for key in rfob_fields})
+                row.update(estimator_input_timestamp_us=nearest['timestamp_us'],
+                           estimator_input_position_rad=nearest['position_rad'],
+                           estimator_input_speed_rad_s=nearest['speed_rad_s'],
+                           estimator_input_tau_fb_nm=nearest['ak_output_torque_estimate_nm'])
             row.update({name:lr[name] for name in lep_columns}); writer.writerow(row); written+=1
     diagnostics_path=folder/'sync_diagnostics.csv'
     metric_rows=[]
@@ -320,9 +331,9 @@ def resync_folder(folder,mode='parse',output_path=None,feedback_time=False):
         w=csv.DictWriter(f,fieldnames=('record_type','metric','value','reason')); w.writeheader(); w.writerows(metric_rows)
     feedback_output=None
     if feedback_time:
-        feedback_output=folder/f'AK80_Leptrino_backdrive_power-off_{folder.name}_feedback_time.csv'
+        feedback_output=folder/f'{FIRMWARE_ID}_{folder.name}_feedback_time.csv'
         if feedback_output.exists():
-            feedback_output=folder/f'AK80_Leptrino_backdrive_power-off_{folder.name}_feedback_time_{datetime.now():%H%M%S_%f}.csv'
+            feedback_output=folder/f'{FIRMWARE_ID}_{folder.name}_feedback_time_{datetime.now():%H%M%S_%f}.csv'
         event_fields=['feedback_sequence','feedback_rx_timestamp_us','feedback_estimated_pc_timestamp_ns','feedback_age_us',
             'sample_index','teensy_timestamp_us','teensy_position_rad','teensy_speed_rad_s','teensy_input_torque_nm',
             'ak_output_torque_estimate_nm','feedback_raw','nearest_leptrino_sample_index','nearest_leptrino_estimated_pc_ns',
@@ -538,6 +549,10 @@ class Experiment:
                 continue
             with self.rx_cv:
                 self.rx_queue.append((line,pc_receive_timestamp_ns)); self.rx_cv.notify_all()
+            if line.startswith('RFOB_TIMING,'):
+                self.info['rfob_timing']=parse_stop_result('TIMING,MEASURED,'+line.split(',',1)[1])
+                for key in ('estimator_mean_us','control_mean_us'):
+                    self.info['rfob_timing'][key]=float(self.info['rfob_timing'][key])
             if line.startswith('ACQUISITION_RESULT,'):
                 self.stop_result=parse_stop_result(line)
 
@@ -585,10 +600,10 @@ class Experiment:
             r'(?m)^DEVICE: LOG,1,FILE,([^,]+),([^,]+),([^,]+),([0-9]+),([0-9A-Fa-f]+),([0-9]+)\s*$',
             fetch_log.read_text(encoding='utf-8'))
         expected_name=(self.stop_result or {}).get('sd_file')
-        if (len(file_headers)!=1 or file_headers[0][0]!='AK80_Leptrino_backdrive_power-off' or
-                file_headers[0][1]!='BACKDRV1' or not expected_name or file_headers[0][2]!=expected_name):
+        if (len(file_headers)!=1 or file_headers[0][0]!=FIRMWARE_ID or
+                file_headers[0][1]!=SCHEMA_ID or not expected_name or file_headers[0][2]!=expected_name):
             raise RuntimeError('Fetched SD identity/schema/file does not match the just-finalized Backdrive run.')
-        binaries=list(self.folder.glob('AK80_Leptrino_backdrive_power-off_*.bin'))
+        binaries=list(self.folder.glob(FIRMWARE_ID+'_*.bin'))
         if len(binaries)!=1:
             raise RuntimeError(f'Expected one current Backdrive binary, found {len(binaries)}')
         if self.teensy_binary.exists():
@@ -666,17 +681,17 @@ class Experiment:
         self.teensy_binary=self.folder/'teensy_raw.bin'
         self.teensy_spool=self.folder/'teensy_raw.csv'; self.lep_spool=self.folder/'leptrino_raw.csv'
         self.info={'experiment_datetime':datetime.now().astimezone().isoformat(),
-                   'firmware':'AK80_Leptrino_backdrive_power-off','teensy_port':self.teensy_port,'leptrino_port':self.leptrino_port,
+                   'firmware':FIRMWARE_ID,'teensy_port':self.teensy_port,'leptrino_port':self.leptrino_port,
                    'pc_clock':'time.perf_counter_ns','sync_method':'pre/post minimum RTT midpoint affine map',
                    'teensy_clock':'micros() uint32 rollover-unwrapped','sensor_clock_note':'Leptrino timestamp is PC parser time; USB/internal sensor latency is not measured.',
                    'leptrino_logging_policy':'continuous from GUI initiation through GUI end and post-run synchronization',
-                   'teensy_logging_policy':'fixed-size BACKDRV1 records buffered in DMAMEM and written to SD in batches; no per-sample USB transfer',
+                   'teensy_logging_policy':f'fixed-size {SCHEMA_ID} records buffered in DMAMEM and written to SD in batches; no per-sample USB transfer',
                    'protocol':'manual external backdrive; MIT mode remains enabled; Kp=Kd=0; requested torque 0 Nm',
                    'power_off_keyword_note':'The filename keyword does not mean the motor power is disconnected; acquisition uses active MIT communication with zero-torque commands.',
                    'conditions':{**CONDITIONS,'motor_profile':self.motor_select,'control_mode':'AK80 MIT zero-torque command',
                                  'commanded_torque_nm':0.0,'kp':0.0,'kd':0.0},
                    'execution_result':'starting','sync_status':'pending','log_format_version':4,
-                   'teensy_sd_schema':'BACKDRV1',
+                   'teensy_sd_schema':SCHEMA_ID,
                    'timestamp_definitions':{'timestamp_us':'Teensy control ISR entry micros()','feedback_rx_timestamp_us':'CAN receive poll processing time',
                        'feedback_age_us':'unsigned uint32 control entry minus CAN receive processing time',
                        'pc_receive_timestamp_ns':'empty for Teensy samples; data is logged locally to the Teensy SD card',
@@ -824,7 +839,7 @@ class Experiment:
         else:
             errors.append('SD save was not confirmed; skipped fetch to avoid importing an older run.')
         self.active=False; self.finalized=True
-        self.output_csv=self.folder/f'AK80_Leptrino_backdrive_power-off_{self.folder.name}.csv'
+        self.output_csv=self.folder/f'{FIRMWARE_ID}_{self.folder.name}.csv'
         sd=self.stop_result or {}
         generated=int(sd.get('generated',-1)); recorded=int(sd.get('recorded',-1)); dropped=int(sd.get('dropped',-1))
         integrity_error=None
@@ -911,7 +926,8 @@ def main():
     ex=Experiment(a.teensy_port,a.leptrino_port,a.output_dir)
     try:
         print('Connected:',ex.connect())
-        print('Use experiment_gui_backdrive_power-off.py to record a manual backdrive experiment.')
+        gui_name='experiment_gui_RFOB_test.py' if SCHEMA_ID=='RFOB001' else 'experiment_gui_backdrive_power-off.py'
+        print(f'Use {gui_name} to record a manual backdrive experiment.')
     finally: ex.close()
 
 if __name__=='__main__': main()

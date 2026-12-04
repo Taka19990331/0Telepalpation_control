@@ -12,6 +12,9 @@ ROW = struct.Struct('<7I4fB3x')
 FOOTER = struct.Struct('<8s5I')
 MAGIC = b'BACKSD01'
 END_MAGIC = b'ENDBD001'
+RFOB_ROW = struct.Struct('<7I4fB3x3f2I')
+RFOB_FIELDS = ('tau_ext_hat_nm','velocity_hat_rad_s','tau_friction_hat_nm',
+               'estimator_execution_time_us','estimator_fault')
 FIELDS = ('sample_index', 'timestamp_us', 'pc_receive_timestamp_ns', 'chirp_index', 'phase',
           'position_rad', 'speed_rad_s', 'input_torque_nm', 'ak_output_torque_estimate_nm',
           'feedback_rx_timestamp_us', 'feedback_sequence', 'feedback_age_us', 'feedback_raw')
@@ -27,7 +30,11 @@ def convert(source: Path, destination: Path) -> dict:
         if len(raw_header) != HEADER.size:
             raise ValueError('Truncated BACKDRV1 header')
         magic, version, header_bytes, record_bytes, metadata_bytes, period_us, start_us, start_epoch = HEADER.unpack(raw_header)
-        if magic != MAGIC or version != 1 or record_bytes != ROW.size:
+        rfob = magic == b'RFOBSD01'
+        row_struct = RFOB_ROW if rfob else ROW
+        schema = 'RFOB001' if rfob else 'BACKDRV1'
+        firmware = 'AK80_Leptrino_RFOB_test' if rfob else 'AK80_Leptrino_backdrive_power-off'
+        if magic not in (MAGIC,b'RFOBSD01') or version != 1 or record_bytes != row_struct.size:
             raise ValueError('Unsupported BACKDRV1 schema or record size')
         if period_us != 500 or header_bytes != HEADER.size + metadata_bytes:
             raise ValueError('Invalid BACKDRV1 header dimensions or control period')
@@ -38,17 +45,17 @@ def convert(source: Path, destination: Path) -> dict:
             raise ValueError('Truncated BACKDRV1 metadata')
         f.seek(-FOOTER.size, 2)
         end_magic, recorded, dropped, attempted, end_us, stop_reason = FOOTER.unpack(f.read(FOOTER.size))
-        if end_magic != END_MAGIC:
+        if end_magic != (b'ENDRF001' if rfob else END_MAGIC):
             raise ValueError('Missing BACKDRV1 completion footer')
         if attempted != recorded + dropped:
             raise ValueError('BACKDRV1 attempted, recorded, and dropped counts disagree')
-        if size != header_bytes + recorded * ROW.size + FOOTER.size:
+        if size != header_bytes + recorded * row_struct.size + FOOTER.size:
             raise ValueError('BACKDRV1 file size does not match its footer')
 
         f.seek(HEADER.size)
         metadata = f.read(metadata_bytes)
         metadata_text = metadata.decode('utf-8', 'strict')
-        if 'firmware=AK80_Leptrino_backdrive_power-off' not in metadata_text or 'schema=BACKDRV1' not in metadata_text:
+        if f'firmware={firmware}\n' not in metadata_text or f'schema={schema}\n' not in metadata_text:
             raise ValueError('BACKDRV1 firmware or schema metadata mismatch')
 
         f.seek(header_bytes)
@@ -57,18 +64,27 @@ def convert(source: Path, destination: Path) -> dict:
         try:
             with temp.open('x', newline='', encoding='utf-8') as out:
                 writer = csv.writer(out, lineterminator='\n')
-                writer.writerow(FIELDS)
+                writer.writerow(FIELDS + (RFOB_FIELDS if rfob else ()))
                 for row_number in range(recorded):
-                    raw = f.read(ROW.size)
-                    if len(raw) != ROW.size:
+                    raw = f.read(row_struct.size)
+                    if len(raw) != row_struct.size:
                         raise ValueError(f'Truncated BACKDRV1 record {row_number}')
+                    values = row_struct.unpack(raw)
+                    extras = values[12:]
                     (timestamp, index, chirp, feedback_us, sequence, age, feedback_raw,
-                     position, speed, command, torque, phase) = ROW.unpack(raw)
-                    if index >= attempted or (previous_index is None and index != 0) or (previous_index is not None and index <= previous_index):
+                     position, speed, command, torque, phase) = values[:12]
+                    if index >= attempted or (previous_index is not None and index <= previous_index):
                         raise ValueError(f'Invalid or non-increasing sample index at row {row_number}: got {index}')
-                    if not all(math.isfinite(v) for v in (position, speed, command, torque)):
+                    flagged = rfob and extras[4] == 1
+                    if rfob and (extras[4] not in (0,1) or command != 0):
+                        raise ValueError('Invalid RFOB fault flag or nonzero torque command')
+                    if rfob and not flagged and not all(math.isfinite(v) for v in extras[:3]):
+                        raise ValueError('Unflagged nonfinite estimator output')
+                    if not flagged and not all(math.isfinite(v) for v in (position, speed, command, torque)):
                         raise ValueError(f'Non-finite value in BACKDRV1 record {row_number}')
-                    if previous_index is not None:
+                    if previous_index is None:
+                        index_gaps += index
+                    else:
                         index_gaps += index - previous_index - 1
                     if previous_timestamp is not None:
                         delta = (timestamp - previous_timestamp) & 0xffffffff
@@ -77,7 +93,7 @@ def convert(source: Path, destination: Path) -> dict:
                     previous_timestamp = timestamp
                     previous_index = index
                     writer.writerow((index, timestamp, '', chirp, phase, position, speed, command, torque,
-                                     feedback_us, sequence, age, feedback_raw))
+                                     feedback_us, sequence, age, feedback_raw) + extras)
         except Exception:
             temp.unlink(missing_ok=True)
             raise
@@ -91,7 +107,7 @@ def convert(source: Path, destination: Path) -> dict:
     metadata_tmp = metadata_path.with_suffix(metadata_path.suffix + '.partial')
     metadata_tmp.write_text(metadata_text, encoding='utf-8')
     metadata_tmp.replace(metadata_path)
-    return {'schema': 'BACKDRV1', 'recorded_samples': recorded, 'dropped_samples': dropped,
+    return {'schema': schema, 'recorded_samples': recorded, 'dropped_samples': dropped,
             'sample_index_gaps': index_gaps,
             'attempted_samples': attempted, 'stop_reason': stop_reason, 'start_timestamp_us': start_us,
             'start_epoch': start_epoch, 'end_timestamp_us': end_us, 'control_period_us': period_us,
