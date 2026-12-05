@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "model_id": "MIT_dynamics",
+  "status": "provisional_generation_1",
+  "source": {
+    "report": "QDD_Control (2).pdf",
+    "title": "AK80-8 MITモードのトルク追従性能評価",
+    "experiment_date": "2026-12-02",
+    "report_update_date": "2026-12-04",
+    "experiment_id": "20261202_175448_030989",
+    "pages": [
+      7,
+      9,
+      11,
+      12,
+      13
+    ]
+  },
+  "motor": "AK80-8",
+  "sample_rate_Hz": 2000,
+  "sample_period_s": 0.0005,
+  "active_model": "B_3Nm",
+  "models": {
+    "B_3Nm": {
+      "type": "second_order_plus_dead_time",
+      "role": "fixed_incremental_torque_response_proxy",
+      "fixed": true,
+      "input": "delta_tau_cmd_Nm",
+      "output": "delta_tau_comp_Nm",
+      "identification_output": "Leptrino_Mz_Nm_in_blocked_output_experiment",
+      "K": 1.0635,
+      "fn_Hz": 39.06,
+      "omega_n_rad_s": 245.42121809843465,
+      "zeta": 0.222,
+      "L_s": 0.004225,
+      "fit_band_Hz": [
+        2.0,
+        45.0
+      ],
+      "identification_amplitude_Nm": 3.0,
+      "relative_complex_FRF_RMS_error_fraction": 0.0833,
+      "transfer_function": {
+        "formula": "K*omega_n^2*exp(-L*s)/(s^2+2*zeta*omega_n*s+omega_n^2)",
+        "numerator": [
+          64056.2792605198
+        ],
+        "denominator": [
+          1.0,
+          108.96702083570499,
+          60231.57429291943
+        ],
+        "coefficient_order": "descending powers of s",
+        "delay_samples_at_2kHz": 8.45
+      },
+      "time_domain_RMSE_Nm": {
+        "3Nm": 0.993,
+        "5Nm_fixed_3Nm_model": 1.474
+      }
+    },
+    "A": {
+      "type": "gain_plus_dead_time",
+      "role": "reference_only_internal_torque_estimate_response",
+      "K": 1.0052,
+      "L_s": 0.004183,
+      "fit_band_Hz": [
+        1.0,
+        10.0
+      ],
+      "transfer_function": "K*exp(-L*s)",
+      "discrete_fractional_delay_at_2kHz": {
+        "sample_lags": [
+          8,
+          9
+        ],
+        "weights": [
+          0.634,
+          0.366
+        ],
+        "gain": 1.0052
+      }
+    },
+    "B_5Nm": {
+      "type": "second_order_plus_dead_time",
+      "role": "reference_only_amplitude_specific_fit",
+      "K": 1.0469,
+      "fn_Hz": 37.62,
+      "omega_n_rad_s": 236.373431256096,
+      "zeta": 0.317,
+      "L_s": 0.003783,
+      "fit_band_Hz": [
+        2.0,
+        45.0
+      ],
+      "identification_amplitude_Nm": 5.0,
+      "relative_complex_FRF_RMS_error_fraction": 0.0886,
+      "time_domain_RMSE_Nm": 1.149
+    }
+  },
+  "offline_evaluation": {
+    "mode": "fixed_recorded_trajectory_incremental_response",
+    "formula": "tau_ext_new = tau_ext_0 - P_B(delta_tau_cmd)",
+    "delta_tau_cmd_definition": "tau_cmd_new - tau_cmd_baseline",
+    "sign_assumption": "positive compensation torque assists positive external applied torque; verify for backdrive coordinates",
+    "fixed_parameters": [
+      "MIT_dynamics.models.B_3Nm"
+    ],
+    "controller_optimization_targets": [
+      "motor_effective_inertia",
+      "LuGre_parameters",
+      "RFOB_Q_filter",
+      "compensation_gains"
+    ],
+    "add_separate_physical_friction_to_recorded_resistance": false,
+    "add_separate_physical_inertia_to_recorded_resistance": false
+  },
+  "limitations": [
+    "Model B is identified with a finite-stiffness blocked output, including motor, reducer, coupling, Leptrino and fixture; it is not a validated intrinsic free-motion MIT plant.",
+    "Small-amplitude stiction, dead zone, backlash, fixture resonance and sensor delay are not separated.",
+    "Model A describes returned internal torque estimate, not independently measured electromagnetic or output shaft torque.",
+    "Fixed-trajectory offline evaluation does not establish closed-loop stability or real-world improvement."
+  ]
+}

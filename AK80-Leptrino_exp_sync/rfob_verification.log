@@ -1,0 +1,71 @@
+{
+  "parameter_sha256": "25559d3b5d889a911903c699a9b3911551075c98c4162840ca7a7e68d8ff7909",
+  "model_sha256": "596b8629b2841f397b6250eba5d903b3cc5cf2f0dfb83dd12c5bb4d1d1352e99",
+  "dataset": "C:\\0Telepalpation_control\\controller_optimization\\dataset\\processed\\backdrive_20261204_094420_477084.npz",
+  "cases": {
+    "recorded": {
+      "samples": 278982,
+      "cpp_double_vs_python": {
+        "max_abs_nm": 2.1316282072803006e-14,
+        "rms_nm": 1.1230156513463322e-15
+      },
+      "cpp_float_vs_python": {
+        "max_abs_nm": 0.0002537470374753825,
+        "rms_nm": 3.496519897970905e-05
+      },
+      "cpp_float_vs_input_quantized_python": {
+        "max_abs_nm": 0.0002537470374753825,
+        "rms_nm": 3.496519897970905e-05
+      },
+      "cpp_float_vs_cpp_double": {
+        "max_abs_nm": 0.0002537470374753825,
+        "rms_nm": 3.496519897970907e-05
+      },
+      "fault_count": 0
+    },
+    "held_can": {
+      "samples": 278985,
+      "cpp_double_vs_python": {
+        "max_abs_nm": 2.1316282072803006e-14,
+        "rms_nm": 1.1120315120920435e-15
+      },
+      "cpp_float_vs_python": {
+        "max_abs_nm": 0.00023793736174820834,
+        "rms_nm": 1.667897771997036e-05
+      },
+      "cpp_float_vs_input_quantized_python": {
+        "max_abs_nm": 0.00023793736174820834,
+        "rms_nm": 1.667897771997036e-05
+      },
+      "cpp_float_vs_cpp_double": {
+        "max_abs_nm": 0.00023793736174826385,
+        "rms_nm": 1.667897771997383e-05
+      },
+      "fault_count": 0
+    },
+    "deadzone_reversal_and_rest": {
+      "samples": 12000,
+      "cpp_double_vs_python": {
+        "max_abs_nm": 8.881784197001252e-16,
+        "rms_nm": 1.5130337315706054e-16
+      },
+      "cpp_float_vs_python": {
+        "max_abs_nm": 4.0084728208933385e-05,
+        "rms_nm": 1.4760619129935314e-05
+      },
+      "cpp_float_vs_input_quantized_python": {
+        "max_abs_nm": 2.1216502458232256e-06,
+        "rms_nm": 4.521797488563688e-07
+      },
+      "cpp_float_vs_cpp_double": {
+        "max_abs_nm": 4.0084728208933385e-05,
+        "rms_nm": 1.476061912994926e-05
+      },
+      "fault_count": 0
+    }
+  },
+  "log_checks": "legacy 48B / RFOB 68B, truncation, flagged NaN, explained loss",
+  "host_checks": "reset equivalence and NaN/Inf flags passed",
+  "pc_sync_checks": "legacy and RFOB offline sync passed; estimates retain their exact input sample"
+}
+Report: C:\0Telepalpation_control\AK80-Leptrino_exp_sync\data\rfob_validation_20261204_233858_841741\report.json

@@ -1,0 +1,76 @@
+{
+  "sync_method": "pre-SYNC anchor with nominal 1000 ns/us; drift not corrected (post-SYNC missing)",
+  "leptrino_sync_mode": "parse",
+  "teensy_affine": {
+    "slope_ns_per_us": 1000.0,
+    "offset_ns": 999999000000.0
+  },
+  "leptrino_affine": {
+    "slope": 833333.3330612244,
+    "offset": 1000000249999.68,
+    "x_ref": 0.0,
+    "y_ref": 1000000249999.68,
+    "residual_rms_ns": 0.27069078612727554,
+    "residual_std_ns": 0.27069078030312876,
+    "residual_max_abs_ns": 0.34619140625
+  },
+  "clock_drift_ppm": null,
+  "teensy_raw_sample_count": 100,
+  "leptrino_raw_sample_count": 50,
+  "synchronized_rows": 50,
+  "excluded_leptrino_rows": 0,
+  "data_diagnostics": {
+    "teensy_samples": 100,
+    "leptrino_samples": 50,
+    "teensy_sample_index_gaps": 0,
+    "teensy_clock_anomalies": 0,
+    "feedback_reuse_count": 0,
+    "feedback_sequence_missing_between_logged_updates": 0,
+    "teensy_micros_rollovers": 0,
+    "teensy_clock_reset_or_reverse_count": 0,
+    "feedback_update_hz": 2000.0,
+    "feedback_age_mean_us": 1,
+    "feedback_age_std_us": 0.0,
+    "feedback_age_median_us": 1.0,
+    "feedback_age_max_us": 1,
+    "teensy_period_us": {
+      "count": 99,
+      "mean": 500,
+      "std": 0.0,
+      "median": 500,
+      "max": 500
+    },
+    "feedback_interval_us": {
+      "count": 99,
+      "mean": 500,
+      "std": 0.0,
+      "median": 500,
+      "max": 500
+    },
+    "leptrino_receive_interval_ns": {
+      "count": 49,
+      "mean": 833333.3265306122,
+      "std": 0.46894388951330845,
+      "median": 833333,
+      "max": 833334
+    },
+    "leptrino_estimated_hz": 1200.0000097959185,
+    "leptrino_read_batch_bytes": {
+      "count": 50,
+      "mean": 32,
+      "min": 32,
+      "max": 32
+    },
+    "teensy_pc_receive_minus_affine_ns": {
+      "mean": null,
+      "std": null,
+      "max_abs": null
+    },
+    "teensy_status": {},
+    "leptrino_counters": {}
+  },
+  "sync_complete": false,
+  "teensy_sync_residual_rms_ns": 0.0,
+  "teensy_sync_residual_max_abs_ns": 0.0,
+  "feedback_time_csv": null
+}

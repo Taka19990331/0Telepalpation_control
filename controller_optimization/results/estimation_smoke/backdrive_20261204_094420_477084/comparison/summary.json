@@ -1,0 +1,88 @@
+{
+  "q1": {
+    "performance": "in-sample fitting performance",
+    "torque_unit": "Nm",
+    "best": {
+      "MSE": 0.40622758697595873,
+      "RMSE": 0.6373598567339794,
+      "MAE": 0.3745866192980119,
+      "mean_error": -0.011094690065082314,
+      "maximum_absolute_error": 4.350284156969932,
+      "R2": -0.5718031392810785,
+      "correlation_coefficient": -0.7744302498281005
+    },
+    "initial": {
+      "MSE": 1.2333807218267558,
+      "RMSE": 1.1105767518846934,
+      "MAE": 0.6880692691657811,
+      "mean_error": -0.022850753307732626,
+      "maximum_absolute_error": 7.44802861322397,
+      "R2": -3.7722797580726324,
+      "correlation_coefficient": -0.8166420139975347
+    },
+    "zero_output": {
+      "MSE": 0.2586699326927797,
+      "RMSE": 0.5085960407757611,
+      "MAE": 0.3295525931719526,
+      "mean_error": -0.014935595030437893,
+      "maximum_absolute_error": 3.020849523869653,
+      "R2": -0.0008631252022734959,
+      "correlation_coefficient": null
+    },
+    "full_sequence_loss_seconds": 0.011719100002665073,
+    "optimization_seconds": 0.3801256999722682,
+    "boundary_warnings": [],
+    "data_warnings": "Targets are noncausal estimates; never use as online model inputs. Raw CRC and physical timing are not verified.",
+    "undefined_statistics": "R2 or correlation is null for zero variance",
+    "PSD": {
+      "fs_hz": 1198.637925441754,
+      "max_relative_interval_deviation": 0.005476173378024418,
+      "uniformized": true,
+      "threshold": 0.001,
+      "method": "Welch; linear interpolation only for PSD when nonuniform"
+    }
+  },
+  "q2": {
+    "performance": "in-sample fitting performance",
+    "torque_unit": "Nm",
+    "best": {
+      "MSE": 0.6196352333883336,
+      "RMSE": 0.7871691262926498,
+      "MAE": 0.5393475152214106,
+      "mean_error": 0.02007078351914062,
+      "maximum_absolute_error": 4.528461097180676,
+      "R2": -1.397534377955937,
+      "correlation_coefficient": -0.827014694761594
+    },
+    "initial": {
+      "MSE": 1.0767712410662857,
+      "RMSE": 1.0376758844004643,
+      "MAE": 0.6532160755109654,
+      "mean_error": -0.02243580928140794,
+      "maximum_absolute_error": 6.793266791285667,
+      "R2": -3.166315807340122,
+      "correlation_coefficient": -0.8614215821671791
+    },
+    "zero_output": {
+      "MSE": 0.2586699326927797,
+      "RMSE": 0.5085960407757611,
+      "MAE": 0.3295525931719526,
+      "mean_error": -0.014935595030437893,
+      "maximum_absolute_error": 3.020849523869653,
+      "R2": -0.0008631252022734959,
+      "correlation_coefficient": null
+    },
+    "full_sequence_loss_seconds": 0.011657900002319366,
+    "optimization_seconds": 0.39975959999719635,
+    "boundary_warnings": [],
+    "data_warnings": "Targets are noncausal estimates; never use as online model inputs. Raw CRC and physical timing are not verified.",
+    "undefined_statistics": "R2 or correlation is null for zero variance",
+    "PSD": {
+      "fs_hz": 1198.637925441754,
+      "max_relative_interval_deviation": 0.005476173378024418,
+      "uniformized": true,
+      "threshold": 0.001,
+      "method": "Welch; linear interpolation only for PSD when nonuniform"
+    }
+  }
+}

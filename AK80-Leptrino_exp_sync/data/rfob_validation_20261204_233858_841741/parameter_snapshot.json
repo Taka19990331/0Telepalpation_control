@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "dataset_id": "backdrive_20261204_094420_477084",
+  "model_version": "lugre-rfob-reference-zoh-v1",
+  "q_order": 1,
+  "dt_s": 0.0005,
+  "fs_motor_hz": 2000.0,
+  "target_key": "tau_true_filt",
+  "optimizer": "Optuna CmaEsSampler",
+  "seed": 42,
+  "n_trials": 10000,
+  "best_trial_number": 5816,
+  "best_loss": 0.033358554872798624,
+  "parameters": {
+    "J": 0.008302122380115962,
+    "tc": 0.29906558056691035,
+    "delta_ts": 0.9999618466387383,
+    "vs": 0.10148323794572002,
+    "sigma0": 613.1896254125809,
+    "sigma1": 0.9998892418960028,
+    "sigma2": 1.0620733094641442e-06,
+    "delta_q": 0.0018336813612672977,
+    "delta_v": 0.006558032038913679,
+    "delta_vhat": 7.110036488678139e-07,
+    "delta_tau": 0.08022354382868338,
+    "f_mix": 3.117942327800067,
+    "w0": 0.07469598425845583,
+    "f_v": 20.43788527440374,
+    "f_q": 44.82551469157856,
+    "ts": 1.2990274272056488
+  },
+  "parameter_units": {
+    "J": "kg m^2",
+    "tc": "Nm",
+    "delta_ts": "Nm",
+    "vs": "rad/s",
+    "sigma0": "Nm/rad",
+    "sigma1": "Nm s/rad",
+    "sigma2": "Nm s/rad",
+    "delta_q": "rad",
+    "delta_v": "rad/s",
+    "delta_vhat": "rad/s",
+    "delta_tau": "Nm",
+    "f_mix": "Hz",
+    "w0": "1",
+    "f_v": "Hz",
+    "f_q": "Hz",
+    "ts": "Nm"
+  },
+  "parameter_bounds": {
+    "J": [
+      0.001,
+      0.05
+    ],
+    "tc": [
+      0.02,
+      1.5
+    ],
+    "delta_ts": [
+      0.0,
+      1.0
+    ],
+    "vs": [
+      0.02,
+      3.0
+    ],
+    "sigma0": [
+      5.0,
+      5000.0
+    ],
+    "sigma1": [
+      0.0,
+      1.0
+    ],
+    "sigma2": [
+      0.0,
+      0.1
+    ],
+    "delta_q": [
+      0.0,
+      0.01
+    ],
+    "delta_v": [
+      0.0,
+      0.3
+    ],
+    "delta_vhat": [
+      0.0,
+      0.3
+    ],
+    "delta_tau": [
+      0.0,
+      0.2
+    ],
+    "f_mix": [
+      0.5,
+      100.0
+    ],
+    "w0": [
+      0.0,
+      1.0
+    ],
+    "f_v": [
+      10.0,
+      500.0
+    ],
+    "f_q": [
+      15.0,
+      400.0
+    ]
+  }
+}

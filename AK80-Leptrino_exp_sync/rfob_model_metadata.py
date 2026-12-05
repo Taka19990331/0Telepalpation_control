@@ -1,0 +1,72 @@
+"""Optional model identity from the current run's SD metadata, never inferred."""
+import re
+import warnings
+from pathlib import Path
+
+KEYS = ('firmware_variant', 'model_id', 'estimator', 'q_order',
+        'parameter_dataset', 'n_trials', 'best_trial', 'parameter_sha256',
+        'implementation_id')
+INTEGER_KEYS = {'q_order', 'n_trials', 'best_trial'}
+
+
+def read_model(folder):
+    """Return additive sync_info fields. Identity errors must not lose raw data."""
+    model = {'source': 'teensy_sd_metadata'}
+    messages = []
+    try:
+        entries = {}
+        for line in (Path(folder)/'teensy_raw_metadata.txt').read_text(encoding='utf-8').splitlines():
+            if not line.startswith('#') or '=' not in line:
+                continue
+            key, value = line[1:].strip().split('=', 1)
+            key, value = key.strip(), value.strip()
+            if key in entries:
+                raise ValueError(f'duplicate metadata key: {key}')
+            entries[key] = value
+        if entries.get('firmware') != 'AK80_Leptrino_RFOB_test' or entries.get('schema') != 'RFOB001':
+            raise ValueError('metadata is not an RFOB001 SD log')
+        for key in KEYS:
+            if key not in entries:
+                continue
+            value = entries[key]
+            if not value:
+                messages.append(f'Empty model metadata: {key}')
+                continue
+            if key in INTEGER_KEYS:
+                try:
+                    number = int(value)
+                    if number < 0:
+                        raise ValueError('negative value')
+                    model[key] = number
+                except ValueError:
+                    messages.append(f'Invalid integer model metadata: {key}')
+            else:
+                model[key] = value
+        if not model.get('firmware_variant') or not model.get('model_id'):
+            messages.append('Model identity unavailable: firmware_variant/model_id not provided; using legacy CSV naming.')
+    except (OSError, UnicodeError, ValueError) as exc:
+        messages.append(f'Model identity unavailable: {exc}; using legacy CSV naming.')
+    result = {'rfob_model': model}
+    if messages:
+        result['rfob_model_warnings'] = messages
+        warnings.warn('; '.join(messages), RuntimeWarning, stacklevel=2)
+    return result
+
+
+def csv_prefix(model, fallback):
+    variant, identifier = model.get('firmware_variant'), model.get('model_id')
+    if not variant or not identifier:
+        return fallback
+    def safe(value):
+        return re.sub(r'[^A-Za-z0-9_-]+', '_', value).strip('_-')[:100]
+    a, b = safe(variant), safe(identifier)
+    if not a or not b:
+        return fallback
+    # Remove only an exact overlap of underscore-separated tokens. Thus
+    # "..._v2" + "v2_Q2" becomes "..._v2_Q2", without model-specific rules.
+    left, right = a.split('_'), b.split('_')
+    overlap = 0
+    for count in range(1, min(len(left), len(right))+1):
+        if left[-count:] == right[:count]:
+            overlap = count
+    return '_'.join(left + right[overlap:])

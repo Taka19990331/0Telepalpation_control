@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "model_id": "leptrino_inertia",
+  "status": "identified",
+  "source": {
+    "report": "QDD_Control (1).pdf",
+    "title": "Leptrinoの有効慣性モーメントの同定",
+    "experiment_date": "2026-12-01",
+    "experiment_id": "20261201_194736_548504",
+    "pages": [
+      3,
+      4
+    ]
+  },
+  "model": {
+    "type": "inertia_viscous_delay",
+    "input": "motor_angle_rad",
+    "output": "leptrino_Mz_Nm_in_identification_mount",
+    "transfer_function": "(J*s^2 + B*s)*exp(-L*s)",
+    "J_kg_m2": 0.0005005655,
+    "B_Nm_s_per_rad": 0.0001078823,
+    "L_s": 0.002818,
+    "torsional_stiffness_Nm_per_rad": null
+  },
+  "identification": {
+    "chirp_band_Hz": [
+      0.5,
+      10.0
+    ],
+    "fit_band_Hz": [
+      0.8,
+      9.0
+    ],
+    "analysis_sample_rate_Hz": 1000,
+    "trials_total": 15,
+    "trials_used": 14,
+    "excluded_trial_numbers_1_based": [
+      2
+    ],
+    "relative_complex_FRF_RMS_error_fraction": 0.0203,
+    "coherence_band_Hz": [
+      0.5,
+      10.0
+    ],
+    "coherence_median": 0.99983,
+    "coherence_min": 0.97717,
+    "between_trial_std": {
+      "J_kg_m2": 3.24e-07,
+      "B_Nm_s_per_rad": 2.49e-05,
+      "L_s": 0.000213
+    }
+  },
+  "backdrive_preprocessing": {
+    "status": "provisional_configuration",
+    "parameters_fixed": true,
+    "apply_inertia_correction": true,
+    "apply_viscous_correction": false,
+    "apply_identification_delay_automatically": false,
+    "inertial_correction_sign": 1,
+    "sign_status": "provisional_from_prior_mounting_and_sign_discussion; verify against backdrive data",
+    "formula": "Mz_corrected_Nm = Mz_raw_Nm + J*qdd_rad_s2 - offset_Nm",
+    "optional_viscous_term": "+ B*qd_rad_s",
+    "offset_definition": "mean of the corrected signal before offset removal over a verified unloaded stationary interval",
+    "acceleration": "offline estimate from angle and/or velocity; use time-aligned signals",
+    "filter_raw_Mz": false
+  },
+  "limitations": [
+    "Effective inertia includes rotating members beyond the sensor measurement plane; not necessarily the entire sensor.",
+    "B is sensitive to the identification band and is retained as a reference parameter.",
+    "L is an equivalent delay including measurement and synchronization effects; do not treat it as a pure mechanical delay.",
+    "The positive correction sign is for the provisional backdrive convention, not the identification mounting.",
+    "Correction above the identified frequency band and transfer to a changed rotating assembly are not validated."
+  ]
+}

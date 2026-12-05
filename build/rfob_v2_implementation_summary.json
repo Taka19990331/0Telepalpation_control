@@ -1,0 +1,22 @@
+{
+  "changed_python": [
+    "AK80-Leptrino_exp_sync\\experiment_backdrive_power-off.py",
+    "AK80-Leptrino_exp_sync\\experiment_gui_backdrive_power-off.py",
+    "AK80-Leptrino_exp_sync\\experiment_gui_RFOB_test.py"
+  ],
+  "backup": "C:\\0Telepalpation_control\\build\\rfob_v2_implementation_backup",
+  "protected_files_unchanged": 68,
+  "host_report": "C:\\0Telepalpation_control\\build\\rfob_v2_validation\\20261205_145527_062430\\report.json",
+  "teensy_compile": {
+    "result": "passed",
+    "fqbn": "teensy:avr:teensy41",
+    "teensyduino": "1.60.0",
+    "flash_code": 85396,
+    "ram1_local_free": 393312,
+    "ram2_variables": 290944,
+    "warnings": "existing FlexCAN_T4 and shared logger strncpy warnings"
+  },
+  "hardware_operations": "none",
+  "numerical_acceptance": "double passed; float failed unchanged 1e-3 Nm target",
+  "metadata_bytes_including_nul": 763
+}

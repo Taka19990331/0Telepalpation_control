@@ -1,0 +1,5 @@
+# firmware=AK80_Leptrino_RFOB_test
+# schema=RFOB001
+# estimator=legacy_reference
+# q_order=1
+# parameter_sha256=old_hash
