@@ -1,0 +1,8 @@
+DEVICE: communication online
+DEVICE: LOG,1,IDENTIFY,AK80_Leptrino_RFOB_test,RFOB001
+DEVICE: LOG,1,PROGRESS,CRC_BEGIN
+DEVICE: LOG,1,PROGRESS,CRC_READY
+DEVICE: LOG,1,FILE,AK80_Leptrino_RFOB_test,RFOB001,BACKDRV_000005.bin,4402605,480752D2,1796428946
+Downloaded Backdrive binary log at C:\0Telepalpation_control\AK80-Leptrino_exp_sync\data\20261205_000226_505874\AK80_Leptrino_RFOB_test_20261205_090226.bin
+Saved C:\0Telepalpation_control\AK80-Leptrino_exp_sync\data\20261205_000226_505874\AK80_Leptrino_RFOB_test_20261205_090226.csv (4402605 bytes, CRC32 480752D2, schema RFOB001).
+
