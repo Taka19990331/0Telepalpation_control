@@ -1,0 +1,20 @@
+test_frame_split_across_reads_uses_terminating_batch_metadata (test_MIT_test_logging_sync.FrameBatchTests.test_frame_split_across_reads_uses_terminating_batch_metadata) ... ok
+test_two_frames_share_one_read_timestamp_and_have_distinct_indices (test_MIT_test_logging_sync.FrameBatchTests.test_two_frames_share_one_read_timestamp_and_have_distinct_indices) ... ok
+test_nominal_experiment_sample_count (test_MIT_test_logging_sync.OfflineSyncTests.test_nominal_experiment_sample_count) ... ok
+test_offline_resync_uses_saved_logs_and_reports_rollover_delay_and_gaps (test_MIT_test_logging_sync.OfflineSyncTests.test_offline_resync_uses_saved_logs_and_reports_rollover_delay_and_gaps) ... ok
+test_all_schemas_and_nonzero_control_preserved (test_RFOB_control.BinaryTests.test_all_schemas_and_nonzero_control_preserved) ... ok
+test_invalid_commands_flags_footer (test_RFOB_control.BinaryTests.test_invalid_commands_flags_footer) ... ok
+test_gain_validation (test_RFOB_control.ControlTests.test_gain_validation) ... ok
+test_identity_and_safety (test_RFOB_control.ControlTests.test_identity_and_safety) ... ok
+test_partial_sync_rows_are_not_duplicated_or_lost (test_RFOB_control.ControlTests.test_partial_sync_rows_are_not_duplicated_or_lost) ... ok
+test_readback_failure_does_not_start (test_RFOB_control.ControlTests.test_readback_failure_does_not_start) ... ok
+test_start_cancel_and_busy_settings (test_RFOB_control.ControlTests.test_start_cancel_and_busy_settings) ... ok
+test_start_timeout_recovers_and_preserves_raw (test_RFOB_control.ControlTests.test_start_timeout_recovers_and_preserves_raw) ... ok
+test_watchdog_failure_stops_without_gui (test_RFOB_control.ControlTests.test_watchdog_failure_stops_without_gui) ... ok
+test_gui_settings_and_legacy_defaults (test_RFOB_control.IntegrationTests.test_gui_settings_and_legacy_defaults) ... ok
+test_offline_control_sync_keeps_same_cycle (test_RFOB_control.IntegrationTests.test_offline_control_sync_keeps_same_cycle) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.552s
+
+OK

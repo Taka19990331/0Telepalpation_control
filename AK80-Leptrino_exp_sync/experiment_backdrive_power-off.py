@@ -48,7 +48,7 @@ SYNC_FIELDS=('trial_index','t0_ns','t1_ns','teensy_us','teensy_us_unwrapped','rt
 
 
 def sync_trials(send_sync, count=SYNC_TRIALS, anchor=None, rows_out=None):
-    rows=[]; previous=None; epoch=0
+    rows=rows_out if rows_out is not None else []; previous=None; epoch=0
     for i in range(count):
         t0=time.perf_counter_ns(); response=send_sync(); t1=time.perf_counter_ns()
         if isinstance(response,dict):
@@ -63,7 +63,6 @@ def sync_trials(send_sync, count=SYNC_TRIALS, anchor=None, rows_out=None):
              'teensy_us_unwrapped':unwrapped,'rtt_ns':t1-t0,'pc_mid_ns':(t0+t1)//2,
              'pc_write_ns':write_ns,'pc_receive_timestamp_ns':receive_ns}
         rows.append(row)
-        if rows_out is not None: rows_out.append(row)
     best=min(rows,key=lambda r:r['rtt_ns'])
     return rows, {'rtt_min_ns':min(r['rtt_ns'] for r in rows),
                   'rtt_mean_ns':statistics.mean(r['rtt_ns'] for r in rows),
@@ -270,9 +269,10 @@ def resync_folder(folder,mode='parse',output_path=None,feedback_time=False):
     rfob_fields = backdrive_sd.RFOB_FIELDS if trows and 'tau_ext_hat_nm' in trows[0] else ()
     model_info = rfob_model_metadata.read_model(folder) if rfob_fields else {}
     csv_identity = rfob_model_metadata.csv_prefix(model_info.get('rfob_model', {}), FIRMWARE_ID)
+    control_fields = backdrive_sd.CONTROL_FIELDS if trows and 'effective_kr' in trows[0] else ()
     rfob_inputs = ('estimator_input_timestamp_us','estimator_input_position_rad',
                    'estimator_input_speed_rad_s','estimator_input_tau_fb_nm') if rfob_fields else ()
-    fieldnames=original+appended+list(rfob_fields)+list(rfob_inputs)
+    fieldnames=original+appended+list(rfob_fields)+list(rfob_inputs)+list(control_fields)
     if output_path is None:
         output_path=folder/f'{csv_identity}_{folder.name}.csv'
         if output_path.exists(): output_path=folder/f'{csv_identity}_{folder.name}_resync_{datetime.now():%H%M%S_%f}.csv'
@@ -319,6 +319,10 @@ def resync_folder(folder,mode='parse',output_path=None,feedback_time=False):
                  'teensy_timestamp_after_us':b['timestamp_us'],'teensy_interval_ns':gap,'interpolation_fraction':f'{frac:.9f}',
                  'feedback_rx_timestamp_us':nearest['feedback_rx_timestamp_us'],'feedback_sequence':nearest['feedback_sequence'],
                  'feedback_age_us':nearest['feedback_age_us'],'feedback_raw':nearest['feedback_raw']}
+            if control_fields:
+                row.update({key: nearest[key] for key in control_fields})
+                for target_key, source_key in (('teensy_position_rad','position_rad'), ('teensy_speed_rad_s','speed_rad_s'), ('teensy_input_torque_nm','input_torque_nm'), ('ak_output_torque_estimate_nm','ak_output_torque_estimate_nm')):
+                    row[target_key] = nearest[source_key]
             if rfob_fields:
                 row.update({key:nearest[key] for key in rfob_fields})
                 row.update(estimator_input_timestamp_us=nearest['timestamp_us'],
@@ -595,9 +599,12 @@ class Experiment:
     def _download_teensy_sd_log(self):
         """Fetch only the finalized BACKDRV1 file, then validate and convert it."""
         fetch_script=ROOT.parent/'SDlog'/'fetch_log.ps1'
+        if not self.stop_result or self.stop_result.get('sd_ok') != 1 or not self.stop_result.get('sd_file'):
+            raise RuntimeError('SD finalization not confirmed; refusing serial reconnect')
         self._disconnect_teensy()
         command=['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',str(fetch_script),
-                 '-Port',self.teensy_port,'-OutputDir',str(self.folder),'-PythonExe',sys.executable]
+                 '-Port',self.teensy_port,'-OutputDir',str(self.folder),'-PythonExe',sys.executable,'-ExpectedFile',self.stop_result['sd_file'],
+                 '-ExpectedFirmware',FIRMWARE_ID,'-ExpectedSchema',SCHEMA_ID]
         result=subprocess.run(command,text=True,capture_output=True,timeout=900)
         fetch_log=self.folder/'fetch_log.txt'
         fetch_log.write_text(result.stdout+'\n'+result.stderr,encoding='utf-8')
@@ -624,7 +631,7 @@ class Experiment:
                           'sd_file_epoch':int(file_headers[0][5])})
         self.info['teensy_sd_log']={**converted,'binary_file':self.teensy_binary.name,
                                     'conversion_file':self.teensy_spool.name}
-        if converted['schema']=='RFOB001':
+        if converted['schema'] in ('RFOB001','RFOB002'):
             self.info.update(rfob_model_metadata.read_model(self.folder))
         self.info['teensy_raw_samples_received']=int(converted['recorded_samples'])
         self.info['teensy_sd_dropped_samples']=int(converted['dropped_samples'])
@@ -662,6 +669,7 @@ class Experiment:
     def _write_sync_info(self):
         if not self.folder: return
         self.sync_info.update(self.info)
+        self.sync_info['sync_complete'] = len(self.pre_trials)==SYNC_TRIALS and len(self.post_trials)==SYNC_TRIALS
         self.sync_info['sync_trials_pre']=len(self.pre_trials)
         self.sync_info['sync_trials_post']=len(self.post_trials)
         self.sync_info['saved_at_pc_perf_counter_ns']=time.perf_counter_ns()
@@ -720,6 +728,7 @@ class Experiment:
             self._save_sync_trials('pre')
             self.run_started_ns=time.perf_counter_ns()
             self.run_started_datetime=datetime.now().astimezone().isoformat()
+            self._before_acquisition_start()
             self._send('INIT_ACQUISITION','ACQUISITION_ACCEPTED')
             self.sync_info['measurement_start_pc_ns']=self.run_started_ns
         except Exception:
@@ -734,6 +743,9 @@ class Experiment:
                           'sync_status':'pre_sync_complete'})
         self._write_sync_info()
         return str(self.folder)
+
+    def _before_acquisition_start(self):
+        pass
 
     def start_chirp(self):
         raise RuntimeError('This acquisition is controlled with End & Save in the GUI.')
@@ -936,7 +948,7 @@ def main():
     ex=Experiment(a.teensy_port,a.leptrino_port,a.output_dir)
     try:
         print('Connected:',ex.connect())
-        gui_name='experiment_gui_RFOB_test.py' if SCHEMA_ID=='RFOB001' else 'experiment_gui_backdrive_power-off.py'
+        gui_name='experiment_gui_RFOB_control.py' if SCHEMA_ID=='RFOB002' else 'experiment_gui_RFOB_test.py' if SCHEMA_ID=='RFOB001' else 'experiment_gui_backdrive_power-off.py'
         print(f'Use {gui_name} to record a manual backdrive experiment.')
     finally: ex.close()
 

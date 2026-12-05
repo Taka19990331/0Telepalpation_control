@@ -13,6 +13,10 @@ FOOTER = struct.Struct('<8s5I')
 MAGIC = b'BACKSD01'
 END_MAGIC = b'ENDBD001'
 RFOB_ROW = struct.Struct('<7I4fB3x3f2I')
+CONTROL_ROW = struct.Struct('<7I4fB3x3f2I3f3B1x')
+assert RFOB_ROW.size == 68 and CONTROL_ROW.size == 84
+CONTROL_FIELDS = ('effective_kr', 'torque_unlimited_nm', 'mit_encoded_torque_nm',
+                  'rfob_feedback_enabled', 'torque_saturated', 'torque_slew_limited')
 RFOB_FIELDS = ('tau_ext_hat_nm','velocity_hat_rad_s','tau_friction_hat_nm',
                'estimator_execution_time_us','estimator_fault')
 FIELDS = ('sample_index', 'timestamp_us', 'pc_receive_timestamp_ns', 'chirp_index', 'phase',
@@ -30,11 +34,12 @@ def convert(source: Path, destination: Path) -> dict:
         if len(raw_header) != HEADER.size:
             raise ValueError('Truncated BACKDRV1 header')
         magic, version, header_bytes, record_bytes, metadata_bytes, period_us, start_us, start_epoch = HEADER.unpack(raw_header)
-        rfob = magic == b'RFOBSD01'
-        row_struct = RFOB_ROW if rfob else ROW
-        schema = 'RFOB001' if rfob else 'BACKDRV1'
-        firmware = 'AK80_Leptrino_RFOB_test' if rfob else 'AK80_Leptrino_backdrive_power-off'
-        if magic not in (MAGIC,b'RFOBSD01') or version != 1 or record_bytes != row_struct.size:
+        control = magic == b'RFOBSD02'
+        rfob = magic in (b'RFOBSD01', b'RFOBSD02')
+        row_struct = CONTROL_ROW if control else RFOB_ROW if rfob else ROW
+        schema = 'RFOB002' if control else 'RFOB001' if rfob else 'BACKDRV1'
+        firmware = 'AK80_Leptrino_RFOB_control_v2' if control else 'AK80_Leptrino_RFOB_test' if rfob else 'AK80_Leptrino_backdrive_power-off'
+        if magic not in (MAGIC,b'RFOBSD01',b'RFOBSD02') or version != 1 or record_bytes != row_struct.size:
             raise ValueError('Unsupported BACKDRV1 schema or record size')
         if period_us != 500 or header_bytes != HEADER.size + metadata_bytes:
             raise ValueError('Invalid BACKDRV1 header dimensions or control period')
@@ -45,7 +50,7 @@ def convert(source: Path, destination: Path) -> dict:
             raise ValueError('Truncated BACKDRV1 metadata')
         f.seek(-FOOTER.size, 2)
         end_magic, recorded, dropped, attempted, end_us, stop_reason = FOOTER.unpack(f.read(FOOTER.size))
-        if end_magic != (b'ENDRF001' if rfob else END_MAGIC):
+        if end_magic != (b'ENDRF002' if control else b'ENDRF001' if rfob else END_MAGIC):
             raise ValueError('Missing BACKDRV1 completion footer')
         if attempted != recorded + dropped:
             raise ValueError('BACKDRV1 attempted, recorded, and dropped counts disagree')
@@ -58,13 +63,25 @@ def convert(source: Path, destination: Path) -> dict:
         if f'firmware={firmware}\n' not in metadata_text or f'schema={schema}\n' not in metadata_text:
             raise ValueError('BACKDRV1 firmware or schema metadata mismatch')
 
+        safety_limit = None
+        if control:
+            entries = {}
+            for line in metadata_text.splitlines():
+                if line.startswith('#') and '=' in line:
+                    key, value = line[1:].strip().split('=', 1)
+                    if key in entries: raise ValueError('Duplicate SD metadata key')
+                    entries[key] = value
+            safety_limit = float(entries['torque_limit_nm'])
+            if not math.isfinite(safety_limit) or not 0 < safety_limit <= 32:
+                raise ValueError('Invalid torque safety limit')
+
         f.seek(header_bytes)
         previous_timestamp = previous_index = None
         index_gaps = 0
         try:
             with temp.open('x', newline='', encoding='utf-8') as out:
                 writer = csv.writer(out, lineterminator='\n')
-                writer.writerow(FIELDS + (RFOB_FIELDS if rfob else ()))
+                writer.writerow(FIELDS + ((RFOB_FIELDS + CONTROL_FIELDS if control else RFOB_FIELDS) if rfob else ()))
                 for row_number in range(recorded):
                     raw = f.read(row_struct.size)
                     if len(raw) != row_struct.size:
@@ -76,8 +93,18 @@ def convert(source: Path, destination: Path) -> dict:
                     if index >= attempted or (previous_index is not None and index <= previous_index):
                         raise ValueError(f'Invalid or non-increasing sample index at row {row_number}: got {index}')
                     flagged = rfob and extras[4] == 1
-                    if rfob and (extras[4] not in (0,1) or command != 0):
+                    if rfob and (extras[4] not in (0,1) or (not control and command != 0)):
                         raise ValueError('Invalid RFOB fault flag or nonzero torque command')
+                    if control:
+                        kr, unlimited, encoded, enabled, saturated, slew = extras[5:]
+                        if not all(math.isfinite(v) for v in (command, kr, unlimited, encoded)):
+                            raise ValueError('Nonfinite control command')
+                        if not 0 <= kr <= 1 or any(v not in (0, 1) for v in (enabled, saturated, slew)):
+                            raise ValueError('Invalid control gain or flag')
+                        if abs(command) > safety_limit + 1e-6 or abs(encoded-command) > 64/4095 + 1e-6:
+                            raise ValueError('Command exceeds safety/quantization bounds')
+                        if (not enabled or kr == 0 or flagged) and command != 0:
+                            raise ValueError('Nonzero command while feedback is disabled or faulted')
                     if rfob and not flagged and not all(math.isfinite(v) for v in extras[:3]):
                         raise ValueError('Unflagged nonfinite estimator output')
                     if not flagged and not all(math.isfinite(v) for v in (position, speed, command, torque)):

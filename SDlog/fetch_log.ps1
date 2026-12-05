@@ -2,6 +2,9 @@ param(
   [string]$Port = 'COM3',
   [ValidateSet('LATEST','PREVIOUS')][string]$Which = 'LATEST',
   [string]$OutputDir = '',
+  [string]$ExpectedFile = '',
+  [string]$ExpectedFirmware = '',
+  [string]$ExpectedSchema = '',
   [string]$PythonExe = 'python'
 )
 $ErrorActionPreference = 'Stop'
@@ -66,6 +69,7 @@ try {
   }
   if (-not $identity) { throw 'No common logging identity response. Ensure a _LOGtest firmware is running.' }
   $firmware = $identity[3]; $schema = $identity[4]
+  if (($ExpectedFirmware -and $firmware -ne $ExpectedFirmware) -or ($ExpectedSchema -and $schema -ne $ExpectedSchema)) { throw 'Unexpected firmware/schema identity.' }
   Start-Sleep -Milliseconds 100
   $serial.WriteLine("LOG,1,FETCH,$Which")
   $serial.BaseStream.Flush()
@@ -84,6 +88,8 @@ try {
   if ($p.Length -ne 9) { throw "Malformed file header: $fileHeader" }
   if ($p[3] -ne $firmware) { throw "Firmware identity changed during transfer: $($p[3])" }
   $remoteName = $p[5]; $expectedSize = [long]::Parse($p[6]); $expectedCrc = [Convert]::ToUInt32($p[7],16)
+  if ($ExpectedFile -and $remoteName -cne $ExpectedFile) { throw 'SD file differs from ACQUISITION_RESULT.' }
+  if ($p[4] -ne $schema) { throw 'Schema changed during transfer.' }
   $epoch = [long]::Parse($p[8])
   if ($expectedSize -lt 0) { throw "Invalid payload length: $expectedSize" }
   if ($epoch -gt 0) { $stamp = [DateTimeOffset]::FromUnixTimeSeconds($epoch).ToLocalTime().ToString('yyyyMMdd_HHmmss') }
@@ -240,7 +246,7 @@ try {
       $payloadPath=$null
       Write-Output "Downloaded MIT_test binary log at $binaryPath"
     }
-    {$_ -in 'BACKDRV1','RFOB001'} {
+    {$_ -in 'BACKDRV1','RFOB001','RFOB002'} {
       $binaryPath=Join-Path $dataDir ($base+'.bin')
       Move-Item -LiteralPath $payloadPath -Destination $binaryPath
       $payloadPath=$null

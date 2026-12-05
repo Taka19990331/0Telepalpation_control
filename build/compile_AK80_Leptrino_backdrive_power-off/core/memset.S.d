@@ -1,0 +1,2 @@
+C:\0Telepalpation_control\build\compile_AK80_Leptrino_backdrive_power-off\core\memset.S.o: \
+ C:\Users\Miyam\AppData\Local\Arduino15\packages\teensy\hardware\avr\1.60.0\cores\teensy4\memset.S

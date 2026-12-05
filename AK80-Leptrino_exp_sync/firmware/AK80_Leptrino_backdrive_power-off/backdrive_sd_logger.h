@@ -13,7 +13,10 @@
 namespace BackdriveSDLogger {
 inline void memoryBarrier(){ asm volatile("dmb" ::: "memory"); }
 
-#if RFOB_LOGGING
+#if RFOB_CONTROL_LOGGING
+constexpr char FIRMWARE_ID[] = "AK80_Leptrino_RFOB_control_v2";
+constexpr char SCHEMA_ID[] = "RFOB002";
+#elif RFOB_LOGGING
 constexpr char FIRMWARE_ID[] = "AK80_Leptrino_RFOB_test";
 constexpr char SCHEMA_ID[] = "RFOB001";
 #else
@@ -33,8 +36,15 @@ struct LogSample {
   float tauExtHatNm, velocityHatRadS, tauFrictionHatNm;
   uint32_t estimatorExecutionTimeUs, estimatorFault;
 #endif
+#if RFOB_CONTROL_LOGGING
+  float effectiveKr, torqueUnlimitedNm, mitEncodedTorqueNm;
+  uint8_t rfobFeedbackEnabled, torqueSaturated, torqueSlewLimited, controlPadding;
+#endif
 };
-#if RFOB_LOGGING
+#if RFOB_CONTROL_LOGGING
+static_assert(sizeof(float)==4 && sizeof(LogSample)==84, "RFOB002 record ABI");
+static_assert(offsetof(LogSample,effectiveKr)==68, "RFOB001 prefix preserved");
+#elif RFOB_LOGGING
 static_assert(sizeof(float)==4 && sizeof(LogSample)==68, "RFOB001 record ABI");
 #else
 static_assert(sizeof(float)==4 && sizeof(LogSample)==48, "BACKDRV1 record ABI");
@@ -49,7 +59,10 @@ struct LogFooter {
   uint32_t endTimestampUs, stopReason;
 };
 static_assert(sizeof(LogHeader)==36 && sizeof(LogFooter)==28, "BACKDRV1 file ABI");
-#if RFOB_LOGGING
+#if RFOB_CONTROL_LOGGING
+constexpr char HEADER_MAGIC[8]={'R','F','O','B','S','D','0','2'};
+constexpr char FOOTER_MAGIC[8]={'E','N','D','R','F','0','0','2'};
+#elif RFOB_LOGGING
 constexpr char HEADER_MAGIC[8]={'R','F','O','B','S','D','0','1'};
 constexpr char FOOTER_MAGIC[8]={'E','N','D','R','F','0','0','1'};
 #else
@@ -111,13 +124,23 @@ inline bool beginLog(uint32_t timestampUs, uint32_t epoch){
   lastFinalFilename[0]=0;
   fileActive=true; writeFailed=false; head=tail=attemptedSamples=droppedSamples=recordedSamples=0;
   startTimestampUs=timestampUs; startEpoch=epoch;
-  char metadata[1024];
+  char metadata[4096];
   const int metadataBytes=snprintf(metadata,sizeof(metadata),
     "# firmware=%s\n# schema=%s\n# format_version=1\n# start_timestamp_us=%lu\n"
     "# start_epoch=%lu\n# control_period_us=%lu\n# sample_frequency_hz=2000\n"
+#if RFOB_CONTROL_LOGGING
+    "# experiment=rfob_control\n"
+#else
     "# experiment=manual_backdrive\n# commanded_torque_nm=0\n"
+#endif
     "# kp=0\n# kd=0\n# motor=%s\n# can_bus=%lu\n# motor_id=%lu\n"
-#if RFOB_LOGGING
+#if RFOB_CONTROL_LOGGING
+    "# record_layout=RFOB001_prefix,3xf32,3xu8,1xpad\n# record_bytes=84\n"
+    RFOB_PARAMETER_METADATA
+    "# kr=%.9g\n# feedback=%u\n# torque_limit_nm=%.9g\n# slew_nm_s=%.9g\n# ramp_ms=%lu\n"
+    "# velocity_limit_rad_s=%.9g\n# position_limit_rad=%.9g\n# keepalive_ms=%lu\n# manual_limit_ms=%lu\n"
+    "# feedback_timeout_us=%lu\n# control_gap_us=%lu\n# period_us=500\n# mode=ACQUISITION\n",
+#elif RFOB_LOGGING
     "# record_layout=7xu32,4xf32,u8,3xpad,3xf32,2xu32\n# record_bytes=68\n"
     RFOB_PARAMETER_METADATA
     "# estimator_precision=float32\n# rfob_feedback_enabled=0\n",
@@ -126,7 +149,14 @@ inline bool beginLog(uint32_t timestampUs, uint32_t epoch){
 #endif
     FIRMWARE_ID,SCHEMA_ID,(unsigned long)timestampUs,(unsigned long)epoch,
     (unsigned long)CONTROL_PERIOD_US,MOTOR_SELECT,(unsigned long)CAN_PORT_NUMBER,
-    (unsigned long)MOTOR_ID);
+    (unsigned long)MOTOR_ID
+#if RFOB_CONTROL_LOGGING
+    ,double(acqKr),unsigned(acqFeedback),double(CONTROL_TORQUE_LIMIT_NM),double(CONTROL_SLEW_NM_S),
+    (unsigned long)GAIN_RAMP_MS,double(CONTROL_VELOCITY_LIMIT),double(CONTROL_POSITION_LIMIT),
+    (unsigned long)KEEPALIVE_TIMEOUT_MS,(unsigned long)MANUAL_LIMIT_MS,
+    (unsigned long)FEEDBACK_TIMEOUT_US,(unsigned long)MAX_CONTROL_GAP_US
+#endif
+    );
   if(metadataBytes<0 || size_t(metadataBytes)>=sizeof(metadata)) goto fail;
   {
     LogHeader h{}; memcpy(h.magic,HEADER_MAGIC,8); h.version=1;

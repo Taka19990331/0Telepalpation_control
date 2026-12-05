@@ -23,7 +23,7 @@ def read_model(folder):
             if key in entries:
                 raise ValueError(f'duplicate metadata key: {key}')
             entries[key] = value
-        if entries.get('firmware') != 'AK80_Leptrino_RFOB_test' or entries.get('schema') != 'RFOB001':
+        if (entries.get('firmware'), entries.get('schema')) not in (('AK80_Leptrino_RFOB_test','RFOB001'), ('AK80_Leptrino_RFOB_control_v2','RFOB002')):
             raise ValueError('metadata is not an RFOB001 SD log')
         for key in KEYS:
             if key not in entries:
