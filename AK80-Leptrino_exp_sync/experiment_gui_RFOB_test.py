@@ -9,5 +9,5 @@ gui.experiment=experiment
 if __name__=='__main__':
     root=gui.tk.Tk()
     gui.ExperimentGUI(root)
-    root.title("AK80 LuGre-RFOB v1 Q1 + Leptrino (Zero Torque)")
+    root.title("AK80 LuGre-RFOB Online Estimation")
     root.mainloop()

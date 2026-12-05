@@ -1,0 +1,89 @@
+{
+  "schema_version": "2.1",
+  "experiment_id": "20261204_223526_013053",
+  "purpose": "external torque estimator identification; no feedback controller optimization",
+  "input_keys": [
+    "q",
+    "dq",
+    "tau_cmd",
+    "tau_fb"
+  ],
+  "default_target_key": "tau_true_filt",
+  "alternative_target_key": "tau_true",
+  "units": {
+    "t_motor": "s",
+    "t_lep": "s",
+    "q": "rad",
+    "dq": "rad/s",
+    "tau_cmd": "Nm",
+    "tau_fb": "Nm",
+    "tau_true": "Nm",
+    "tau_true_filt": "Nm"
+  },
+  "fs_motor_hz": 2000.0,
+  "fs_lep_hz": 1199.521621140269,
+  "fs_lep_nominal_hz": 1200.0,
+  "motor_samples": 187813,
+  "lep_samples_raw": 112882,
+  "lep_samples_output": 111842,
+  "lep_samples_outside_overlap": 320,
+  "lep_samples_edge_trimmed": 720,
+  "motor_duration_s": 93.90599999999999,
+  "label_time_range_s": [
+    0.3005349311851703,
+    93.60564737302478
+  ],
+  "motor_source_columns": {
+    "q": "position_rad",
+    "dq": "speed_rad_s",
+    "tau_cmd": "input_torque_nm",
+    "tau_fb": "ak_output_torque_estimate_nm"
+  },
+  "tau_fb_note": "AK output torque estimate, not an independent torque sensor",
+  "tau_cmd_note": "requested torque before MIT encoding; unchanged",
+  "motor_preprocessing": "none",
+  "segmentation": false,
+  "extra_offset_correction": false,
+  "acceleration": {
+    "method": "position -> Butterworth -> sosfiltfilt -> np.gradient twice",
+    "order": 4,
+    "cutoff_hz": 10.0,
+    "saved_in_npz": false
+  },
+  "leptrino": {
+    "source_column": "Mz_Nm_tare",
+    "J_kg_m2": 0.0005005655,
+    "J_source": "leptrino_inertia.json:model.J_kg_m2",
+    "inertia_correction_sign": 1,
+    "external_torque_sign": -1,
+    "viscous_correction": false,
+    "tau_true_formula": "-(Mz_Nm_tare + J * offline_acceleration_at_lep)",
+    "tau_true": "-(Mz_Nm_tare + J * offline_acceleration_at_lep)",
+    "tau_true_filt": "zero-phase LPF of tau_true",
+    "lpf_order_single_pass": 4,
+    "lpf_cutoff_hz_single_pass": 50.0,
+    "acc_edge_guard_s": 0.3,
+    "lep_edge_guard_s": 0.06
+  },
+  "sync": {
+    "method": "pre/post affine Teensy-PC mapping + local median Leptrino index-PC fit",
+    "pc_anchor_ns": 1925836073307450,
+    "teensy_anchor_us": 16948676,
+    "pc_ns_per_teensy_us": 1000.0098739635964,
+    "lep_delay_ms_applied": 0.0,
+    "sensor_internal_delay_verified": false,
+    "source_status": {
+      "sync_status": "complete",
+      "data_integrity": "incomplete_or_faulted"
+    },
+    "raw_binary_crc_verified": false,
+    "sync_verified": false,
+    "global_fit_fs_hz_pc": 1198.8403150155852,
+    "global_fit_residual_std_ms": 9.409089064445038,
+    "local_fit_residual_std_ms": 0.9970540113682692,
+    "local_fit_block_s": 2.0,
+    "local_fit_max_interval_deviation_fraction": 0.004079792086380429
+  },
+  "split_policy": "use same complete chronological sequence for train and validation; not held-out evaluation",
+  "warning": "Targets are noncausal estimates; never use as online model inputs. Raw CRC and physical timing are not verified."
+}

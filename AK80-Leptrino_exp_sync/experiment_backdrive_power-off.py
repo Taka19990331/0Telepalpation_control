@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import leptrino_logger as lep
 import convert_backdrive_sd as backdrive_sd
+import rfob_model_metadata
 
 FIRMWARE_ID = 'AK80_Leptrino_backdrive_power-off'
 SCHEMA_ID = 'BACKDRV1'
@@ -267,12 +268,18 @@ def resync_folder(folder,mode='parse',output_path=None,feedback_time=False):
               'teensy_timestamp_before_us','teensy_timestamp_after_us','teensy_interval_ns','interpolation_fraction',
               'feedback_rx_timestamp_us','feedback_sequence','feedback_age_us','feedback_raw']
     rfob_fields = backdrive_sd.RFOB_FIELDS if trows and 'tau_ext_hat_nm' in trows[0] else ()
+    model_info = rfob_model_metadata.read_model(folder) if rfob_fields else {}
+    csv_identity = rfob_model_metadata.csv_prefix(model_info.get('rfob_model', {}), FIRMWARE_ID)
     rfob_inputs = ('estimator_input_timestamp_us','estimator_input_position_rad',
                    'estimator_input_speed_rad_s','estimator_input_tau_fb_nm') if rfob_fields else ()
     fieldnames=original+appended+list(rfob_fields)+list(rfob_inputs)
     if output_path is None:
-        output_path=folder/f'{FIRMWARE_ID}_{folder.name}.csv'
-        if output_path.exists(): output_path=folder/f'{FIRMWARE_ID}_{folder.name}_resync_{datetime.now():%H%M%S_%f}.csv'
+        output_path=folder/f'{csv_identity}_{folder.name}.csv'
+        if output_path.exists(): output_path=folder/f'{csv_identity}_{folder.name}_resync_{datetime.now():%H%M%S_%f}.csv'
+        collision=1
+        while output_path.exists():
+            output_path=folder/f'{csv_identity}_{folder.name}_resync_{datetime.now():%H%M%S_%f}_{collision}.csv'
+            collision+=1
     output_path=Path(output_path)
     excluded=[]; written=0; j=0; common0=min(t_pc[0],lep_pc[0]); tmin=min(t_pc); tmax=max(t_pc)
     with output_path.open('x',newline='',encoding='utf-8') as out:
@@ -362,7 +369,7 @@ def resync_folder(folder,mode='parse',output_path=None,feedback_time=False):
                      'feedback_raw':tr['feedback_raw'],'nearest_leptrino_sample_index':lrows[nearest_i]['sample_index'],
                      'nearest_leptrino_estimated_pc_ns':lep_pc_ns,'nearest_leptrino_time_delta_ns':lep_pc_ns-event_pc}
                 row.update({name:lrows[nearest_i][name] for name in lep_columns}); writer.writerow(row)
-    metadata={'sync_method':t_sync_method,'leptrino_sync_mode':mode,'teensy_affine':{'slope_ns_per_us':t_slope,'offset_ns':t_offset},
+    metadata={**model_info,'sync_method':t_sync_method,'leptrino_sync_mode':mode,'teensy_affine':{'slope_ns_per_us':t_slope,'offset_ns':t_offset},
         'leptrino_affine':{k:v for k,v in lep_fit.items() if k!='residuals'},'clock_drift_ppm':drift_ppm,
         'teensy_raw_sample_count':len(trows),'leptrino_raw_sample_count':len(lrows),'synchronized_rows':written,
         'excluded_leptrino_rows':len(excluded),'data_diagnostics':counts,
@@ -617,6 +624,8 @@ class Experiment:
                           'sd_file_epoch':int(file_headers[0][5])})
         self.info['teensy_sd_log']={**converted,'binary_file':self.teensy_binary.name,
                                     'conversion_file':self.teensy_spool.name}
+        if converted['schema']=='RFOB001':
+            self.info.update(rfob_model_metadata.read_model(self.folder))
         self.info['teensy_raw_samples_received']=int(converted['recorded_samples'])
         self.info['teensy_sd_dropped_samples']=int(converted['dropped_samples'])
         self._write_sync_info()
@@ -839,7 +848,8 @@ class Experiment:
         else:
             errors.append('SD save was not confirmed; skipped fetch to avoid importing an older run.')
         self.active=False; self.finalized=True
-        self.output_csv=self.folder/f'{FIRMWARE_ID}_{self.folder.name}.csv'
+        csv_identity=rfob_model_metadata.csv_prefix(self.info.get('rfob_model', {}),FIRMWARE_ID)
+        self.output_csv=self.folder/f'{csv_identity}_{self.folder.name}.csv'
         sd=self.stop_result or {}
         generated=int(sd.get('generated',-1)); recorded=int(sd.get('recorded',-1)); dropped=int(sd.get('dropped',-1))
         integrity_error=None

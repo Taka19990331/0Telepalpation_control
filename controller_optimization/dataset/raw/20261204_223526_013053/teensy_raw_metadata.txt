@@ -1,0 +1,16 @@
+# firmware=AK80_Leptrino_backdrive_power-off
+# schema=BACKDRV1
+# format_version=1
+# start_timestamp_us=17024720
+# start_epoch=1546300817
+# control_period_us=500
+# sample_frequency_hz=2000
+# experiment=manual_backdrive
+# commanded_torque_nm=0
+# kp=0
+# kd=0
+# motor=80B
+# can_bus=2
+# motor_id=2
+# record_layout=7xu32,4xf32,u8,3xpad
+# record_bytes=48

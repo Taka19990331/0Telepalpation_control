@@ -1,0 +1,16 @@
+In file included from C:\Users\Miyam\AppData\Local\Arduino15\packages\teensy\hardware\avr\1.60.0\libraries\FlexCAN_T4/FlexCAN_T4.h:558,
+                 from C:\0Telepalpation_control\AK80-Leptrino_exp_sync\firmware\AK80_Leptrino_RFOB_test_v2\AK80_Leptrino_RFOB_test_v2.ino:4:
+C:\Users\Miyam\AppData\Local\Arduino15\packages\teensy\hardware\avr\1.60.0\libraries\FlexCAN_T4/FlexCAN_T4.tpp: In member function 'bool FlexCAN_T4<_bus, _rxSize, _txSize>::error(CAN_error_t&, bool) [with CAN_DEV_TABLE _bus = CAN2; FLEXCAN_RXQUEUE_TABLE _rxSize = RX_SIZE_256; FLEXCAN_TXQUEUE_TABLE _txSize = TX_SIZE_16]':
+C:\Users\Miyam\AppData\Local\Arduino15\packages\teensy\hardware\avr\1.60.0\libraries\FlexCAN_T4/FlexCAN_T4.tpp:1336:49: warning: 'char* strncpy(char*, const char*, size_t)' output truncated before terminating nul copying 13 bytes from a string of the same length [-Wstringop-truncation]
+ 1336 |   else if ( (error.ESR1 & 0x30) == 0x1 ) strncpy((char*)error.FLT_CONF, "Error Passive", (sizeof(error.FLT_CONF) - 1));
+      |                                          ~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from C:\0Telepalpation_control\AK80-Leptrino_exp_sync\firmware\AK80_Leptrino_RFOB_test_v2\rfob_sd_logger.h:5,
+                 from C:\0Telepalpation_control\AK80-Leptrino_exp_sync\firmware\AK80_Leptrino_RFOB_test_v2\AK80_Leptrino_RFOB_test_v2.ino:239:
+C:/0Telepalpation_control/AK80-Leptrino_exp_sync/firmware/AK80_Leptrino_backdrive_power-off/backdrive_sd_logger.h: In function 'bool BackdriveSDLogger::stop(uint32_t, uint32_t)':
+C:/0Telepalpation_control/AK80-Leptrino_exp_sync/firmware/AK80_Leptrino_backdrive_power-off/backdrive_sd_logger.h:183:27: warning: 'char* strncpy(char*, const char*, size_t)' output may be truncated copying 39 bytes from a string of length 39 [-Wstringop-truncation]
+  183 |   if(!writeFailed) strncpy(lastFinalFilename,finalFilename,sizeof(lastFinalFilename)-1);
+      |                    ~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Memory Usage on Teensy 4.1:
+  FLASH: code:85460, data:10184, headers:8800   free for files:8022020
+   RAM1: variables:32672, code:82936, padding:15368   free for local variables:393312
+   RAM2: variables:290944  free for malloc/new:233344

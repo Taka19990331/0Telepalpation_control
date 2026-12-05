@@ -1,0 +1,2 @@
+# firmware=AK80_Leptrino_RFOB_test
+# schema=RFOB001

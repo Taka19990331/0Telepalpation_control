@@ -1,0 +1,422 @@
+{
+  "cases": {
+    "backdrive_20261204_094420_477084": {
+      "samples": 278982,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 4.440892098500626e-16,
+          "rms": 7.687170198072194e-18
+        },
+        "float_vs_python": {
+          "max_abs": 0.11808168725812768,
+          "rms": 0.012954712785798513
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.11808168725812768,
+          "rms": 0.012954712785798513
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 9.31487661866015e-05,
+          "rms": 4.0292526954422514e-05
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 9.31487661866015e-05,
+          "rms": 4.0292526954422514e-05
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 2.220446049250313e-16,
+          "rms": 6.453552001157509e-18
+        },
+        "float_vs_python": {
+          "max_abs": 0.1184957243646445,
+          "rms": 0.015513360337981901
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.1184957243646445,
+          "rms": 0.015513360337981901
+        }
+      }
+    },
+    "backdrive_20261204_223526_013053": {
+      "samples": 187813,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 6.661338147750939e-16,
+          "rms": 9.505202916101709e-18
+        },
+        "float_vs_python": {
+          "max_abs": 0.05117106113653144,
+          "rms": 0.0026757031610482353
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.05117106113653144,
+          "rms": 0.0026757031610482353
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 0.00013950551905761444,
+          "rms": 4.7859224473050117e-05
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.00013950551905761444,
+          "rms": 4.7859224473050117e-05
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 3.3306690738754696e-16,
+          "rms": 7.105615418812128e-18
+        },
+        "float_vs_python": {
+          "max_abs": 0.05187602396595373,
+          "rms": 0.002756000105192859
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.05187602396595373,
+          "rms": 0.002756000105192859
+        }
+      }
+    },
+    "backdrive_20261204_224136_371369": {
+      "samples": 135135,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 4.440892098500626e-16,
+          "rms": 6.525419664438428e-18
+        },
+        "float_vs_python": {
+          "max_abs": 0.11825775684949275,
+          "rms": 0.015878425290005153
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.11825775684949275,
+          "rms": 0.015878425290005153
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 0.0001417754582089259,
+          "rms": 5.681553037766955e-05
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.0001417754582089259,
+          "rms": 5.681553037766955e-05
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 2.220446049250313e-16,
+          "rms": 3.7605600854696934e-18
+        },
+        "float_vs_python": {
+          "max_abs": 0.11897456979093436,
+          "rms": 0.021973348518219683
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.11897456979093436,
+          "rms": 0.021973348518219683
+        }
+      }
+    },
+    "held_can": {
+      "samples": 135135,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 2.7755575615628914e-16,
+          "rms": 4.631471518786218e-18
+        },
+        "float_vs_python": {
+          "max_abs": 0.11117989788047544,
+          "rms": 0.015313986686633634
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.11117989788047544,
+          "rms": 0.015313986686633634
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 9.344439347636069e-05,
+          "rms": 4.5526067079545454e-05
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 9.344439347636069e-05,
+          "rms": 4.5526067079545454e-05
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 2.220446049250313e-16,
+          "rms": 3.5909416663570304e-18
+        },
+        "float_vs_python": {
+          "max_abs": 0.11190204144546834,
+          "rms": 0.015863494023929316
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.11190204144546834,
+          "rms": 0.015863494023929316
+        }
+      }
+    },
+    "reversal_rest": {
+      "samples": 12000,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 3.3306690738754696e-16,
+          "rms": 1.4483157715847938e-17
+        },
+        "float_vs_python": {
+          "max_abs": 6.330092281242594e-05,
+          "rms": 1.4446178059982939e-05
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 2.1946123696658937e-06,
+          "rms": 5.965770040730926e-07
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 1.0130436891458462e-05,
+          "rms": 3.027978763296175e-06
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 9.032703882083659e-08,
+          "rms": 6.339901591337996e-08
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 1.6653345369377348e-16,
+          "rms": 1.316975816400891e-17
+        },
+        "float_vs_python": {
+          "max_abs": 7.732734682508458e-05,
+          "rms": 1.6307162359008062e-05
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 2.322302689402103e-06,
+          "rms": 6.227773439261929e-07
+        }
+      }
+    },
+    "zero": {
+      "samples": 2000,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        }
+      }
+    },
+    "initial_nonzero": {
+      "samples": 1000,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 7.529468402101003e-07,
+          "rms": 3.1170574315343795e-07
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 7.514567239574887e-07,
+          "rms": 3.1108992092067906e-07
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 7.066732962690558e-10,
+          "rms": 7.066732962690556e-10
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 7.066732962690558e-10,
+          "rms": 7.066732962690556e-10
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 9.668895761816287e-07,
+          "rms": 3.4397718711415246e-07
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 9.668895761816287e-07,
+          "rms": 3.4397718711415246e-07
+        }
+      }
+    },
+    "deadzone_edges": {
+      "samples": 3000,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 8.996081435341807e-09,
+          "rms": 5.088186282231226e-09
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 1.0341361135479676e-08,
+          "rms": 5.8480527901474955e-09
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        },
+        "float_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rms": 0.0
+        }
+      }
+    }
+  },
+  "checks": {
+    "host_states": "initialization, float/double reset, rest, reversal, held input, deadzone edges, NaN/Inf passed",
+    "metadata_bytes_with_nul": 763,
+    "integration": "real converter, v2/v1/BACKDRV1/malformed metadata, JSON, naming, resync collision, explicit path, download postprocessing passed",
+    "protected_files": 68
+  },
+  "parameter_sha256": "9700a1e46f4f42197f04cf513ebe4f2690320ae7a785220573ebbc4039458323",
+  "coefficients": {
+    "Ad": [
+      [
+        0.32580188303881075,
+        0.21048389996369782
+      ],
+      [
+        -0.21048389996369773,
+        0.9572196112342428
+      ]
+    ],
+    "Bd": [
+      [
+        1.2892979607469235,
+        0.04278038876575721
+      ],
+      [
+        -0.26204696893759677,
+        0.33881816158869904
+      ]
+    ],
+    "spectral_radius": 0.8768161119838719
+  },
+  "position_precision_diagnostic_only": {
+    "backdrive_20261204_094420_477084": {
+      "max_abs": 1.5615535318924678e-05,
+      "rms": 9.231215152032386e-07
+    },
+    "backdrive_20261204_223526_013053": {
+      "max_abs": 1.392617357032222e-05,
+      "rms": 1.1455877331150677e-06
+    },
+    "backdrive_20261204_224136_371369": {
+      "max_abs": 1.4391066006737285e-05,
+      "rms": 1.29600065114048e-06
+    }
+  },
+  "threshold_failures": [
+    "backdrive_20261204_094420_477084: float torque exceeds 1e-3 Nm",
+    "backdrive_20261204_223526_013053: float torque exceeds 1e-3 Nm",
+    "backdrive_20261204_224136_371369: float torque exceeds 1e-3 Nm",
+    "held_can: float torque exceeds 1e-3 Nm"
+  ]
+}

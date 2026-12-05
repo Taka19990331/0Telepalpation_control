@@ -1,0 +1,838 @@
+{
+  "cases": {
+    "backdrive_20261204_094420_477084": {
+      "samples": 278982,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 4.440892098500626e-16,
+          "rmse": 7.687170198072194e-18,
+          "mae": 4.447147952264349e-19
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.11808168725812768,
+          "rmse": 0.012954712785798513,
+          "mae": 0.0028901512362965965
+        },
+        "mixed_vs_python": {
+          "max_abs": 1.5615535318924678e-05,
+          "rmse": 9.230545488399401e-07,
+          "mae": 3.341718322059938e-07
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 1.5615535318924678e-05,
+          "rmse": 9.230545488399401e-07,
+          "mae": 3.341718322059938e-07
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.11808168725812768,
+          "rmse": 0.012954712785798513,
+          "mae": 0.0028901512362965965
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 9.31487661866015e-05,
+          "rmse": 4.0292526954422514e-05,
+          "mae": 2.432366052344705e-05
+        },
+        "mixed_vs_python": {
+          "max_abs": 3.8224619096638435e-06,
+          "rmse": 2.7770503585651046e-07,
+          "mae": 1.0677958174377192e-07
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 3.8224619096638435e-06,
+          "rmse": 2.7770503585651046e-07,
+          "mae": 1.0677958174377192e-07
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 9.31487661866015e-05,
+          "rmse": 4.0292526954422514e-05,
+          "mae": 2.432366052344705e-05
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 2.220446049250313e-16,
+          "rmse": 6.453552001157509e-18,
+          "mae": 4.96823786558002e-19
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.1184957243646445,
+          "rmse": 0.015513360337981901,
+          "mae": 0.0035284494263474984
+        },
+        "mixed_vs_python": {
+          "max_abs": 1.340498111790378e-06,
+          "rmse": 1.2926039484153905e-07,
+          "mae": 7.140911782939242e-08
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 1.340498111790378e-06,
+          "rmse": 1.2926039484153905e-07,
+          "mae": 7.140911782939242e-08
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.1184957243646445,
+          "rmse": 0.015513360337981901,
+          "mae": 0.0035284494263474984
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      }
+    },
+    "backdrive_20261204_223526_013053": {
+      "samples": 187813,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 6.661338147750939e-16,
+          "rmse": 9.505202916101709e-18,
+          "mae": 4.570929348827835e-19
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.05117106113653144,
+          "rmse": 0.0026757031610482353,
+          "mae": 0.0002893850537507363
+        },
+        "mixed_vs_python": {
+          "max_abs": 1.392617357032222e-05,
+          "rmse": 1.1454327477852978e-06,
+          "mae": 5.537929096692002e-07
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 1.392617357032222e-05,
+          "rmse": 1.1454327477852978e-06,
+          "mae": 5.537929096692002e-07
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.05117106113653144,
+          "rmse": 0.0026757031610482353,
+          "mae": 0.0002893850537507363
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.00013950551905761444,
+          "rmse": 4.7859224473050117e-05,
+          "mae": 2.8407180835962857e-05
+        },
+        "mixed_vs_python": {
+          "max_abs": 3.426765886160865e-06,
+          "rmse": 3.652324408219516e-07,
+          "mae": 1.8316335301698218e-07
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 3.426765886160865e-06,
+          "rmse": 3.652324408219516e-07,
+          "mae": 1.8316335301698218e-07
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.00013950551905761444,
+          "rmse": 4.7859224473050117e-05,
+          "mae": 2.8407180835962857e-05
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 3.3306690738754696e-16,
+          "rmse": 7.105615418812128e-18,
+          "mae": 5.140407820038681e-19
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.05187602396595373,
+          "rmse": 0.002756000105192859,
+          "mae": 0.00030446154477860185
+        },
+        "mixed_vs_python": {
+          "max_abs": 1.3406916837266358e-06,
+          "rmse": 1.729291752261656e-07,
+          "mae": 9.499391459217074e-08
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 1.3406916837266358e-06,
+          "rmse": 1.729291752261656e-07,
+          "mae": 9.499391459217074e-08
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.05187602396595373,
+          "rmse": 0.002756000105192859,
+          "mae": 0.00030446154477860185
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      }
+    },
+    "backdrive_20261204_224136_371369": {
+      "samples": 135135,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 4.440892098500626e-16,
+          "rmse": 6.525419664438428e-18,
+          "mae": 2.1340173208005654e-19
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.11825775684949275,
+          "rmse": 0.015878425290005153,
+          "mae": 0.0038006469723279404
+        },
+        "mixed_vs_python": {
+          "max_abs": 1.4391066006737285e-05,
+          "rmse": 1.2961338056708114e-06,
+          "mae": 6.959876279101921e-07
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 1.4391066006737285e-05,
+          "rmse": 1.2961338056708114e-06,
+          "mae": 6.959876279101921e-07
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.11825775684949275,
+          "rmse": 0.015878425290005153,
+          "mae": 0.0038006469723279404
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.0001417754582089259,
+          "rmse": 5.681553037766955e-05,
+          "mae": 3.9691932955073e-05
+        },
+        "mixed_vs_python": {
+          "max_abs": 4.899646171452332e-06,
+          "rmse": 4.2748747029956284e-07,
+          "mae": 2.3959621545858547e-07
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 4.899646171452332e-06,
+          "rmse": 4.2748747029956284e-07,
+          "mae": 2.3959621545858547e-07
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.0001417754582089259,
+          "rmse": 5.681553037766955e-05,
+          "mae": 3.9691932955073e-05
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 2.220446049250313e-16,
+          "rmse": 3.7605600854696934e-18,
+          "mae": 2.8530930401580314e-19
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.11897456979093436,
+          "rmse": 0.021973348518219683,
+          "mae": 0.005467883616737734
+        },
+        "mixed_vs_python": {
+          "max_abs": 2.6740375603795385e-06,
+          "rmse": 1.833994197440044e-07,
+          "mae": 1.0263292099721864e-07
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 2.6740375603795385e-06,
+          "rmse": 1.833994197440044e-07,
+          "mae": 1.0263292099721864e-07
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.11897456979093436,
+          "rmse": 0.021973348518219683,
+          "mae": 0.005467883616737734
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      }
+    },
+    "held_can": {
+      "samples": 135135,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 2.7755575615628914e-16,
+          "rmse": 4.631471518786218e-18,
+          "mae": 2.1165590462800605e-19
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.11117989788047544,
+          "rmse": 0.015313986686633634,
+          "mae": 0.0036330981927406767
+        },
+        "mixed_vs_python": {
+          "max_abs": 1.5644356963662176e-05,
+          "rmse": 1.3940768759331963e-06,
+          "mae": 7.515760485221504e-07
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 1.5644356963662176e-05,
+          "rmse": 1.3940768759331963e-06,
+          "mae": 7.515760485221504e-07
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.11117989788047544,
+          "rmse": 0.015313986686633634,
+          "mae": 0.0036330981927406767
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 9.344439347636069e-05,
+          "rmse": 4.5526067079545454e-05,
+          "mae": 2.7235760474360932e-05
+        },
+        "mixed_vs_python": {
+          "max_abs": 3.470291211726817e-06,
+          "rmse": 3.6203189286859825e-07,
+          "mae": 1.956900268129684e-07
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 3.470291211726817e-06,
+          "rmse": 3.6203189286859825e-07,
+          "mae": 1.956900268129684e-07
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 9.344439347636069e-05,
+          "rmse": 4.5526067079545454e-05,
+          "mae": 2.7235760474360932e-05
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 2.220446049250313e-16,
+          "rmse": 3.5909416663570304e-18,
+          "mae": 2.0448645880469567e-19
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.11190204144546834,
+          "rmse": 0.015863494023929316,
+          "mae": 0.0039211259805497995
+        },
+        "mixed_vs_python": {
+          "max_abs": 1.9868474989692686e-06,
+          "rmse": 1.7919771741449101e-07,
+          "mae": 9.978459177357722e-08
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 1.9868474989692686e-06,
+          "rmse": 1.7919771741449101e-07,
+          "mae": 9.978459177357722e-08
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.11190204144546834,
+          "rmse": 0.015863494023929316,
+          "mae": 0.0039211259805497995
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      }
+    },
+    "reversal_rest": {
+      "samples": 12000,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 3.3306690738754696e-16,
+          "rmse": 1.4483157715847938e-17,
+          "mae": 1.4461811378059982e-18
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 6.330092281242594e-05,
+          "rmse": 1.4446178059982939e-05,
+          "mae": 7.833750617884337e-06
+        },
+        "mixed_vs_python": {
+          "max_abs": 6.526787609001383e-05,
+          "rmse": 1.4799019962480411e-05,
+          "mae": 7.90002006775205e-06
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 7.823821297492373e-07,
+          "rmse": 9.542576762268104e-08,
+          "mae": 5.1708493446335724e-08
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 2.1946123696658937e-06,
+          "rmse": 5.965770040730926e-07,
+          "mae": 3.508298498613195e-07
+        },
+        "input_quantization_only": {
+          "max_abs": 6.510175496821091e-05,
+          "rmse": 1.4766169158181725e-05,
+          "mae": 7.87787765545417e-06
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 1.0130436891458462e-05,
+          "rmse": 3.027978763296175e-06,
+          "mae": 2.20364678981197e-06
+        },
+        "mixed_vs_python": {
+          "max_abs": 1.020075174584193e-05,
+          "rmse": 3.03070208891992e-06,
+          "mae": 2.205317411947177e-06
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 2.5808749179456747e-08,
+          "rmse": 6.884412913045396e-09,
+          "mae": 4.660418102378655e-09
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 9.032703882083659e-08,
+          "rmse": 6.339901591337996e-08,
+          "mae": 5.5107109971050095e-08
+        },
+        "input_quantization_only": {
+          "max_abs": 1.019888504544611e-05,
+          "rmse": 3.0305778313090035e-06,
+          "mae": 2.205076533507784e-06
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 1.6653345369377348e-16,
+          "rmse": 1.316975816400891e-17,
+          "mae": 1.7063896592025193e-18
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 7.732734682508458e-05,
+          "rmse": 1.6307162359008062e-05,
+          "mae": 7.087936272898461e-06
+        },
+        "mixed_vs_python": {
+          "max_abs": 7.851948786552487e-05,
+          "rmse": 1.668911291791411e-05,
+          "mae": 7.158025112947673e-06
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 5.447458334417732e-07,
+          "rmse": 8.073057392083291e-08,
+          "mae": 4.5820416031091995e-08
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 2.322302689402103e-06,
+          "rmse": 6.227773439261929e-07,
+          "mae": 3.4973203460351867e-07
+        },
+        "input_quantization_only": {
+          "max_abs": 7.841143135034478e-05,
+          "rmse": 1.6653908630316212e-05,
+          "mae": 7.129590628688284e-06
+        }
+      }
+    },
+    "zero": {
+      "samples": 2000,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "mixed_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "mixed_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "mixed_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      }
+    },
+    "initial_nonzero": {
+      "samples": 1000,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 7.529468402101003e-07,
+          "rmse": 3.1170574315343795e-07,
+          "mae": 2.618416763947237e-07
+        },
+        "mixed_vs_python": {
+          "max_abs": 7.529468402101003e-07,
+          "rmse": 3.1170574315343795e-07,
+          "mae": 2.618416763947237e-07
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 7.514567239574887e-07,
+          "rmse": 3.1108992092067906e-07,
+          "mae": 2.613085549299857e-07
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 7.514567239574887e-07,
+          "rmse": 3.1108992092067906e-07,
+          "mae": 2.613085549299857e-07
+        },
+        "input_quantization_only": {
+          "max_abs": 1.4901168077230409e-09,
+          "rmse": 1.4811484251061998e-09,
+          "mae": 1.4722347127099633e-09
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 7.066732962690558e-10,
+          "rmse": 7.066732962690556e-10,
+          "mae": 7.066732962690558e-10
+        },
+        "mixed_vs_python": {
+          "max_abs": 7.066732962690558e-10,
+          "rmse": 7.066732962690556e-10,
+          "mae": 7.066732962690558e-10
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 7.066732962690558e-10,
+          "rmse": 7.066732962690556e-10,
+          "mae": 7.066732962690558e-10
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 7.066732962690558e-10,
+          "rmse": 7.066732962690556e-10,
+          "mae": 7.066732962690558e-10
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 9.668895761816287e-07,
+          "rmse": 3.4397718711415246e-07,
+          "mae": 2.546355578572973e-07
+        },
+        "mixed_vs_python": {
+          "max_abs": 9.668895761816287e-07,
+          "rmse": 3.4397718711415246e-07,
+          "mae": 2.546355578572973e-07
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 9.668895761816287e-07,
+          "rmse": 3.4397718711415246e-07,
+          "mae": 2.546355578572973e-07
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 9.668895761816287e-07,
+          "rmse": 3.4397718711415246e-07,
+          "mae": 2.546355578572973e-07
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      }
+    },
+    "deadzone_edges": {
+      "samples": 3000,
+      "fault_count": 0,
+      "torque_nm": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 8.996081435341807e-09,
+          "rmse": 5.088186282231226e-09,
+          "mae": 2.911478701355293e-09
+        },
+        "mixed_vs_python": {
+          "max_abs": 8.996081435341807e-09,
+          "rmse": 5.088186282231226e-09,
+          "mae": 2.911478701355293e-09
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 1.0341361135479676e-08,
+          "rmse": 5.8480527901474955e-09,
+          "mae": 3.3457365101209152e-09
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 1.0341361135479676e-08,
+          "rmse": 5.8480527901474955e-09,
+          "mae": 3.3457365101209152e-09
+        },
+        "input_quantization_only": {
+          "max_abs": 1.3452797209545508e-09,
+          "rmse": 7.643855415876597e-10,
+          "mae": 4.3843698985940315e-10
+        }
+      },
+      "velocity_rad_s": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "mixed_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      },
+      "friction_nm": {
+        "double_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "mixed_vs_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "mixed_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "baseline_float_vs_quantized_input_python": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        },
+        "input_quantization_only": {
+          "max_abs": 0.0,
+          "rmse": 0.0,
+          "mae": 0.0
+        }
+      }
+    }
+  },
+  "checks": {
+    "host_states": "initialization, float/double reset, rest, reversal, held input, deadzone edges, NaN/Inf passed",
+    "metadata_bytes_with_nul": 805,
+    "integration": "real converter, v2/v1/BACKDRV1/malformed metadata, JSON, naming, resync collision, explicit path, download postprocessing passed",
+    "protected_files": 68,
+    "mixed_protected_files": 68
+  },
+  "parameter_sha256": "9700a1e46f4f42197f04cf513ebe4f2690320ae7a785220573ebbc4039458323",
+  "coefficients": {
+    "Ad": [
+      [
+        0.32580188303881075,
+        0.21048389996369782
+      ],
+      [
+        -0.21048389996369773,
+        0.9572196112342428
+      ]
+    ],
+    "Bd": [
+      [
+        1.2892979607469235,
+        0.04278038876575721
+      ],
+      [
+        -0.26204696893759677,
+        0.33881816158869904
+      ]
+    ],
+    "spectral_radius": 0.8768161119838719
+  },
+  "implementation_id": "sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49",
+  "numeric_precision": "mixed_float32_float64",
+  "threshold_failures": []
+}

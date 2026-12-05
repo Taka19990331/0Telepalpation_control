@@ -1,0 +1,180 @@
+{
+  "result": "passed",
+  "numerical_report": "C:\\0Telepalpation_control\\build\\rfob_v2_validation\\20261205_150215_372255\\report.json",
+  "all_error_metrics_csv": "C:\\0Telepalpation_control\\build\\rfob_v2_validation\\20261205_150215_372255\\errors.csv",
+  "protected_files_unchanged": 68,
+  "parameter_and_zoh_declarations_byte_equivalent": true,
+  "input_quantization": {
+    "backdrive_20261204_094420_477084": {
+      "q": {
+        "all_exact_float32": true,
+        "max_input_quantization_difference": 0.0
+      },
+      "dq": {
+        "all_exact_float32": true,
+        "max_input_quantization_difference": 0.0
+      },
+      "tau_fb": {
+        "all_exact_float32": true,
+        "max_input_quantization_difference": 0.0
+      }
+    },
+    "backdrive_20261204_223526_013053": {
+      "q": {
+        "all_exact_float32": true,
+        "max_input_quantization_difference": 0.0
+      },
+      "dq": {
+        "all_exact_float32": true,
+        "max_input_quantization_difference": 0.0
+      },
+      "tau_fb": {
+        "all_exact_float32": true,
+        "max_input_quantization_difference": 0.0
+      }
+    },
+    "backdrive_20261204_224136_371369": {
+      "q": {
+        "all_exact_float32": true,
+        "max_input_quantization_difference": 0.0
+      },
+      "dq": {
+        "all_exact_float32": true,
+        "max_input_quantization_difference": 0.0
+      },
+      "tau_fb": {
+        "all_exact_float32": true,
+        "max_input_quantization_difference": 0.0
+      }
+    }
+  },
+  "implementation_id": "sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49",
+  "numeric_precision": "mixed_float32_float64",
+  "metadata_bytes_with_nul": 805,
+  "teensy_compile": {
+    "result": "passed",
+    "fqbn": "teensy:avr:teensy41",
+    "version": "1.60.0",
+    "before": {
+      "flash_code": 85396,
+      "flash_data": 10184,
+      "ram1_variables": 32672,
+      "ram1_local_free": 393312,
+      "ram2_variables": 290944
+    },
+    "after": {
+      "flash_code": 85460,
+      "flash_data": 10184,
+      "ram1_variables": 32672,
+      "ram1_local_free": 393312,
+      "ram2_variables": 290944
+    },
+    "warnings": "unchanged library/shared logger strncpy warnings"
+  },
+  "host_benchmark": {
+    "scope": "Windows host only; excludes CAN/SD/ISR; not Teensy execution time",
+    "trials": {
+      "baseline": [
+        {
+          "object_bytes": 36,
+          "samples": 2000000,
+          "seconds": 0.094,
+          "checksum": 555.434631
+        },
+        {
+          "object_bytes": 36,
+          "samples": 2000000,
+          "seconds": 0.094,
+          "checksum": 555.434631
+        },
+        {
+          "object_bytes": 36,
+          "samples": 2000000,
+          "seconds": 0.094,
+          "checksum": 555.434631
+        },
+        {
+          "object_bytes": 36,
+          "samples": 2000000,
+          "seconds": 0.094,
+          "checksum": 555.434631
+        },
+        {
+          "object_bytes": 36,
+          "samples": 2000000,
+          "seconds": 0.095,
+          "checksum": 555.434631
+        },
+        {
+          "object_bytes": 36,
+          "samples": 2000000,
+          "seconds": 0.094,
+          "checksum": 555.434631
+        },
+        {
+          "object_bytes": 36,
+          "samples": 2000000,
+          "seconds": 0.094,
+          "checksum": 555.434631
+        }
+      ],
+      "mixed": [
+        {
+          "object_bytes": 48,
+          "samples": 2000000,
+          "seconds": 0.095,
+          "checksum": 555.426086
+        },
+        {
+          "object_bytes": 48,
+          "samples": 2000000,
+          "seconds": 0.096,
+          "checksum": 555.426086
+        },
+        {
+          "object_bytes": 48,
+          "samples": 2000000,
+          "seconds": 0.094,
+          "checksum": 555.426086
+        },
+        {
+          "object_bytes": 48,
+          "samples": 2000000,
+          "seconds": 0.095,
+          "checksum": 555.426086
+        },
+        {
+          "object_bytes": 48,
+          "samples": 2000000,
+          "seconds": 0.094,
+          "checksum": 555.426086
+        },
+        {
+          "object_bytes": 48,
+          "samples": 2000000,
+          "seconds": 0.095,
+          "checksum": 555.426086
+        },
+        {
+          "object_bytes": 48,
+          "samples": 2000000,
+          "seconds": 0.094,
+          "checksum": 555.426086
+        }
+      ]
+    },
+    "baseline": {
+      "object_bytes": 36,
+      "median_seconds": 0.094,
+      "samples_per_trial": 2000000
+    },
+    "mixed": {
+      "object_bytes": 48,
+      "median_seconds": 0.095,
+      "samples_per_trial": 2000000
+    },
+    "mixed_to_baseline_ratio": 1.0106382978723405
+  },
+  "existing_tests": "4 passed",
+  "hardware_validation": "not performed; no upload or experiment; RFOB_TIMING, PERIOD_OVERRUNS, fault count and online accuracy remain unverified"
+}

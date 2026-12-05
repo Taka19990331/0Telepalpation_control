@@ -1,0 +1,99 @@
+{
+  "q1": {
+    "performance": "in-sample fitting performance",
+    "torque_unit": "Nm",
+    "best": {
+      "MSE": 0.033358554872798624,
+      "RMSE": 0.18264324480472477,
+      "MAE": 0.12261080371765268,
+      "mean_error": 0.01741709165115579,
+      "maximum_absolute_error": 0.9728753324733401,
+      "R2": 0.8709268327607498,
+      "correlation_coefficient": 0.9338633626123136
+    },
+    "initial": {
+      "MSE": 0.1440013552008735,
+      "RMSE": 0.37947510484994074,
+      "MAE": 0.27819482321457295,
+      "mean_error": 0.007020436753143159,
+      "maximum_absolute_error": 2.9078347037565813,
+      "R2": 0.4428202578500462,
+      "correlation_coefficient": 0.8166420139975327
+    },
+    "zero_output": {
+      "MSE": 0.2586699326927797,
+      "RMSE": 0.5085960407757611,
+      "MAE": 0.3295525931719526,
+      "mean_error": 0.014935595030437888,
+      "maximum_absolute_error": 3.020849523869653,
+      "R2": -0.0008631252022734959,
+      "correlation_coefficient": null
+    },
+    "full_sequence_loss_seconds": 0.011363600031472743,
+    "optimization_seconds": 833.4526153000188,
+    "boundary_warnings": [
+      "delta_ts: within 2% of search boundary (linear scale)",
+      "sigma1: within 2% of search boundary (linear scale)",
+      "sigma2: within 2% of search boundary (linear scale)",
+      "delta_vhat: within 2% of search boundary (linear scale)"
+    ],
+    "data_warnings": "Targets are noncausal estimates; never use as online model inputs. Raw CRC and physical timing are not verified.",
+    "undefined_statistics": "R2 or correlation is null for zero variance",
+    "PSD": {
+      "fs_hz": 1198.637925441754,
+      "max_relative_interval_deviation": 0.005476173378024418,
+      "uniformized": true,
+      "threshold": 0.001,
+      "method": "Welch; linear interpolation only for PSD when nonuniform"
+    }
+  },
+  "q2": {
+    "performance": "in-sample fitting performance",
+    "torque_unit": "Nm",
+    "best": {
+      "MSE": 0.03366802316568884,
+      "RMSE": 0.1834884823788372,
+      "MAE": 0.1236489893163988,
+      "mean_error": 0.017434554462600258,
+      "maximum_absolute_error": 0.9694298570770249,
+      "R2": 0.8697294171989612,
+      "correlation_coefficient": 0.9332231965894516
+    },
+    "initial": {
+      "MSE": 0.08334678258246636,
+      "RMSE": 0.2886984284378188,
+      "MAE": 0.2184612688562179,
+      "mean_error": 0.007435380779468257,
+      "maximum_absolute_error": 1.428167280862139,
+      "R2": 0.6775090153592862,
+      "correlation_coefficient": 0.8614215821671797
+    },
+    "zero_output": {
+      "MSE": 0.2586699326927797,
+      "RMSE": 0.5085960407757611,
+      "MAE": 0.3295525931719526,
+      "mean_error": 0.014935595030437888,
+      "maximum_absolute_error": 3.020849523869653,
+      "R2": -0.0008631252022734959,
+      "correlation_coefficient": null
+    },
+    "full_sequence_loss_seconds": 0.013231399992946535,
+    "optimization_seconds": 970.6854905999498,
+    "boundary_warnings": [
+      "delta_ts: within 2% of search boundary (linear scale)",
+      "sigma1: within 2% of search boundary (linear scale)",
+      "sigma2: within 2% of search boundary (linear scale)",
+      "delta_vhat: within 2% of search boundary (linear scale)",
+      "zeta: within 2% of search boundary (linear scale)"
+    ],
+    "data_warnings": "Targets are noncausal estimates; never use as online model inputs. Raw CRC and physical timing are not verified.",
+    "undefined_statistics": "R2 or correlation is null for zero variance",
+    "PSD": {
+      "fs_hz": 1198.637925441754,
+      "max_relative_interval_deviation": 0.005476173378024418,
+      "uniformized": true,
+      "threshold": 0.001,
+      "method": "Welch; linear interpolation only for PSD when nonuniform"
+    }
+  }
+}

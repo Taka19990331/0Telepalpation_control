@@ -1,0 +1,12 @@
+{
+  "split_id": "train_v2",
+  "train": [
+    "backdrive_20261204_094420_477084",
+    "backdrive_20261204_223526_013053"
+  ],
+  "validation": [
+    "backdrive_20261204_224136_371369"
+  ],
+  "test": [],
+  "aggregation": "equal_dataset_weight"
+}

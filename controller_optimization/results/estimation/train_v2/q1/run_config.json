@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "dataset_id": "train_v2",
+  "model_version": "lugre-rfob-reference-zoh-v1",
+  "estimator_sha256": "596b8629b2841f397b6250eba5d903b3cc5cf2f0dfb83dd12c5bb4d1d1352e99",
+  "parameter_specs": {
+    "J": [
+      0.001,
+      0.05,
+      0.0116806,
+      "log",
+      "kg m^2"
+    ],
+    "tc": [
+      0.02,
+      1.5,
+      0.3,
+      "log",
+      "Nm"
+    ],
+    "delta_ts": [
+      0.0,
+      1.0,
+      0.2,
+      "linear",
+      "Nm"
+    ],
+    "vs": [
+      0.02,
+      3.0,
+      0.3,
+      "log",
+      "rad/s"
+    ],
+    "sigma0": [
+      5.0,
+      5000.0,
+      100.0,
+      "log",
+      "Nm/rad"
+    ],
+    "sigma1": [
+      0.0,
+      1.0,
+      0.01,
+      "linear",
+      "Nm s/rad"
+    ],
+    "sigma2": [
+      0.0,
+      0.1,
+      0.003,
+      "linear",
+      "Nm s/rad"
+    ],
+    "delta_q": [
+      0.0,
+      0.01,
+      0.0002,
+      "linear",
+      "rad"
+    ],
+    "delta_v": [
+      0.0,
+      0.3,
+      0.02,
+      "linear",
+      "rad/s"
+    ],
+    "delta_vhat": [
+      0.0,
+      0.3,
+      0.01,
+      "linear",
+      "rad/s"
+    ],
+    "delta_tau": [
+      0.0,
+      0.2,
+      0.01,
+      "linear",
+      "Nm"
+    ],
+    "f_mix": [
+      0.5,
+      100.0,
+      10.0,
+      "log",
+      "Hz"
+    ],
+    "w0": [
+      0.0,
+      1.0,
+      0.5,
+      "linear",
+      "1"
+    ],
+    "f_v": [
+      10.0,
+      500.0,
+      150.0,
+      "log",
+      "Hz"
+    ],
+    "f_q": [
+      15.0,
+      400.0,
+      100.0,
+      "log",
+      "Hz"
+    ]
+  },
+  "q_order": 1,
+  "dt_s": 0.0005,
+  "fs_motor_hz": 2000.0,
+  "target_key": "tau_true_filt",
+  "loss": "mean of per-dataset MSE",
+  "optimizer": "Optuna CmaEsSampler",
+  "seed": 42,
+  "n_startup_trials": 20,
+  "n_jobs": 1,
+  "smoke": false,
+  "performance": "in-sample fitting performance",
+  "split": {
+    "split_id": "train_v2",
+    "train": [
+      "backdrive_20261204_094420_477084",
+      "backdrive_20261204_223526_013053"
+    ],
+    "validation": [
+      "backdrive_20261204_224136_371369"
+    ],
+    "test": [],
+    "aggregation": "equal_dataset_weight"
+  },
+  "dataset_fingerprints": {
+    "backdrive_20261204_094420_477084": {
+      "npz_sha256": "c9dbfc2383e67f4f82a54eae80ee3a0c47203ce69a0ce034dfdd9df8dbc856a1",
+      "metadata_sha256": "b228d693b5d6136c1ebe9c4ef7d88b87de55c32b80a9249ddebcaee78b6615b5"
+    },
+    "backdrive_20261204_223526_013053": {
+      "npz_sha256": "0bf221202300b40db3660d21d5571f5b6effc670197d5d2c95a97331b4071a9e",
+      "metadata_sha256": "19548a8721b261447c32ee1fd3b038c4bd7643caaca98aeb2fc313abff67fe94"
+    },
+    "backdrive_20261204_224136_371369": {
+      "npz_sha256": "19cecc59008de60a269a34441c270384c246e7aad0b666ee40149fa0ebcecb00",
+      "metadata_sha256": "87d2820683f77c90f2e6ff52b1f23fb646d6672f8acc6b3c4b4780fb1d9edb1c"
+    }
+  },
+  "aggregation": "equal_dataset_weight",
+  "warm_start": {
+    "dataset_id": "backdrive_20261204_094420_477084",
+    "n_trials": 10000,
+    "best_trial_number": 5816,
+    "best_params_sha256": "25559d3b5d889a911903c699a9b3911551075c98c4162840ca7a7e68d8ff7909",
+    "parameters": {
+      "J": 0.008302122380115962,
+      "tc": 0.29906558056691035,
+      "delta_ts": 0.9999618466387383,
+      "vs": 0.10148323794572002,
+      "sigma0": 613.1896254125809,
+      "sigma1": 0.9998892418960028,
+      "sigma2": 1.0620733094641442e-06,
+      "delta_q": 0.0018336813612672977,
+      "delta_v": 0.006558032038913679,
+      "delta_vhat": 7.110036488678139e-07,
+      "delta_tau": 0.08022354382868338,
+      "f_mix": 3.117942327800067,
+      "w0": 0.07469598425845583,
+      "f_v": 20.43788527440374,
+      "f_q": 44.82551469157856
+    }
+  }
+}

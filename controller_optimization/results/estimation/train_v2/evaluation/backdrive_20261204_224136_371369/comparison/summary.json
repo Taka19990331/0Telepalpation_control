@@ -1,0 +1,152 @@
+{
+  "q1": {
+    "performance": "out-of-sample evaluation",
+    "torque_unit": "Nm",
+    "source_split_id": "train_v2",
+    "evaluation_dataset_id": "backdrive_20261204_224136_371369",
+    "dataset_role": "validation",
+    "source_best_trial_number": 9949,
+    "source_n_trials": 10000,
+    "fixed_parameters": {
+      "J": 0.008177673230321534,
+      "tc": 0.26302932252982575,
+      "delta_ts": 0.9998552495912661,
+      "vs": 0.03926678378131883,
+      "sigma0": 1255.006005985905,
+      "sigma1": 0.9999999688388932,
+      "sigma2": 1.5505549378274917e-08,
+      "delta_q": 1.5400865041627885e-11,
+      "delta_v": 0.03821749199242596,
+      "delta_vhat": 0.00044666490523486644,
+      "delta_tau": 0.026610409418100684,
+      "f_mix": 5.7277219846312715,
+      "w0": 0.040009069718510745,
+      "f_v": 26.413703022675406,
+      "f_q": 34.89355689012125,
+      "ts": 1.262884572121092
+    },
+    "evaluation_fingerprint": {
+      "npz_sha256": "19cecc59008de60a269a34441c270384c246e7aad0b666ee40149fa0ebcecb00",
+      "metadata_sha256": "87d2820683f77c90f2e6ff52b1f23fb646d6672f8acc6b3c4b4780fb1d9edb1c"
+    },
+    "best": {
+      "MSE": 0.02481456957603555,
+      "RMSE": 0.15752640913839036,
+      "MAE": 0.09503214924554558,
+      "mean_error": -0.00038372315668197516,
+      "maximum_absolute_error": 1.0358019433743193,
+      "R2": 0.9262319269230995,
+      "correlation_coefficient": 0.9624126627994991
+    },
+    "initial": {
+      "MSE": 0.18720696105033827,
+      "RMSE": 0.4326741973475403,
+      "MAE": 0.3285476987127942,
+      "mean_error": -0.010248865694218522,
+      "maximum_absolute_error": 2.8957638032791695,
+      "R2": 0.44347627143198187,
+      "correlation_coefficient": 0.8654907407477151
+    },
+    "zero_output": {
+      "MSE": 0.33649581474551826,
+      "RMSE": 0.580082593037852,
+      "MAE": 0.4168241276174931,
+      "mean_error": -0.010464660151513877,
+      "maximum_absolute_error": 2.417241106070835,
+      "R2": -0.00032554569033504954,
+      "correlation_coefficient": null
+    },
+    "boundary_warnings": [
+      "delta_ts: within 2% of search boundary (linear scale)",
+      "sigma1: within 2% of search boundary (linear scale)",
+      "sigma2: within 2% of search boundary (linear scale)",
+      "delta_q: within 2% of search boundary (linear scale)",
+      "delta_vhat: within 2% of search boundary (linear scale)"
+    ],
+    "data_warnings": "Targets are noncausal estimates; never use as online model inputs. Raw CRC and physical timing are not verified.",
+    "undefined_statistics": "R2 or correlation is null for zero variance",
+    "PSD": {
+      "fs_hz": 1199.218998048332,
+      "max_relative_interval_deviation": 0.006451885090735798,
+      "uniformized": true,
+      "threshold": 0.001,
+      "method": "Welch; linear interpolation only for PSD when nonuniform"
+    }
+  },
+  "q2": {
+    "performance": "out-of-sample evaluation",
+    "torque_unit": "Nm",
+    "source_split_id": "train_v2",
+    "evaluation_dataset_id": "backdrive_20261204_224136_371369",
+    "dataset_role": "validation",
+    "source_best_trial_number": 8356,
+    "source_n_trials": 10000,
+    "fixed_parameters": {
+      "J": 0.008899661906034624,
+      "tc": 0.2675068226641918,
+      "delta_ts": 0.9999711418612338,
+      "vs": 0.032614410513212906,
+      "sigma0": 2227.3377537452093,
+      "sigma1": 0.6995430738116244,
+      "sigma2": 3.0893609498085117e-06,
+      "delta_q": 1.5330459123334776e-05,
+      "delta_v": 0.0923217442211898,
+      "delta_vhat": 3.472175670299547e-08,
+      "delta_tau": 0.03507311353091897,
+      "f_mix": 98.96105510187091,
+      "w0": 0.03702603418131088,
+      "f_v": 22.184319116491025,
+      "f_q": 109.54209361019227,
+      "zeta": 1.4999193009639527,
+      "ts": 1.2674779645254257
+    },
+    "evaluation_fingerprint": {
+      "npz_sha256": "19cecc59008de60a269a34441c270384c246e7aad0b666ee40149fa0ebcecb00",
+      "metadata_sha256": "87d2820683f77c90f2e6ff52b1f23fb646d6672f8acc6b3c4b4780fb1d9edb1c"
+    },
+    "best": {
+      "MSE": 0.02106002504103814,
+      "RMSE": 0.1451207257459738,
+      "MAE": 0.08747384911853177,
+      "mean_error": 0.007897835785823688,
+      "maximum_absolute_error": 1.1310691179849925,
+      "R2": 0.9373933341270207,
+      "correlation_coefficient": 0.968301152175592
+    },
+    "initial": {
+      "MSE": 0.08713449827449703,
+      "RMSE": 0.2951855319532057,
+      "MAE": 0.22441325832691678,
+      "mean_error": -0.010228534418493957,
+      "maximum_absolute_error": 1.5863060239444695,
+      "R2": 0.7409689490467855,
+      "correlation_coefficient": 0.9120769896839561
+    },
+    "zero_output": {
+      "MSE": 0.33649581474551826,
+      "RMSE": 0.580082593037852,
+      "MAE": 0.4168241276174931,
+      "mean_error": -0.010464660151513877,
+      "maximum_absolute_error": 2.417241106070835,
+      "R2": -0.00032554569033504954,
+      "correlation_coefficient": null
+    },
+    "boundary_warnings": [
+      "delta_ts: within 2% of search boundary (linear scale)",
+      "sigma2: within 2% of search boundary (linear scale)",
+      "delta_q: within 2% of search boundary (linear scale)",
+      "delta_vhat: within 2% of search boundary (linear scale)",
+      "f_mix: within 2% of search boundary (log scale)",
+      "zeta: within 2% of search boundary (linear scale)"
+    ],
+    "data_warnings": "Targets are noncausal estimates; never use as online model inputs. Raw CRC and physical timing are not verified.",
+    "undefined_statistics": "R2 or correlation is null for zero variance",
+    "PSD": {
+      "fs_hz": 1199.218998048332,
+      "max_relative_interval_deviation": 0.006451885090735798,
+      "uniformized": true,
+      "threshold": 0.001,
+      "method": "Welch; linear interpolation only for PSD when nonuniform"
+    }
+  }
+}

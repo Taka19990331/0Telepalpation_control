@@ -1,0 +1,38 @@
+{
+  "teensy_sd_log": {
+    "schema": "RFOB001",
+    "recorded_samples": 100,
+    "dropped_samples": 0,
+    "sample_index_gaps": 0,
+    "attempted_samples": 100,
+    "stop_reason": 0,
+    "start_timestamp_us": 1000,
+    "start_epoch": 0,
+    "end_timestamp_us": 51000,
+    "control_period_us": 500,
+    "metadata_file": "teensy_raw_metadata.txt",
+    "binary_bytes": 7626,
+    "sd_file_name": "BACKDRV_000001.bin",
+    "sd_file_crc32": "12345678",
+    "sd_file_epoch": 0,
+    "binary_file": "downloaded.bin",
+    "conversion_file": "teensy_raw.csv"
+  },
+  "rfob_model": {
+    "source": "teensy_sd_metadata",
+    "firmware_variant": "AK80_Leptrino_RFOB_test_v2",
+    "model_id": "v2_Q2",
+    "estimator": "lugre-rfob-reference-zoh-v1",
+    "q_order": 2,
+    "parameter_dataset": "train_v2",
+    "n_trials": 10000,
+    "best_trial": 8356,
+    "parameter_sha256": "9700a1e46f4f42197f04cf513ebe4f2690320ae7a785220573ebbc4039458323",
+    "implementation_id": "sha256:b504cab0e10bc79dc79b441873b2886454b07e7da29d7e5b5dfb665a8d111021"
+  },
+  "teensy_raw_samples_received": 100,
+  "teensy_sd_dropped_samples": 0,
+  "sync_trials_pre": 0,
+  "sync_trials_post": 0,
+  "saved_at_pc_perf_counter_ns": 51882953309200
+}

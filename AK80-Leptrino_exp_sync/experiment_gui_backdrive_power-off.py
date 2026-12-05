@@ -169,6 +169,8 @@ class ExperimentGUI:
         self.instruction.set('Acquisition ended by GUI command. Synchronized data has been saved.')
         self.output.set('Synchronized CSV: '+path+' | Raw logs: '+str(self.api.folder))
         self.message('Experiment done. Synchronized CSV and persistent raw logs saved.')
+        for warning in self.api.info.get('rfob_model_warnings', []):
+            self.message('Model identification warning: '+warning)
 
     def draw(self,history):
         c=self.canvas; c.delete('all'); w=max(400,c.winfo_width()); h=max(220,c.winfo_height())

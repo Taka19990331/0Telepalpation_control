@@ -1,0 +1,2 @@
+sample_index,timestamp_us,pc_receive_timestamp_ns,chirp_index,phase,position_rad,speed_rad_s,input_torque_nm,ak_output_torque_estimate_nm,feedback_rx_timestamp_us,feedback_sequence,feedback_age_us,feedback_raw,tau_ext_hat_nm,velocity_hat_rad_s,tau_friction_hat_nm,estimator_execution_time_us,estimator_fault
+0,1000,,0,0,0.0,0.0,0.0,0.10000000149011612,999,1,1,2047,0.20000000298023224,0.30000001192092896,0.4000000059604645,5,0

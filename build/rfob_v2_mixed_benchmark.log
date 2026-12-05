@@ -1,0 +1,104 @@
+{
+  "scope": "Windows host only; excludes CAN/SD/ISR; not Teensy execution time",
+  "trials": {
+    "baseline": [
+      {
+        "object_bytes": 36,
+        "samples": 2000000,
+        "seconds": 0.094,
+        "checksum": 555.434631
+      },
+      {
+        "object_bytes": 36,
+        "samples": 2000000,
+        "seconds": 0.094,
+        "checksum": 555.434631
+      },
+      {
+        "object_bytes": 36,
+        "samples": 2000000,
+        "seconds": 0.094,
+        "checksum": 555.434631
+      },
+      {
+        "object_bytes": 36,
+        "samples": 2000000,
+        "seconds": 0.094,
+        "checksum": 555.434631
+      },
+      {
+        "object_bytes": 36,
+        "samples": 2000000,
+        "seconds": 0.095,
+        "checksum": 555.434631
+      },
+      {
+        "object_bytes": 36,
+        "samples": 2000000,
+        "seconds": 0.094,
+        "checksum": 555.434631
+      },
+      {
+        "object_bytes": 36,
+        "samples": 2000000,
+        "seconds": 0.094,
+        "checksum": 555.434631
+      }
+    ],
+    "mixed": [
+      {
+        "object_bytes": 48,
+        "samples": 2000000,
+        "seconds": 0.095,
+        "checksum": 555.426086
+      },
+      {
+        "object_bytes": 48,
+        "samples": 2000000,
+        "seconds": 0.096,
+        "checksum": 555.426086
+      },
+      {
+        "object_bytes": 48,
+        "samples": 2000000,
+        "seconds": 0.094,
+        "checksum": 555.426086
+      },
+      {
+        "object_bytes": 48,
+        "samples": 2000000,
+        "seconds": 0.095,
+        "checksum": 555.426086
+      },
+      {
+        "object_bytes": 48,
+        "samples": 2000000,
+        "seconds": 0.094,
+        "checksum": 555.426086
+      },
+      {
+        "object_bytes": 48,
+        "samples": 2000000,
+        "seconds": 0.095,
+        "checksum": 555.426086
+      },
+      {
+        "object_bytes": 48,
+        "samples": 2000000,
+        "seconds": 0.094,
+        "checksum": 555.426086
+      }
+    ]
+  },
+  "baseline": {
+    "object_bytes": 36,
+    "median_seconds": 0.094,
+    "samples_per_trial": 2000000
+  },
+  "mixed": {
+    "object_bytes": 48,
+    "median_seconds": 0.095,
+    "samples_per_trial": 2000000
+  },
+  "mixed_to_baseline_ratio": 1.0106382978723405
+}

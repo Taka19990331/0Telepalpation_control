@@ -1,0 +1,7 @@
+numpy
+scipy
+numba
+optuna
+cmaes
+matplotlib
+pandas
