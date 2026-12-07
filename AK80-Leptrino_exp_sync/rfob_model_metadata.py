@@ -3,9 +3,9 @@ import re
 import warnings
 from pathlib import Path
 
-KEYS = ('firmware_variant', 'model_id', 'estimator', 'q_order',
-        'parameter_dataset', 'n_trials', 'best_trial', 'parameter_sha256',
-        'implementation_id')
+KEYS = ('firmware_variant', 'control_firmware_id', 'control_implementation_id', 'estimator_implementation_id',
+        'model_id', 'estimator', 'q_order', 'parameter_dataset', 'n_trials',
+        'best_trial', 'parameter_sha256', 'implementation_id')
 INTEGER_KEYS = {'q_order', 'n_trials', 'best_trial'}
 
 
@@ -24,7 +24,16 @@ def read_model(folder):
                 raise ValueError(f'duplicate metadata key: {key}')
             entries[key] = value
         if (entries.get('firmware'), entries.get('schema')) not in (('AK80_Leptrino_RFOB_test','RFOB001'), ('AK80_Leptrino_RFOB_control_v2','RFOB002')):
-            raise ValueError('metadata is not an RFOB001 SD log')
+            raise ValueError('metadata is not a supported RFOB SD log')
+        if entries.get('schema')=='RFOB002':
+            if entries.get('control_firmware_id')!='AK80_Leptrino_RFOB_control_v2':
+                raise ValueError('unexpected control firmware identity')
+            if entries.get('implementation_id')!='sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49':
+                raise ValueError('unexpected source estimator implementation identity')
+            if entries.get('estimator_implementation_id')!=entries.get('implementation_id'):
+                raise ValueError('estimator implementation identities disagree')
+            if not entries.get('control_implementation_id'):
+                raise ValueError('control implementation identity unavailable')
         for key in KEYS:
             if key not in entries:
                 continue
@@ -54,7 +63,7 @@ def read_model(folder):
 
 
 def csv_prefix(model, fallback):
-    variant, identifier = model.get('firmware_variant'), model.get('model_id')
+    variant, identifier = model.get('control_firmware_id') or model.get('firmware_variant'), model.get('model_id')
     if not variant or not identifier:
         return fallback
     def safe(value):

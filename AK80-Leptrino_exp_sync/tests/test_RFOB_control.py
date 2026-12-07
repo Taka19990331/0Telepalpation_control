@@ -12,10 +12,14 @@ import experiment_RFOB_control as control
 
 
 def config(**updates):
-    values = dict(firmware=control.experiment.FIRMWARE_ID,model_id='v2_Q2',
-                  parameter_sha256=control.PARAMETER_SHA256,schema='RFOB002',kr='.1',feedback='0',
-                  torque_limit_nm='1',slew_nm_s='2',ramp_ms='1000',velocity_limit_rad_s='5',
-                  position_limit_rad='6',keepalive_ms='2000',manual_limit_ms='30000',
+    values = dict(firmware=control.experiment.FIRMWARE_ID,
+                  control_firmware_id=control.experiment.FIRMWARE_ID,
+                  control_implementation_id='trans_controller_manual_v2',
+                  estimator_implementation_id='sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49',model_id='v2_Q2',
+                  parameter_sha256=control.PARAMETER_SHA256,schema='RFOB002',kr='.5',feedback='0',
+                  torque_limit_nm='7.5',slew_nm_s='0',ramp_ms='1000',velocity_limit_rad_s='0',
+                  position_limit_rad='0',keepalive_ms='2000',manual_limit_ms='0',
+                  manual_feedback_limit_ms='0',
                   feedback_timeout_us='20000',control_gap_us='2000',period_us='500',kp='0',kd='0',mode='IDLE')
     values.update(updates)
     return 'ACQ_CONFIG,'+','.join(str(x) for pair in values.items() for x in pair)
@@ -23,17 +27,20 @@ def config(**updates):
 
 class ControlTests(unittest.TestCase):
     def test_gain_validation(self):
-        for invalid in ('nan','inf','-inf','x','',-0.1,1.1):
+        for invalid in ('nan','inf','-inf','x',''):
             with self.subTest(invalid=invalid), self.assertRaises((ValueError,TypeError)):
                 control.validate_gain(invalid)
         self.assertEqual(control.validate_gain('0'),0)
         self.assertEqual(control.validate_gain('1'),1)
+        self.assertEqual(control.validate_gain('-1.5'),-1.5)
+        self.assertEqual(control.validate_gain('2.0'),2.0)
 
     def test_identity_and_safety(self):
-        self.assertEqual(control.parse_config(config())['kr'],.1)
+        self.assertEqual(control.parse_config(config())['kr'],.5)
         for key,value in (('firmware','other'),('model_id','v1'),('parameter_sha256','bad'),
                           ('schema','RFOB001'),('torque_limit_nm','nan'),('feedback','2'),
-                          ('keepalive_ms','0'),('period_us','1000')):
+                          ('keepalive_ms','0'),('period_us','1000'),('torque_limit_nm','.31'),
+                          ('manual_feedback_limit_ms','0'),('control_gap_us','nan')):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 control.parse_config(config(**{key:value}))
 
@@ -62,12 +69,36 @@ class ControlTests(unittest.TestCase):
         with self.assertRaises(RuntimeError): api._send('INIT_ACQUISITION','ACQUISITION_ACCEPTED')
         self.assertFalse(any(c.args==(b'INIT_ACQUISITION\n',) for c in api.ser.write.call_args_list))
 
+    def test_sync_wait_does_not_hold_serial_write_lock(self):
+        api=control.Experiment(); api.ser=Mock(is_open=True)
+        def wait(_predicate, _timeout):
+            self.assertTrue(api.write_lock.acquire(blocking=False))
+            api.write_lock.release()
+            return 'SYNC,500', control.time.perf_counter_ns()
+        api._wait_line=wait
+        line,write_ns,receive_ns=api._send_with_timestamps('SYNC','SYNC,',3)
+        self.assertEqual(line,'SYNC,500')
+        self.assertLess(write_ns,receive_ns)
+
+    def test_emergency_stop_write_lock_wait_is_bounded(self):
+        api=control.Experiment(); api.ser=Mock(is_open=True)
+        api.write_lock.acquire()
+        try:
+            started=control.time.monotonic()
+            api.emergency_stop('busy writer')
+            self.assertLess(control.time.monotonic()-started,.5)
+            self.assertIn('watchdog',api.info['emergency_stop_transport_error'])
+            api.ser.write.assert_not_called()
+        finally:
+            api.write_lock.release()
+
     def test_readback_failure_does_not_start(self):
         api=control.Experiment()
         api.ser=Mock(is_open=True)
         api.communication_online=True
         api.lep=Mock(error=None)
         api.lep.snapshot.return_value=(None,1200,1,None,False,0,control.time.perf_counter_ns())
+        api.lep.stream_status.return_value=(control.time.perf_counter_ns(),None,False,1,0)
         def connect(): api.accepted=control.parse_config(config())
         api.connect=connect
         api._send=Mock(side_effect=lambda command,*args,**kwargs:'ACK,'+command.split()[0])
@@ -76,12 +107,72 @@ class ControlTests(unittest.TestCase):
         self.assertFalse(any(c.args[0]=='INIT_ACQUISITION' for c in api._send.call_args_list))
         api.ser.write.assert_called_with(b'ABORT\n')
 
+    def test_leptrino_liveness_uses_receive_not_file_timestamp(self):
+        api=control.Experiment()
+        api.ser=Mock(is_open=True)
+        api.communication_online=True
+        api.lep=Mock(error=None)
+        api.lep.stream_status.return_value=(None,control.time.perf_counter_ns(),True,10,10)
+        api.connect=lambda: setattr(api,'accepted',control.parse_config(config()))
+        with self.assertRaisesRegex(RuntimeError,'Leptrino stream is not live'):
+            api.initiate_experiment()
+        self.assertFalse(api.start_requested)
+        api.ser.write.assert_called_with(b'ABORT\n')
+
+    def test_trans_controller_header_has_no_hardware_dependencies(self):
+        header=Path(control.experiment.ROOT,'firmware','AK80_Leptrino_RFOB_control_v2','trans_controller.h').read_text()
+        for forbidden in ('Arduino.h','FlexCAN','BackdriveSDLogger','Serial.'):
+            self.assertNotIn(forbidden,header)
+        for required in ('class TransController','setGain','setFeedback','faultStop','transTorqueCode','transTorqueFromCode'):
+            self.assertIn(required,header)
+
+    def test_manual_command_surface_and_sd_split_are_explicit(self):
+        source=(Path(control.experiment.ROOT,'firmware','AK80_Leptrino_RFOB_control_v2',
+                      'AK80_Leptrino_RFOB_control_v2.ino').read_text())
+        for command in ('command=="S"','command=="ON"','command=="OFF"',
+                        'command.startsWith("KR")','command=="X"','command == "ABORT"'):
+            self.assertIn(command,source)
+        self.assertNotIn('manualMode',source)
+        self.assertNotIn('handleCommand(String("INIT_ACQUISITION"))',source)
+        self.assertIn('estimator.update(fb.positionRad,fb.speedRadS,fb.torqueEstimateNm)',source)
+        self.assertNotIn('fabsf(fb.positionRad-sessionStartPositionRad)>CONTROL_POSITION_LIMIT',source)
+        self.assertIn('next.positionRad=unwrapPosition(decoded.positionRad)',source)
+        self.assertIn('if(operationMode==OperationMode::ACQUISITION) BackdriveSDLogger::service()',source)
+        self.assertIn('if (operationMode==OperationMode::ACQUISITION) {\n    BackdriveSDLogger::LogSample',source)
+        self.assertIn('command.toUpperCase()',source)
+        self.assertIn('COMMAND_IDLE_TIMEOUT_US',source)
+
+    def test_sd_model_metadata_must_match_frozen_estimator_and_controller(self):
+        base=control.experiment.Experiment.__bases__[0]
+        with tempfile.TemporaryDirectory() as temp:
+            api=control.Experiment(); api.folder=Path(temp); api.accepted=control.parse_config(config())
+            identity={'firmware_variant':'AK80_Leptrino_RFOB_test_v2',
+                      'control_firmware_id':control.experiment.FIRMWARE_ID,
+                      'control_implementation_id':'trans_controller_manual_v2',
+                      'implementation_id':'sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49',
+                      'estimator_implementation_id':'sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49',
+                      'estimator':'lugre-rfob-reference-zoh-v1','q_order':'2','parameter_dataset':'train_v2',
+                      'n_trials':'10000','best_trial':'8356','numeric_precision':'mixed_float32_float64',
+                      'control_period_us':'500'}
+            metadata={key:str(value) for key,value in api.accepted.items() if key!='mode'}
+            metadata.update(identity)
+            def write():
+                (api.folder/'teensy_raw_metadata.txt').write_text(''.join(f'# {k}={v}\n' for k,v in metadata.items()))
+            write()
+            with patch.object(base,'_download_teensy_sd_log',return_value='ok'):
+                self.assertEqual(api._download_teensy_sd_log(),'ok')
+                metadata['control_implementation_id']='wrong-controller'
+                write()
+                with self.assertRaisesRegex(ValueError,'control identity mismatch'):
+                    api._download_teensy_sd_log()
+
     def test_watchdog_failure_stops_without_gui(self):
         api=control.Experiment()
         api.accepted=control.parse_config(config())
         api.ser=Mock(is_open=True)
         api.lep=Mock(error=None)
         api.lep.snapshot.return_value=(None,1200,1,None,True,1,control.time.perf_counter_ns())
+        api.lep.stream_status.return_value=(control.time.perf_counter_ns(),control.time.perf_counter_ns(),True,1,1)
         api.watch_stop=Mock()
         api.watch_stop.wait.return_value=False
         api._send=Mock(side_effect=TimeoutError('keepalive lost'))
@@ -96,6 +187,7 @@ class ControlTests(unittest.TestCase):
             api.communication_online=True
             api.lep=Mock(error=None)
             api.lep.snapshot.return_value=(None,1200,1,None,False,0,control.time.perf_counter_ns())
+            api.lep.stream_status.return_value=(control.time.perf_counter_ns(),None,False,1,0)
             def connect(): api.accepted=control.parse_config(config())
             api.connect=connect
             api.read_config=lambda:control.parse_config(config())
@@ -171,7 +263,14 @@ class IntegrationTests(unittest.TestCase):
                 row['input_torque_nm']=str(i%2)
             with (folder/'teensy_raw.csv').open('w',newline='') as stream:
                 writer=csv.DictWriter(stream,fieldnames=rows[0]);writer.writeheader();writer.writerows(rows)
-            (folder/'teensy_raw_metadata.txt').write_text('# firmware=AK80_Leptrino_RFOB_control_v2\n# schema=RFOB002\n# firmware_variant=AK80_Leptrino_RFOB_control_v2\n# model_id=v2_Q2\n')
+            (folder/'teensy_raw_metadata.txt').write_text(
+                '# firmware=AK80_Leptrino_RFOB_control_v2\n# schema=RFOB002\n'
+                '# firmware_variant=AK80_Leptrino_RFOB_test_v2\n'
+                '# control_firmware_id=AK80_Leptrino_RFOB_control_v2\n'
+                '# control_implementation_id=trans_controller_manual_v2\n'
+                '# implementation_id=sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49\n'
+                '# estimator_implementation_id=sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49\n'
+                '# model_id=v2_Q2\n')
             out=folder/'control.csv'
             control.experiment.resync_folder(folder,output_path=out)
             with out.open() as stream: synced=list(csv.DictReader(line for line in stream if not line.startswith('#')))
@@ -186,12 +285,15 @@ class IntegrationTests(unittest.TestCase):
     def test_gui_settings_and_legacy_defaults(self):
         import tkinter as tk
         import experiment_gui_RFOB_control as ui
-        root=tk.Tk();root.withdraw()
+        try:
+            root=tk.Tk();root.withdraw()
+        except tk.TclError as exc:
+            self.skipTest('Tk runtime unavailable: '+str(exc).splitlines()[0])
         try:
             with patch.object(ui.gui.ExperimentGUI,'_action'):
                 screen=ui.ExperimentGUI(root)
             self.assertEqual(root.title(),'AK80 LuGre-RFOB Control Experiment')
-            self.assertEqual(screen.gain.get(),'0.1')
+            self.assertEqual(screen.gain.get(),'0.5')
             self.assertFalse(screen.feedback.get())
             self.assertEqual(screen.api.teensy_port,'COM4')
             self.assertEqual(screen.api.leptrino_port,'COM10')

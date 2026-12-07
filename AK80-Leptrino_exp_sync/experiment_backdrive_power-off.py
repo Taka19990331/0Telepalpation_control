@@ -393,7 +393,7 @@ class LepAcquisition:
         self.history=deque(maxlen=6000); self.tare_offset=(0.0,)*6; self.logging=False
         self.log_path=None; self.want_file=False; self.close_file=False
         self.error=None; self.rate=0.0; self.count=0; self.logged_count=0
-        self.last_sample_pc_ns=None; self.diagnostics={}
+        self.last_sample_pc_ns=None; self.last_valid_sample_pc_ns=None; self.diagnostics={}
         self.thread=threading.Thread(target=self._run,name='Leptrino acquisition',daemon=True); self.thread.start()
 
     def _run(self):
@@ -428,6 +428,7 @@ class LepAcquisition:
                     with self.lock: self.diagnostics=vars(sensor.diagnostics).copy()
                     if sample is None: continue
                     now=sample.time_pc_ns; last=now; count+=1
+                    with self.lock: self.last_valid_sample_pc_ns=now
                     if first is None: first=now
                     with self.lock:
                         self.history.append((sample.time_sensor_s,*sample.values)); self.count=count
@@ -498,6 +499,11 @@ class LepAcquisition:
 
     def snapshot(self):
         with self.lock: return list(self.history), self.rate, self.count, self.tare_offset, self.logging, self.logged_count, self.last_sample_pc_ns
+
+    def stream_status(self):
+        """Return receive freshness and file-write freshness separately."""
+        with self.lock:
+            return self.last_valid_sample_pc_ns, self.last_sample_pc_ns, self.logging, self.count, self.logged_count
 
     def experiment_diagnostics(self):
         with self.lock:
@@ -579,9 +585,15 @@ class Experiment:
                 self.rx_cv.wait(min(.1,max(0,deadline-time.monotonic())))
         raise TimeoutError('Teensy response timed out')
 
+    def _discard_stale_response(self,prefix):
+        with self.rx_cv:
+            self.rx_queue=deque((line,stamp) for line,stamp in self.rx_queue if not line.startswith(prefix))
+
     def _send(self,command,prefix,timeout=8):
         if self.ser is None: self.connect()
-        with self.write_lock: self.ser.write((command+'\n').encode('ascii')); self.ser.flush()
+        with self.write_lock:
+            self._discard_stale_response(prefix)
+            self.ser.write((command+'\n').encode('ascii')); self.ser.flush()
         return self._wait_line(lambda s:s.startswith(prefix),timeout)[0]
 
     def _disconnect_teensy(self):
@@ -643,9 +655,10 @@ class Experiment:
     def _send_with_timestamps(self,command,prefix,timeout=8):
         if self.ser is None: self.connect()
         with self.write_lock:
+            self._discard_stale_response(prefix)
             pc_write_ns=time.perf_counter_ns()
             self.ser.write((command+'\n').encode('ascii')); self.ser.flush()
-            line,pc_receive_timestamp_ns=self._wait_line(lambda s:s.startswith(prefix),timeout)
+        line,pc_receive_timestamp_ns=self._wait_line(lambda s:s.startswith(prefix),timeout)
         return line,pc_write_ns,pc_receive_timestamp_ns
 
     def _send_sync(self):

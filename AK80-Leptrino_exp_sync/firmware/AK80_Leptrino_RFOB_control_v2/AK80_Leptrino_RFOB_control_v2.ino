@@ -1,4 +1,4 @@
-// GUI-controlled AK80 zero-torque manual backdrive acquisition for Teensy 4.1.
+// LuGre-RFOB manual transparency and synchronized acquisition for Teensy 4.1.
 #include <Arduino.h>
 #include <IntervalTimer.h>
 #include <FlexCAN_T4.h>
@@ -12,6 +12,8 @@
 struct MotorFrame;
 struct MotorFeedback;
 enum Phase : uint32_t;
+enum RunState : uint32_t;
+enum class OperationMode : uint8_t;
 #include <stdint.h>
 #include <math.h>
 #include <float.h>
@@ -59,7 +61,7 @@ constexpr float KP_PD = 0.0f; // MIT torque mode: no position feedback.
 // about 0.628 Nm at one revolution/s. Initial tuning value only:
 // neither optimal tuning nor stability on the real machine is guaranteed.
 constexpr float KD_PD = 0.0f; // MIT torque mode: no velocity feedback.
-constexpr float TORQUE_LIMIT_NM = 15.0f; // Experiment limit; exceeding it ABORTS.
+constexpr float TORQUE_LIMIT_NM = 7.5f; // Shared MIT torque clamp for this controller.
 
 // AK80 profiles retain the requested legacy AK80-8 KV60 ranges;
 // AK60 uses the existing AK80_timer_test / Mode1_Motor3 profile.
@@ -69,6 +71,9 @@ constexpr float TORQUE_LIMIT_NM = 15.0f; // Experiment limit; exceeding it ABORT
 constexpr float POSITION_MIN_RAD = IS_60 ? -12.56f : -12.5f, POSITION_MAX_RAD = -POSITION_MIN_RAD;
 constexpr float VELOCITY_MAX_RAD_S = IS_60 ? 60.0f : 37.5f;
 constexpr float MIT_TORQUE_MAX_NM = IS_60 ? 12.0f : 32.0f; // Encoding range, NOT experiment limit.
+constexpr float POSITION_WRAP_RANGE_RAD = IS_60
+    ? (65536.0f * 0.1f * (3.14159265358979323846f / 180.0f))
+    : (POSITION_MAX_RAD - POSITION_MIN_RAD);
 // AK60 conversions copied from AK80_timer_test and integrated Mode1_Motor3.
 // Nominal estimate only, NOT an external torque sensor measurement.
 constexpr float AK60_POLE_PAIRS = 14.0f, AK60_GEAR_RATIO = 6.0f;
@@ -88,8 +93,7 @@ constexpr uint32_t MIN_REFERENCE_SAMPLES = 2;
 constexpr uint8_t ISR_PRIORITY = 96;
 constexpr uint32_t FEEDBACK_TIMEOUT_US = 20000, START_TIMEOUT_US = 500000;
 constexpr uint32_t STOP_TIMEOUT_US = 100000;
-constexpr float POSITION_JUMP_TOLERANCE_RAD = 0.05f;
-constexpr float POSITION_BOUNDARY_MARGIN_RAD = 0.05f;
+constexpr uint32_t COMMAND_IDLE_TIMEOUT_US = 150000;
 
 static_assert(SAMPLING_FREQUENCY_HZ > 0 && SAMPLING_FREQUENCY_HZ <= 1000000, "Invalid fs");
 constexpr double SAMPLING_PERIOD_S = 1.0 / SAMPLING_FREQUENCY_HZ;
@@ -165,6 +169,24 @@ inline constexpr uint32_t encode(float x, float low, float high, unsigned bits) 
 inline constexpr float decode(uint32_t x, float low, float high, unsigned bits) {
   return x * (high-low) / ((1u << bits) - 1) + low;
 }
+double previousWrappedPositionRad = 0.0;
+double unwrappedPositionRad = 0.0;
+double positionUnwrapOffsetRad = 0.0;
+bool positionUnwrapInitialized = false;
+inline double unwrapPosition(double wrappedPositionRad) {
+  if (!positionUnwrapInitialized) {
+    previousWrappedPositionRad = wrappedPositionRad;
+    unwrappedPositionRad = wrappedPositionRad;
+    positionUnwrapInitialized = true;
+    return unwrappedPositionRad;
+  }
+  float delta = wrappedPositionRad - previousWrappedPositionRad;
+  if (delta > POSITION_WRAP_RANGE_RAD * 0.5f) delta -= POSITION_WRAP_RANGE_RAD;
+  else if (delta < -POSITION_WRAP_RANGE_RAD * 0.5f) delta += POSITION_WRAP_RANGE_RAD;
+  unwrappedPositionRad += delta;
+  previousWrappedPositionRad = wrappedPositionRad;
+  return unwrappedPositionRad;
+}
 inline constexpr MotorFrame packRawCommand(uint32_t p, uint32_t v, uint32_t t) {
   MotorFrame f = {IS_60 ? ((8u<<8)|MOTOR_ID) : MOTOR_ID, IS_60, false, false, 8, {}};
   if (IS_60) {
@@ -238,16 +260,22 @@ struct ReferenceAverage {
 #include <IntervalTimer.h>
 #include <FlexCAN_T4.h>
 // Firmware-only safety settings. GUI cannot raise these bounds.
-constexpr float CONTROL_TORQUE_LIMIT_NM=1.0f, CONTROL_SLEW_NM_S=2.0f;
-constexpr float CONTROL_VELOCITY_LIMIT=5.0f, CONTROL_POSITION_LIMIT=6.0f;
-constexpr uint32_t GAIN_RAMP_MS=1000, KEEPALIVE_TIMEOUT_MS=2000, MANUAL_LIMIT_MS=30000;
-volatile float acqKr=0.1f;
-volatile bool acqFeedback=false, manualMode=false;
-volatile uint32_t lastKeepaliveUs=0, controlStartedUs=0;
+constexpr float INITIAL_KR=0.5f;
+constexpr float CONTROL_TORQUE_LIMIT_NM=7.5f, CONTROL_SLEW_NM_S=0.0f;
+constexpr float CONTROL_VELOCITY_LIMIT=0.0f, CONTROL_POSITION_LIMIT=0.0f; // Metadata only; no experiment-specific cutoff.
+constexpr uint32_t GAIN_RAMP_MS=1000, KEEPALIVE_TIMEOUT_MS=2000;
+constexpr uint32_t MANUAL_LIMIT_MS=0, MANUAL_FEEDBACK_LIMIT_MS=0; // Zero means unlimited.
+enum class OperationMode : uint8_t { NONE, ACQUISITION, MANUAL };
+volatile OperationMode operationMode=OperationMode::NONE;
+volatile float acqKr=INITIAL_KR, manualKr=INITIAL_KR;
+volatile bool acqFeedback=false, manualFeedback=false;
+volatile uint32_t lastKeepaliveUs=0;
 float previousControlTorque=0;
 bool krConfigured=false, feedbackConfigured=false;
 #include "rfob_sd_logger.h"
 #include "lugre_rfob.h"
+#include "trans_controller.h"
+TransController transController;
 LuGreRFOB<float> estimator;
 static uint64_t estimatorTotalUs=0, controlTotalUs=0;
 static uint32_t estimatorCalls=0, estimatorMaxUs=0, estimatorFaults=0;
@@ -295,6 +323,10 @@ uint32_t communicationProbeStartedUs=0, nextCommunicationAttemptMs=0;
 bool communicationStatusReported=false, lastReportedCommunicationOnline=false;
 volatile uint32_t controlTick=0; uint32_t stopStage=0;
 ReferenceAverage referenceAverage; uint32_t sweepStartTick=0;
+float sessionStartPositionRad=NAN;
+float lastTauExtHatNm=0, lastVelocityHatRadS=0, lastFrictionHatNm=0, lastUnlimitedTorqueNm=0;
+float lastRequestedTorqueNm=0, lastMitTorqueNm=0;
+bool lastTorqueSaturated=false, lastTorqueSlewLimited=false;
 bool controlling(){return runState==AVERAGING||runState==RUNNING;}
 bool zeroSent=false;
 float holdDeg=NAN;
@@ -341,27 +373,15 @@ void processReceivedFrame(const CAN_message_t &m) {
   if (!decoded.valid) { ++rxRejectedCount; return; }
   ++rxValidCount;
   Feedback next = {};
-  next.positionRad=decoded.positionRad; next.speedRadS=decoded.speedRadS;
+  next.positionRad=float(unwrapPosition(decoded.positionRad)-positionUnwrapOffsetRad);
+  next.speedRadS=decoded.speedRadS;
   next.torqueEstimateNm=decoded.torqueEstimateNm; next.raw=decoded.raw;
   // Both torque fields are internal estimates, never external sensor readings.
   next.rxUs=now; next.sequence=feedback.sequence+1; next.error=decoded.error;
   if (next.error) rxFault = MOTOR_ERROR;
-  // NO 360-degree or 25-rad unwrapping: actual firmware wrap is unknown.
-  // Within the encoded multi-turn range raw position is used directly. Refuse
-  // boundary approach or a nonphysical jump rather than invent a revolution.
-  if (next.positionRad <= POSITION_MIN_RAD + POSITION_BOUNDARY_MARGIN_RAD ||
-      next.positionRad >= POSITION_MAX_RAD - POSITION_BOUNDARY_MARGIN_RAD)
-    rxFault = POSITION_INVALID;
-  if (feedback.sequence) {
-    const float bound = VELOCITY_MAX_RAD_S * ((now - feedback.rxUs) * 1e-6f) +
-                        POSITION_JUMP_TOLERANCE_RAD;
-    if (fabsf(next.positionRad - feedback.positionRad) > bound) rxFault = POSITION_INVALID;
-  }
   feedback = next;
   if (runState == IDLE && communicationProbing && communicationValidFrames < UINT32_MAX)
     ++communicationValidFrames;
-  if (runState == AVERAGING && (controlTick % (PRE_STEPS+STEPS+POST_STEPS)) < PRE_STEPS && rxFault == COMPLETE &&
-      !referenceAverage.observe(next.positionRad, next.sequence)) rxFault = REFERENCE_INVALID;
   __asm__ volatile("dmb" ::: "memory");
 }
 
@@ -520,9 +540,10 @@ void controlISR() {
     return;
   }
   if (experimentActive && runState != STOPPING && runState != STOPPED &&
-      ((manualMode && (entry-controlStartedUs >= MANUAL_LIMIT_MS*1000UL || !Serial)) ||
-       (!manualMode && entry-lastKeepaliveUs >= KEEPALIVE_TIMEOUT_MS*1000UL))) {
-    acqFeedback=false;
+      ((operationMode==OperationMode::MANUAL &&
+        !Serial) ||
+       (operationMode==OperationMode::ACQUISITION && entry-lastKeepaliveUs >= KEEPALIVE_TIMEOUT_MS*1000UL))) {
+    acqFeedback=false; manualFeedback=false; transController.faultStop();
     stopBeforeSample(CONTROL_DEADLINE,entry); return;
   }
   if (userStopRequested) { userStopRequested = false; stopBeforeSample(USER_ABORT, entry); return; }
@@ -540,10 +561,6 @@ void controlISR() {
   if (runState == STOPPING) { serviceStop(entry); return; }
   if (NO_MOTOR_TEST) {
     simulateFeedback(entry, controlTick);
-    if (runState == AVERAGING && (controlTick % (PRE_STEPS+STEPS+POST_STEPS)) < PRE_STEPS &&
-        !referenceAverage.observe(feedback.positionRad, feedback.sequence)) {
-      stopBeforeSample(REFERENCE_INVALID, entry); return;
-    }
   }
   if (runState == WAIT_FEEDBACK) {
     if (entry - waitStartedUs >= START_TIMEOUT_US) { beginStop(START_TIMEOUT, entry); return; }
@@ -559,11 +576,7 @@ void controlISR() {
     // Capture initial position under zero commanded torque; no homing/PD here.
     previousTickUs = entry;
     controlTick = 0; sweepStartTick = PRE_STEPS;
-    referenceAverage.reset();
-    // The first B interval starts at this timestamp; each fresh response is counted once.
-    if (NO_MOTOR_TEST && !referenceAverage.observe(feedback.positionRad, feedback.sequence)) {
-      beginStop(REFERENCE_INVALID, entry); return;
-    }
+    sessionStartPositionRad=feedback.positionRad;
     runState = AVERAGING;
   }
   const Feedback fb = feedback; // Same-priority ISR snapshot, never a mixed frame.
@@ -585,22 +598,39 @@ void controlISR() {
     estimatorTotalUs+=estimateUs; ++estimatorCalls;
     if (estimateUs>estimatorMaxUs) estimatorMaxUs=estimateUs;
     if (estimate.fault) ++estimatorFaults;
-    const bool feedbackEnabled=acqFeedback;
-    const float effectiveKr=feedbackEnabled ? acqKr*fminf(1.0f,float(entry-controlStartedUs)/(GAIN_RAMP_MS*1000.0f)) : 0;
-    const float unlimited=estimate.fault ? 0 : effectiveKr*estimate.torque;
-    const float limited=fmaxf(-CONTROL_TORQUE_LIMIT_NM,fminf(CONTROL_TORQUE_LIMIT_NM,unlimited));
-    const float step=CONTROL_SLEW_NM_S*0.0005f;
-    float requested=(!feedbackEnabled || estimate.fault) ? 0 : fmaxf(previousControlTorque-step,fminf(previousControlTorque+step,limited));
+    if (estimate.fault) transController.faultStop();
+    const bool feedbackEnabled=(operationMode==OperationMode::MANUAL) ? manualFeedback : acqFeedback;
+    TransControllerOutput control{};
+    if (feedbackEnabled && !estimate.fault) control=transController.update(estimate.torque);
+    else if (feedbackEnabled && estimate.fault) control.fault=true;
+    const float effectiveKr=control.effectiveKr;
+    const float unlimited=control.unlimitedTorqueNm;
+    float requested=feedbackEnabled && !estimate.fault && !control.fault ? control.limitedTorqueNm : 0.0f;
     if (!isfinite(requested) || !isfinite(unlimited) || !isfinite(fb.positionRad) || !isfinite(fb.speedRadS) ||
-        fabsf(fb.speedRadS)>CONTROL_VELOCITY_LIMIT || fabsf(fb.positionRad)>CONTROL_POSITION_LIMIT ||
-        (!manualMode && !BackdriveSDLogger::isRecording())) {
-      acqFeedback=false; stopBeforeSample(NONFINITE_CONTROL,entry); return;
+        control.fault ||
+        (operationMode==OperationMode::ACQUISITION &&
+         (!BackdriveSDLogger::isRecording() || BackdriveSDLogger::dropped()!=0))) {
+      acqFeedback=false; manualFeedback=false; transController.faultStop();
+      stopBeforeSample(NONFINITE_CONTROL,entry); return;
     }
-    if (!sendTorque(requested)) { txFailPoint=5; beginStop(TX_FAILED,entry); return; }
+    const uint32_t pCode=encode(0,POSITION_MIN_RAD,POSITION_MAX_RAD,16);
+    const uint32_t vCode=encode(0,-VELOCITY_MAX_RAD_S,VELOCITY_MAX_RAD_S,12);
+    const uint16_t torqueCode=transTorqueCode(requested,CONTROL_TORQUE_LIMIT_NM);
+    const MotorFrame outputFrame=packRawCommand(pCode,vCode,torqueCode);
+    const float quantized=transTorqueFromCode(torqueCode);
+    CAN_message_t canOut={}; canOut.id=outputFrame.id; canOut.flags.extended=outputFrame.extended;
+    canOut.len=outputFrame.len; memcpy(canOut.buf,outputFrame.data,8);
+    if (!sendFrame(canOut)) { txFailPoint=5; beginStop(TX_FAILED,entry); return; }
+    requested=quantized;
+    lastTauExtHatNm=estimate.torque; lastVelocityHatRadS=estimate.velocity; lastFrictionHatNm=estimate.friction;
+    lastUnlimitedTorqueNm=unlimited; lastRequestedTorqueNm=control.limitedTorqueNm;
+    lastMitTorqueNm=quantized; lastTorqueSaturated=control.saturated;
+    lastTorqueSlewLimited=control.slewLimited;
     previousControlTorque=requested;
     ++backdriveControlCycles;
     if (!haveBackdriveSample) { firstSampleTimestampUs=entry; haveBackdriveSample=true; }
     lastSampleTimestampUs=entry;
+    if (operationMode==OperationMode::ACQUISITION) {
     BackdriveSDLogger::LogSample r{};
     r.timestampUs=entry; r.chirpIndex=0; r.phase=0;
     r.feedbackRxTimestampUs=fb.rxUs; r.feedbackSequence=fb.sequence;
@@ -611,10 +641,11 @@ void controlISR() {
     r.tauFrictionHatNm=estimate.friction; r.estimatorExecutionTimeUs=estimateUs;
     r.estimatorFault=estimate.fault?1:0;
     r.effectiveKr=effectiveKr; r.torqueUnlimitedNm=unlimited;
-    r.mitEncodedTorqueNm=decode(encode(requested,-MIT_TORQUE_MAX_NM,MIT_TORQUE_MAX_NM,12),-MIT_TORQUE_MAX_NM,MIT_TORQUE_MAX_NM,12);
-    r.rfobFeedbackEnabled=feedbackEnabled; r.torqueSaturated=limited!=unlimited;
-    r.torqueSlewLimited=requested!=limited;
+    r.mitEncodedTorqueNm=requested;
+    r.rfobFeedbackEnabled=feedbackEnabled; r.torqueSaturated=control.saturated;
+    r.torqueSlewLimited=control.slewLimited;
     BackdriveSDLogger::push(r);
+    }
     ++controlTick;
     if (estimate.fault) beginStop(NONFINITE_CONTROL,micros());
     if (micros()-entry >= PERIOD_US) beginStop(CONTROL_DEADLINE, micros());
@@ -652,13 +683,15 @@ void reportStoppedRun() {
   const uint32_t finalFirst=firstSampleTimestampUs, finalLast=lastSampleTimestampUs;
   const uint32_t finalCanErrors=canErrorEvents, finalAckErrors=canAckErrorEvents;
   const uint32_t finalTxErrors=canTxErrorCount, finalRxErrors=canRxErrorCount;
-  const bool requestedNormalEnd=backdriveAcquisition && endRequested && finalStatus==USER_ABORT &&
+  const bool acquisitionMode=operationMode==OperationMode::ACQUISITION;
+  const bool manualSession=operationMode==OperationMode::MANUAL;
+  const bool requestedNormalEnd=acquisitionMode && endRequested && finalStatus==USER_ABORT &&
       !restartLocked && (finalStopFlags & (1|2|4|8)) == (1|2|4|8);
-  const bool sdSaved=backdriveAcquisition &&
+  const bool sdSaved=acquisitionMode &&
       BackdriveSDLogger::stop(requestedNormalEnd?COMPLETE:finalStatus,micros());
-  const uint32_t finalGenerated=BackdriveSDLogger::attempted();
-  const uint32_t finalRecorded=BackdriveSDLogger::recorded();
-  const uint32_t finalDropped=BackdriveSDLogger::dropped();
+  const uint32_t finalGenerated=acquisitionMode?BackdriveSDLogger::attempted():0;
+  const uint32_t finalRecorded=acquisitionMode?BackdriveSDLogger::recorded():0;
+  const uint32_t finalDropped=acquisitionMode?BackdriveSDLogger::dropped():0;
   const bool normalEnd=requestedNormalEnd && sdSaved && finalGenerated==finalRecorded && finalDropped==0;
   Serial.print("RFOB_TIMING,ESTIMATOR_CALLS,"); Serial.print(estimatorCalls);
   Serial.print(",ESTIMATOR_MEAN_US,"); Serial.print(estimatorCalls?double(estimatorTotalUs)/estimatorCalls:0,6);
@@ -692,7 +725,7 @@ void reportStoppedRun() {
   if (restartLocked) Serial.println("STOP_UNCONFIRMED; POWER_OFF_AND_CHECK_BUS");
   if (IS_60 && !NO_MOTOR_TEST)
     Serial.println("AK60_STOP_IS_ZERO_TORQUE_KEEPALIVE_NOT_MODE_EXIT");
-  if (backdriveAcquisition) {
+  if (acquisitionMode) {
     Serial.print("ACQUISITION_RESULT,"); Serial.print(normalEnd ? "NORMAL" : (endRequested ? "FAULT" : "ABORT"));
     Serial.print(",STATUS,"); Serial.print(normalEnd?COMPLETE:finalStatus); Serial.print(",STOP_FLAGS,"); Serial.print(finalStopFlags);
     Serial.print(",CONTROL_CYCLES,"); Serial.print(finalCycles); Serial.print(",GENERATED,"); Serial.print(finalGenerated);
@@ -704,8 +737,15 @@ void reportStoppedRun() {
     Serial.print(",TX_ERRORS,"); Serial.print(finalTxErrors); Serial.print(",RX_ERRORS,"); Serial.println(finalRxErrors);
     backdriveAcquisition=false;
     experimentActive=false;
-    acqFeedback=false; acqKr=0.1f; manualMode=false; krConfigured=feedbackConfigured=false;
-    endRequested=false;
+    acqFeedback=false; acqKr=INITIAL_KR; manualFeedback=false; manualKr=INITIAL_KR;
+    transController.reset(); krConfigured=feedbackConfigured=false;
+    endRequested=false; operationMode=OperationMode::NONE;
+  } else if (manualSession) {
+    manualFeedback=false; transController.setFeedback(false); transController.reset();
+    operationMode=OperationMode::NONE; backdriveAcquisition=false; experimentActive=false;
+    Serial.print("MANUAL_STOPPED,STATUS,"); Serial.print(finalStatus);
+    Serial.print(",STOP_FLAGS,"); Serial.println(finalStopFlags);
+    Serial.println(restartLocked?"STOP_UNCONFIRMED; POWER_OFF_AND_CHECK_BUS":"STOP_CONFIRMED");
   } else if (experimentActive && status == COMPLETE) {
     completedChirps=CYCLE_COUNT;
     Serial.print("CHIRP_DONE,"); Serial.print(completedChirps); Serial.print('/');
@@ -810,7 +850,6 @@ void setup() {
   Serial.begin(115200);
   const uint32_t started = millis();
   while (!Serial && millis()-started < 5000) {}
-  BackdriveSDLogger::begin();
   if (!NO_MOTOR_TEST) {
     canReady = setupCAN();
   }
@@ -823,13 +862,74 @@ void setup() {
   Serial.print(",ID,");
   Serial.println(MOTOR_ID);
   Serial.println(timerReady && (NO_MOTOR_TEST || canReady)
-      ? "READY: INIT_ACQUISITION, END_ACQUISITION, ABORT, STATUS, SYNC"
+      ? "READY: S, ON, OFF, KR <finite value>, STATUS, X, ABORT, HELP; ACQ_CONFIG, INIT_ACQUISITION, END_ACQUISITION, SYNC"
       : "ERROR,CAN_OR_TIMER_INIT");
 }
 
-void handleCommand(const String &command) {
-  if (command == "ACQ_CONFIG") {
-    Serial.print("ACQ_CONFIG,firmware,AK80_Leptrino_RFOB_control_v2,model_id,v2_Q2,parameter_sha256,9700a1e46f4f42197f04cf513ebe4f2690320ae7a785220573ebbc4039458323,schema,RFOB002,kr,");
+const char* modeName(OperationMode mode) {
+  return mode==OperationMode::MANUAL?"MANUAL":mode==OperationMode::ACQUISITION?"ACQUISITION":"NONE";
+}
+const char* runStateName(RunState state) {
+  switch(state) { case IDLE:return "IDLE"; case WAIT_FEEDBACK:return "WAIT_FEEDBACK";
+    case AVERAGING:return "RUNNING"; case RUNNING:return "RUNNING"; case STOPPING:return "STOPPING";
+    case STOPPED:return "STOPPED"; }
+  return "UNKNOWN";
+}
+bool beginControlSession(OperationMode mode) {
+  if(mode==OperationMode::NONE || !timerReady || restartLocked || runState!=IDLE ||
+     experimentActive || (!communicationOnline && !NO_MOTOR_TEST) || (!canReady && !NO_MOTOR_TEST)) return false;
+  noInterrupts();
+  operationMode=mode;
+  backdriveAcquisition=true;
+  experimentActive=true;
+  positionUnwrapOffsetRad=unwrappedPositionRad;
+  feedback.positionRad=0.0f;
+  manualFeedback=false;
+  transController.reset();
+  const float gain=mode==OperationMode::MANUAL?manualKr:acqKr;
+  transController.setGain(gain);
+  acqFeedback=mode==OperationMode::ACQUISITION && acqFeedback;
+  if(acqFeedback) transController.setFeedback(true);
+  lastKeepaliveUs=micros();
+  previousControlTorque=0; sessionStartPositionRad=NAN;
+  startRequested=true; userStopRequested=false; endRequested=false;
+  status=COMPLETE; stopFlags=0; stopStage=0;
+  estimator.reset();
+  estimatorTotalUs=controlTotalUs=0;
+  estimatorCalls=estimatorMaxUs=estimatorFaults=0;
+  controlCalls=controlMaxUs=controlOverruns=0;
+  backdriveControlCycles=0;
+  firstSampleTimestampUs=lastSampleTimestampUs=0; haveBackdriveSample=false;
+  lastTauExtHatNm=lastVelocityHatRadS=lastFrictionHatNm=lastUnlimitedTorqueNm=0;
+  lastRequestedTorqueNm=lastMitTorqueNm=0;
+  lastTorqueSaturated=lastTorqueSlewLimited=false;
+  interrupts();
+  return true;
+}
+
+bool parseKrArgument(const String &command, const char *prefix, float &value) {
+  const size_t prefixLength=strlen(prefix);
+  if(command.length()<=prefixLength || command[prefixLength]!=' ') return false;
+  const char *start=command.c_str()+prefixLength+1; char *end=nullptr;
+  const float parsed=strtof(start,&end);
+  if(end==start || !isfinite(parsed)) return false;
+  while(*end==' ' || *end=='\t') ++end;
+  if(*end) return false;
+  value=parsed; return true;
+}
+
+void handleCommand(String command) {
+  command.trim();
+  command.toUpperCase();
+  if(command=="HELP") {
+    Serial.println("MANUAL: S, ON, OFF, KR <finite value>, STATUS, X, ABORT, HELP");
+    Serial.println("ACQUISITION: INIT_ACQUISITION; ON, OFF, KR <finite value>, STATUS while running; END_ACQUISITION to save and stop");
+    Serial.println("ACQUISITION SETUP: ACQ_KR <finite value>, ACQ_RFOB <0|1>, ACQ_CONFIG, KEEPALIVE, SYNC");
+  } else if (command == "ACQ_CONFIG") {
+    Serial.print("ACQ_CONFIG,firmware,AK80_Leptrino_RFOB_control_v2,control_firmware_id,AK80_Leptrino_RFOB_control_v2,control_implementation_id,");
+    Serial.print(RFOB_CONTROL_IMPLEMENTATION_ID); Serial.print(",estimator_implementation_id,");
+    Serial.print(RFOB_ESTIMATOR_IMPLEMENTATION_ID);
+    Serial.print(",model_id,v2_Q2,parameter_sha256,9700a1e46f4f42197f04cf513ebe4f2690320ae7a785220573ebbc4039458323,schema,RFOB002,kr,");
     Serial.print(acqKr,9); Serial.print(",feedback,"); Serial.print(acqFeedback?1:0);
     Serial.print(",torque_limit_nm,"); Serial.print(CONTROL_TORQUE_LIMIT_NM,9);
     Serial.print(",slew_nm_s,"); Serial.print(CONTROL_SLEW_NM_S,9);
@@ -838,84 +938,144 @@ void handleCommand(const String &command) {
     Serial.print(",position_limit_rad,"); Serial.print(CONTROL_POSITION_LIMIT,9);
     Serial.print(",keepalive_ms,"); Serial.print(KEEPALIVE_TIMEOUT_MS);
     Serial.print(",manual_limit_ms,"); Serial.print(MANUAL_LIMIT_MS);
+    Serial.print(",manual_feedback_limit_ms,"); Serial.print(MANUAL_FEEDBACK_LIMIT_MS);
     Serial.print(",feedback_timeout_us,"); Serial.print(FEEDBACK_TIMEOUT_US);
     Serial.print(",control_gap_us,"); Serial.print(MAX_CONTROL_GAP_US);
     Serial.print(",period_us,500,kp,0,kd,0,mode,");
-    Serial.println(experimentActive ? (manualMode?"MANUAL":"ACQUISITION") : "IDLE");
+    Serial.println(operationMode==OperationMode::NONE?"IDLE":modeName(operationMode));
   } else if (command == "KEEPALIVE") {
-    lastKeepaliveUs=micros(); Serial.println("ACK,KEEPALIVE");
+    if(operationMode==OperationMode::ACQUISITION) lastKeepaliveUs=micros();
+    Serial.println("ACK,KEEPALIVE");
   } else if (command.startsWith("ACQ_KR ")) {
-    if (experimentActive || runState!=IDLE) { Serial.println("ERROR,NOT_IDLE"); return; }
-    const char* text=command.c_str()+7; char* end=nullptr;
-    const float value=strtof(text,&end);
-    if (end==text || *end || !isfinite(value) || value<0 || value>1) { Serial.println("ERROR,INVALID_KR"); return; }
-    acqKr=value; krConfigured=true; Serial.println("ACK,ACQ_KR");
+    float value;
+    if (!parseKrArgument(command,"ACQ_KR",value)) { Serial.println("ERROR,INVALID_KR"); return; }
+    if(operationMode==OperationMode::ACQUISITION && experimentActive &&
+       runState!=STOPPING && runState!=STOPPED) {
+      noInterrupts(); acqKr=value; transController.setGain(value); interrupts();
+    } else if(operationMode==OperationMode::NONE && !experimentActive && runState==IDLE) {
+      acqKr=value; krConfigured=true;
+    } else { Serial.println("ERROR,NOT_IDLE"); return; }
+    Serial.println("ACK,ACQ_KR");
   } else if (command=="ACQ_RFOB 0" || command=="ACQ_RFOB 1") {
-    if (experimentActive || runState!=IDLE) { Serial.println("ERROR,NOT_IDLE"); return; }
-    acqFeedback=command.endsWith("1"); feedbackConfigured=true; Serial.println("ACK,ACQ_RFOB");
-  } else if (command=="MANUAL_START") {
-    if (experimentActive || runState!=IDLE || !krConfigured || !feedbackConfigured || !communicationOnline) { Serial.println("ERROR,NOT_READY"); return; }
-    manualMode=true; handleCommand(String("INIT_ACQUISITION"));
-    if (!experimentActive) manualMode=false;
-  } else if (command=="STOP" || command=="RFOB_OFF") {
-    acqFeedback=false; handleCommand(String("ABORT"));
+    const bool enable=command.endsWith("1");
+    if(operationMode==OperationMode::ACQUISITION && experimentActive &&
+       runState!=STOPPING && runState!=STOPPED) {
+      if(enable && (!communicationOnline || !canReady || rxFault!=COMPLETE || transController.faulted())) {
+        Serial.println("ERROR,NOT_READY"); return;
+      }
+      noInterrupts(); acqFeedback=enable; transController.setFeedback(enable); previousControlTorque=0; interrupts();
+    } else if(operationMode==OperationMode::NONE && !experimentActive && runState==IDLE) {
+      acqFeedback=enable; feedbackConfigured=true;
+    } else { Serial.println("ERROR,NOT_IDLE"); return; }
+    Serial.println("ACK,ACQ_RFOB");
+  } else if (command=="S") {
+    if (!beginControlSession(OperationMode::MANUAL)) { Serial.println("ERROR,NOT_READY"); return; }
+    Serial.println("MANUAL_ACCEPTED");
+  } else if (command=="ON") {
+    if((operationMode!=OperationMode::MANUAL && operationMode!=OperationMode::ACQUISITION) ||
+       !experimentActive || runState==STOPPING || runState==STOPPED ||
+       !communicationOnline || !canReady || rxFault!=COMPLETE || transController.faulted()) {
+      Serial.println("ERROR,NOT_READY"); return;
+    }
+    noInterrupts();
+    if(operationMode==OperationMode::MANUAL) manualFeedback=true; else acqFeedback=true;
+    transController.setFeedback(true); interrupts();
+    Serial.println("ACK,ON");
+  } else if (command=="OFF") {
+    if(operationMode!=OperationMode::MANUAL && operationMode!=OperationMode::ACQUISITION) { Serial.println("ERROR,NO_CONTROL_SESSION"); return; }
+    noInterrupts();
+    if(operationMode==OperationMode::MANUAL) manualFeedback=false; else acqFeedback=false;
+    transController.setFeedback(false); previousControlTorque=0; interrupts();
+    Serial.println("ACK,OFF");
+  } else if (command.startsWith("KR")) {
+    float value;
+    if(!parseKrArgument(command,"KR",value)) { Serial.println("ERROR,INVALID_KR"); return; }
+    if((operationMode!=OperationMode::MANUAL && operationMode!=OperationMode::ACQUISITION) ||
+       !experimentActive || runState==STOPPING || runState==STOPPED) {
+      Serial.println("ERROR,NO_CONTROL_SESSION"); return;
+    }
+    noInterrupts();
+    if(operationMode==OperationMode::MANUAL) manualKr=value; else acqKr=value;
+    transController.setGain(value);
+    interrupts();
+    Serial.println("ACK,KR");
+  } else if (command=="X") {
+    if(operationMode!=OperationMode::MANUAL || !experimentActive) { Serial.println("ERROR,NO_MANUAL_SESSION"); return; }
+    noInterrupts(); manualFeedback=false; transController.setFeedback(false); previousControlTorque=0;
+    userStopRequested=true; interrupts();
+    Serial.println("STOP_REQUEST_ACCEPTED");
   } else if (command == "SYNC") {
-    const uint32_t syncTimestampUs = micros();
-    Serial.print("SYNC,"); Serial.println(syncTimestampUs);
+    const uint32_t syncTimestampUs = micros(); Serial.print("SYNC,"); Serial.println(syncTimestampUs);
   } else if (command == "STATUS") {
-    Serial.print("STATUS,"); Serial.print("ACTIVE,"); Serial.print(experimentActive ? 1 : 0);
+    Feedback fb; float qstart,tau,velocityHat,friction,unlimited,requested,mit,kr,effective;
+    bool enabled,saturated,slew,estimatorError;
+    noInterrupts(); fb=feedback; qstart=sessionStartPositionRad; tau=lastTauExtHatNm; velocityHat=lastVelocityHatRadS;
+    friction=lastFrictionHatNm; unlimited=lastUnlimitedTorqueNm; requested=lastRequestedTorqueNm;
+    mit=lastMitTorqueNm; kr=operationMode==OperationMode::MANUAL?manualKr:acqKr;
+    effective=transController.effectiveKr(); enabled=operationMode==OperationMode::MANUAL?manualFeedback:acqFeedback;
+    saturated=lastTorqueSaturated; slew=lastTorqueSlewLimited; estimatorError=transController.faulted();
+    interrupts();
+    const uint32_t age=fb.sequence?micros()-fb.rxUs:UINT32_MAX;
+    Serial.print("STATUS,ACTIVE,"); Serial.print(experimentActive?1:0);
     Serial.print(",DONE,"); Serial.print(completedChirps);
-    Serial.print(",RUNNING,"); Serial.print(controlling() || runState == WAIT_FEEDBACK ? 1 : 0);
-    Serial.print(",COMM,"); Serial.print(communicationOnline ? 1 : 0);
+    Serial.print(",RUNNING,"); Serial.print(controlling() || runState==WAIT_FEEDBACK?1:0);
+    Serial.print(",COMM,"); Serial.print(communicationOnline?1:0);
     Serial.print(",FAULT,"); Serial.print(status); Serial.print(",QUEUE_OVERRUNS,");
-    Serial.print(BackdriveSDLogger::dropped()); Serial.print(",SD_DROPPED,");
-    Serial.print(BackdriveSDLogger::dropped()); Serial.print(",MOTOR,"); Serial.print(MOTOR_SELECT);
-    Serial.print(",CAN,"); Serial.print(CAN_PORT_NUMBER); Serial.print(",ID,"); Serial.println(MOTOR_ID);
+    Serial.print(operationMode==OperationMode::MANUAL?0:BackdriveSDLogger::dropped());
+    Serial.print(",SD_DROPPED,"); Serial.print(operationMode==OperationMode::MANUAL?0:BackdriveSDLogger::dropped());
+    Serial.print(",MOTOR,"); Serial.print(MOTOR_SELECT); Serial.print(",CAN,"); Serial.print(CAN_PORT_NUMBER); Serial.print(",ID,"); Serial.println(MOTOR_ID);
+    Serial.print("DETAIL,MODE,"); Serial.print(modeName(operationMode)); Serial.print(",RUN_STATE,"); Serial.print(runStateName(runState));
+    Serial.print(",MODEL,v2_Q2,FEEDBACK,"); Serial.print(enabled?1:0); Serial.print(",KR,"); Serial.print(kr,6);
+    Serial.print(",KR_EFFECTIVE,"); Serial.print(effective,6); Serial.print(",POSITION,"); Serial.print(fb.positionRad,6);
+    Serial.print(",Q_START,"); Serial.print(qstart,6); Serial.print(",SPEED,"); Serial.print(fb.speedRadS,6);
+    Serial.print(",VELOCITY_HAT,"); Serial.print(velocityHat,6);
+    Serial.print(",AK_TORQUE_ESTIMATE,"); Serial.print(fb.torqueEstimateNm,6); Serial.print(",TAU_FRICTION_HAT,"); Serial.print(friction,6);
+    Serial.print(",TAU_EXT_HAT,"); Serial.print(tau,6); Serial.print(",UNLIMITED_TORQUE,"); Serial.print(unlimited,6);
+    Serial.print(",REQUESTED_TORQUE,"); Serial.print(requested,6); Serial.print(",MIT_TORQUE,"); Serial.print(mit,6);
+    Serial.print(",SATURATED,"); Serial.print(saturated?1:0); Serial.print(",SLEW_LIMITED,"); Serial.print(slew?1:0);
+    Serial.print(",CAN_AGE_US,"); Serial.print(age); Serial.print(",CAN_FRESH,"); Serial.print(age<=FEEDBACK_TIMEOUT_US?1:0);
+    Serial.print(",FAULT_STATE,"); Serial.print(status); Serial.print(",ESTIMATOR_FAULT,"); Serial.print(estimatorError?1:0);
+    Serial.print(",CONTROL_OVERRUNS,"); Serial.print(controlOverruns); Serial.print(",SD_LOGGING,"); Serial.println(BackdriveSDLogger::isRecording()?1:0);
   } else if (command == "INIT_ACQUISITION") {
-    if (runState != IDLE || !communicationOnline || restartLocked || experimentActive) {
+    if (operationMode!=OperationMode::NONE || runState!=IDLE || !communicationOnline || restartLocked || experimentActive) {
       Serial.println("ERROR,NOT_READY"); return;
     }
     if (!krConfigured || !feedbackConfigured) { Serial.println("ERROR,CONFIG_REQUIRED"); return; }
-    if (!manualMode && !BackdriveSDLogger::beginLog(micros(),BackdriveSDLogger::getRtcEpoch())) {
+    if (!BackdriveSDLogger::begin() || !BackdriveSDLogger::beginLog(micros(),BackdriveSDLogger::getRtcEpoch())) {
       Serial.println("ERROR,SD_LOG_PREPARE"); return;
     }
     krConfigured=feedbackConfigured=false;
-    previousControlTorque=0; controlStartedUs=lastKeepaliveUs=micros();
-    estimator.reset();
-    estimatorTotalUs=controlTotalUs=0;
-    estimatorCalls=estimatorMaxUs=estimatorFaults=0;
-    controlCalls=controlMaxUs=controlOverruns=0;
-    completedChirps=0;
-    backdriveControlCycles=0;
-    firstSampleTimestampUs=lastSampleTimestampUs=0; haveBackdriveSample=false;
-    backdriveAcquisition=true;
-    experimentActive=true;
-    startRequested=true; userStopRequested=false; endRequested=false;
+    if(!beginControlSession(OperationMode::ACQUISITION)) {
+      BackdriveSDLogger::stop(NONFINITE_CONTROL,micros()); Serial.println("ERROR,NOT_READY"); return;
+    }
     Serial.println("ACQUISITION_ACCEPTED");
+  } else if (command=="MANUAL_START" || command=="STOP" || command=="RFOB_OFF") {
+    Serial.println("ERROR,USE_S_ON_OFF_X");
   } else if (command == "START_CHIRP") {
     Serial.println("ERROR,CHIRP_DISABLED_IN_BACKDRIVE_ACQUISITION");
   } else if (command == "ABORT") {
-    acqFeedback=false;
+    noInterrupts();
+    manualFeedback=false; acqFeedback=false; transController.faultStop();
     endRequested=false;
-    if (backdriveAcquisition && runState != IDLE) {
-      startRequested=false;
-      userStopRequested=true;
-    } else if (backdriveAcquisition) {
+    if (backdriveAcquisition && runState != IDLE && runState != STOPPED) {
+      startRequested=false; userStopRequested=true;
+    } else if (backdriveAcquisition && runState==IDLE) {
       startRequested=false; status=USER_ABORT; stopFlags=15; runState=STOPPED;
-    } else {
+    } else if (operationMode==OperationMode::NONE) {
       experimentActive=false;
     }
-    Serial.println("EXPERIMENT_ABORTED");
+    interrupts();
+    Serial.println("ABORT_ACCEPTED");
   } else if (command == "END_ACQUISITION") {
-    if (!experimentActive || !backdriveAcquisition) {
+    if (!experimentActive || operationMode!=OperationMode::ACQUISITION) {
       Serial.println("ERROR,NO_ACTIVE_ACQUISITION"); return;
     }
     if (runState == IDLE && startRequested) {
-      // Preserve and finalize a valid empty run if END races the start ISR.
       startRequested=false; status=USER_ABORT; stopFlags=15; runState=STOPPED;
     }
-    endRequested=true;
+    endRequested=true; acqFeedback=false; transController.setFeedback(false);
     if(runState!=STOPPED) userStopRequested=true;
+    Serial.println("STOP_REQUEST_ACCEPTED");
   } else if (command.length() > 0) {
     Serial.println("ERROR,UNKNOWN_COMMAND");
   }
@@ -923,15 +1083,27 @@ void handleCommand(const String &command) {
 
 void loop() {
   static String command;
+  static uint32_t lastCommandByteUs=0;
   while (Serial.available()) {
-    const char c=Serial.read();
-    if (SDlog::consumeCommandByte(c,BackdriveSDLogger::FIRMWARE_ID,
+    const char raw=Serial.read();
+    const char c=(raw>='a' && raw<='z') ? char(raw-'a'+'A') : raw;
+    if (operationMode==OperationMode::NONE && runState==IDLE &&
+        SDlog::consumeCommandByte(c,BackdriveSDLogger::FIRMWARE_ID,
         BackdriveSDLogger::SCHEMA_ID,BackdriveSDLogger::fetch)) continue;
-    if (c=='\n' || c=='\r') { if (command.length() > 0) { handleCommand(command); command=""; } }
-    else if (command.length()<64) command += c;
-    else command="";
+    if (c=='\n' || c=='\r') {
+      if (command.length() > 0) { handleCommand(command); command=""; }
+      lastCommandByteUs=0;
+    }
+    else if (command.length()<64) { command += c; lastCommandByteUs=micros(); }
+    else { command=""; lastCommandByteUs=0; }
   }
-  BackdriveSDLogger::service();
+  // Serial Monitor configurations without a line ending still dispatch a
+  // complete command after a short quiet period (including HELP).
+  if(command.length()>0 && lastCommandByteUs &&
+     uint32_t(micros()-lastCommandByteUs)>=COMMAND_IDLE_TIMEOUT_US) {
+    handleCommand(command); command=""; lastCommandByteUs=0;
+  }
+  if(operationMode==OperationMode::ACQUISITION) BackdriveSDLogger::service();
   if (!NO_MOTOR_TEST && canReady) serviceCanErrors();
   reportStoppedRun();
   reportCommunicationState();

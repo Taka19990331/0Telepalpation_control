@@ -129,7 +129,7 @@ inline bool beginLog(uint32_t timestampUs, uint32_t epoch){
     "# firmware=%s\n# schema=%s\n# format_version=1\n# start_timestamp_us=%lu\n"
     "# start_epoch=%lu\n# control_period_us=%lu\n# sample_frequency_hz=2000\n"
 #if RFOB_CONTROL_LOGGING
-    "# experiment=rfob_control\n"
+    "# experiment=rfob_control\n# control_firmware_id=AK80_Leptrino_RFOB_control_v2\n"
 #else
     "# experiment=manual_backdrive\n# commanded_torque_nm=0\n"
 #endif
@@ -138,7 +138,7 @@ inline bool beginLog(uint32_t timestampUs, uint32_t epoch){
     "# record_layout=RFOB001_prefix,3xf32,3xu8,1xpad\n# record_bytes=84\n"
     RFOB_PARAMETER_METADATA
     "# kr=%.9g\n# feedback=%u\n# torque_limit_nm=%.9g\n# slew_nm_s=%.9g\n# ramp_ms=%lu\n"
-    "# velocity_limit_rad_s=%.9g\n# position_limit_rad=%.9g\n# keepalive_ms=%lu\n# manual_limit_ms=%lu\n"
+    "# velocity_limit_rad_s=%.9g\n# position_limit_rad=%.9g\n# keepalive_ms=%lu\n# manual_limit_ms=%lu\n# manual_feedback_limit_ms=%lu\n"
     "# feedback_timeout_us=%lu\n# control_gap_us=%lu\n# period_us=500\n# mode=ACQUISITION\n",
 #elif RFOB_LOGGING
     "# record_layout=7xu32,4xf32,u8,3xpad,3xf32,2xu32\n# record_bytes=68\n"
@@ -153,7 +153,7 @@ inline bool beginLog(uint32_t timestampUs, uint32_t epoch){
 #if RFOB_CONTROL_LOGGING
     ,double(acqKr),unsigned(acqFeedback),double(CONTROL_TORQUE_LIMIT_NM),double(CONTROL_SLEW_NM_S),
     (unsigned long)GAIN_RAMP_MS,double(CONTROL_VELOCITY_LIMIT),double(CONTROL_POSITION_LIMIT),
-    (unsigned long)KEEPALIVE_TIMEOUT_MS,(unsigned long)MANUAL_LIMIT_MS,
+    (unsigned long)KEEPALIVE_TIMEOUT_MS,(unsigned long)MANUAL_LIMIT_MS,(unsigned long)MANUAL_FEEDBACK_LIMIT_MS,
     (unsigned long)FEEDBACK_TIMEOUT_US,(unsigned long)MAX_CONTROL_GAP_US
 #endif
     );

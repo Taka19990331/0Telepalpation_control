@@ -11,12 +11,18 @@ _spec.loader.exec_module(experiment)
 experiment.FIRMWARE_ID = 'AK80_Leptrino_RFOB_control_v2'
 experiment.SCHEMA_ID = 'RFOB002'
 PARAMETER_SHA256 = '9700a1e46f4f42197f04cf513ebe4f2690320ae7a785220573ebbc4039458323'
+EXPECTED_CONTROL_TORQUE_LIMIT_NM = 7.5
+EXPECTED_SAFETY_CONFIG = {
+    'slew_nm_s': 0.0, 'ramp_ms': 1000.0, 'velocity_limit_rad_s': 0.0,
+    'position_limit_rad': 0.0, 'keepalive_ms': 2000.0,
+    'feedback_timeout_us': 20000.0, 'control_gap_us': 2000.0,
+}
 
 
 def validate_gain(value):
     gain = float(value)
-    if not math.isfinite(gain) or not 0 <= gain <= 1:
-        raise ValueError('KR must be finite and between 0 and 1')
+    if not math.isfinite(gain):
+        raise ValueError('KR must be finite')
     return gain
 
 
@@ -28,24 +34,40 @@ def parse_config(line):
     if len(result) != (len(parts)-1)//2:
         raise ValueError('Duplicate configuration key')
     expected = {'firmware': experiment.FIRMWARE_ID, 'model_id': 'v2_Q2',
+                'control_firmware_id': experiment.FIRMWARE_ID,
+                'control_implementation_id':'trans_controller_manual_v2',
+                'estimator_implementation_id':'sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49',
                 'parameter_sha256': PARAMETER_SHA256, 'schema': 'RFOB002'}
     for key, value in expected.items():
         if result.get(key) != value:
             raise ValueError('Unexpected firmware/model configuration: '+key)
+    required = {'firmware','model_id','parameter_sha256','schema','kr','feedback',
+                'torque_limit_nm','slew_nm_s','ramp_ms','velocity_limit_rad_s','position_limit_rad',
+                'keepalive_ms','manual_limit_ms','manual_feedback_limit_ms','feedback_timeout_us',
+                'control_gap_us','period_us','kp','kd','mode'}
+    missing = required-result.keys()
+    if missing:
+        raise ValueError('Missing configuration key: '+sorted(missing)[0])
     result['kr'] = validate_gain(result['kr'])
     if result['feedback'] not in ('0', '1'):
         raise ValueError('Invalid feedback flag')
     result['feedback'] = int(result['feedback'])
     for key in ('torque_limit_nm', 'slew_nm_s', 'ramp_ms', 'velocity_limit_rad_s',
-                'position_limit_rad', 'keepalive_ms', 'manual_limit_ms', 'feedback_timeout_us', 'control_gap_us', 'period_us', 'kp', 'kd'):
+                'position_limit_rad', 'keepalive_ms', 'manual_limit_ms', 'manual_feedback_limit_ms',
+                'feedback_timeout_us', 'control_gap_us', 'period_us', 'kp', 'kd'):
         result[key] = float(result[key])
         if not math.isfinite(result[key]) or result[key] < 0:
             raise ValueError('Invalid safety configuration: '+key)
-    if (not 0 < result['torque_limit_nm'] <= 32 or result['period_us'] != 500
+    if (result['torque_limit_nm'] != EXPECTED_CONTROL_TORQUE_LIMIT_NM or result['period_us'] != 500
             or result['kp'] != 0 or result['kd'] != 0
-            or any(result[k] <= 0 for k in ('slew_nm_s','ramp_ms','velocity_limit_rad_s','position_limit_rad','manual_limit_ms','feedback_timeout_us','control_gap_us'))
+            or result['ramp_ms'] != 1000
+            or result['manual_limit_ms'] != 0 or result['manual_feedback_limit_ms'] != 0
+            or any(result[k] <= 0 for k in ('feedback_timeout_us','control_gap_us'))
             or not 500 <= result['keepalive_ms'] <= 10000):
         raise ValueError('Unsupported safety configuration')
+    for key, expected_value in EXPECTED_SAFETY_CONFIG.items():
+        if result[key] != expected_value:
+            raise ValueError('Unexpected safety configuration: '+key)
     if result['mode'] not in ('IDLE', 'ACQUISITION', 'MANUAL'):
         raise ValueError('Unknown operation mode')
     return result
@@ -54,7 +76,7 @@ def parse_config(line):
 class Experiment(experiment.Experiment):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.requested = {'kr': 0.1, 'feedback': 0}
+        self.requested = {'kr': 0.5, 'feedback': 0}
         self.accepted = None
         self.starting = False
         self.start_requested = False
@@ -62,6 +84,7 @@ class Experiment(experiment.Experiment):
         self.watch_stop = threading.Event()
         self.watch_thread = None
         self.gui_heartbeat = time.monotonic()
+        self.log_config = None
 
     def configure(self, gain, feedback):
         if self.active or self.starting:
@@ -69,6 +92,24 @@ class Experiment(experiment.Experiment):
         if feedback not in (0, 1, False, True):
             raise ValueError('Invalid feedback setting')
         self.requested = {'kr': validate_gain(gain), 'feedback': int(feedback)}
+
+    def update_control(self, gain, feedback):
+        """Apply KR and feedback state during an active acquisition."""
+        if not self.active or self.starting:
+            raise RuntimeError('Live settings require an active acquisition')
+        if feedback not in (0, 1, False, True):
+            raise ValueError('Invalid feedback setting')
+        requested = {'kr': validate_gain(gain), 'feedback': int(feedback)}
+        self._send(f"ACQ_KR {requested['kr']:.9g}", 'ACK,ACQ_KR')
+        self._send(f"ACQ_RFOB {requested['feedback']}", 'ACK,ACQ_RFOB')
+        accepted = self.read_config()
+        if abs(accepted['kr']-requested['kr']) > 1e-6 or accepted['feedback'] != requested['feedback']:
+            raise RuntimeError('Live control setting readback does not match request')
+        self.requested = requested
+        self.accepted = accepted
+        self.info.setdefault('rfob_control_history', []).append(
+            {'pc_time_ns':time.perf_counter_ns(), **requested})
+        return accepted
 
     def read_config(self):
         return parse_config(self._send('ACQ_CONFIG', 'ACQ_CONFIG,'))
@@ -85,16 +126,28 @@ class Experiment(experiment.Experiment):
         # Independent of GUI busy state and normal request/response waits.
         if self.ser and self.ser.is_open:
             try:
-                with self.write_lock:
+                if not self.write_lock.acquire(timeout=.1):
+                    raise TimeoutError('Serial writer is busy; Teensy watchdog will stop the session')
+                old_timeout = getattr(self.ser, 'write_timeout', None)
+                try:
+                    if old_timeout is not None: self.ser.write_timeout = .1
                     self.ser.write(b'ABORT\n')
-                    self.ser.flush()
+                finally:
+                    try:
+                        if old_timeout is not None: self.ser.write_timeout = old_timeout
+                    except Exception:
+                        pass
+                    self.write_lock.release()
             except Exception as exc:
                 self.info['emergency_stop_transport_error'] = str(exc)
 
     def _send(self, command, prefix, timeout=8):
+        if command == 'ABORT':
+            prefix = 'ABORT_ACCEPTED'
         if command == 'INIT_ACQUISITION':
             with self.write_lock:
                 if self.cancelled.is_set(): raise RuntimeError('Start cancelled')
+                self._discard_stale_response(prefix)
                 self.start_requested = True
                 self.ser.write((command+'\n').encode('ascii'))
                 self.ser.flush()
@@ -121,7 +174,8 @@ class Experiment(experiment.Experiment):
             self.connect()
             if self.accepted['mode'] != 'IDLE' or self.communication_online is not True:
                 raise RuntimeError('Teensy must be IDLE and motor communication online')
-            if self.lep.error or not self.lep.snapshot()[6] or time.perf_counter_ns()-self.lep.snapshot()[6] > 1_000_000_000:
+            received_ns = self.lep.stream_status()[0]
+            if self.lep.error or not received_ns or time.perf_counter_ns()-received_ns > 1_000_000_000:
                 raise RuntimeError('Leptrino stream is not live')
             for command, value in (('ACQ_RFOB', 0), ('ACQ_KR', self.requested['kr']), ('ACQ_RFOB', self.requested['feedback'])):
                 if self.cancelled.is_set(): raise RuntimeError('Acquisition cancelled')
@@ -133,6 +187,7 @@ class Experiment(experiment.Experiment):
             if any(accepted[k] != self.accepted[k] for k in self.accepted if k not in ('kr','feedback')):
                 raise RuntimeError('Safety configuration changed during setup')
             self.accepted = accepted
+            self.log_config = dict(accepted)
             self.stop_result = None
             self.watch_stop.set()
             if self.watch_thread and self.watch_thread.is_alive():
@@ -165,8 +220,11 @@ class Experiment(experiment.Experiment):
                 self.watch_stop.set()
                 return
             try:
-                last = self.lep.snapshot()[6]
-                if self.error or self.lep.error or not last or time.perf_counter_ns()-last > 1_000_000_000 or time.monotonic()-self.gui_heartbeat > 1:
+                received_ns, logged_ns, logging, _, _ = self.lep.stream_status()
+                if (self.error or self.lep.error or not received_ns or
+                    time.perf_counter_ns()-received_ns > 1_000_000_000 or
+                    (logging and (not logged_ns or time.perf_counter_ns()-logged_ns > 1_000_000_000)) or
+                    time.monotonic()-self.gui_heartbeat > 1):
                     raise RuntimeError('GUI, serial or Leptrino heartbeat lost')
                 self._send('KEEPALIVE', 'ACK,KEEPALIVE', timeout=min(.4, interval*2))
             except Exception as exc:
@@ -177,9 +235,13 @@ class Experiment(experiment.Experiment):
         if self.folder:
             self.info.pop('power_off_keyword_note', None)
             self.sync_info.pop('zero_torque_command', None)
+            conditions={**self.info.get('conditions', {}), 'control_mode':'LuGre-RFOB feedback',
+                        'kp':0, 'kd':0, 'control_torque_limit_nm':EXPECTED_CONTROL_TORQUE_LIMIT_NM}
             self.info.update(experiment_type='rfob_control', protocol='LuGre-RFOB torque feedback',
-                             conditions={'control_mode':'LuGre-RFOB feedback', 'kp':0, 'kd':0},
+                             conditions=conditions,
                              rfob_control={'requested':dict(self.requested), 'accepted':self.accepted,
+                               'log_config':self.log_config,
+                               'control_history':self.info.get('rfob_control_history', []),
                                'torque_sign':'command = +effective_kr * tau_ext_hat',
                                'quantization':'MIT unsigned 12 bit floor, [-32,32] Nm; encoded command is not measured torque',
                                'canonical_control_data':'teensy_raw.csv (2000 Hz)'})
@@ -187,10 +249,22 @@ class Experiment(experiment.Experiment):
 
     def _download_teensy_sd_log(self):
         self.watch_stop.set()
-        run_config = dict(self.accepted)
+        run_config = dict(self.log_config or self.accepted)
         result = super()._download_teensy_sd_log()
         self.accepted = run_config
         entries = dict(line[1:].strip().split('=',1) for line in (self.folder/'teensy_raw_metadata.txt').read_text().splitlines() if line.startswith('#') and '=' in line)
+        estimator_id='sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49'
+        identity = {'firmware_variant':'AK80_Leptrino_RFOB_test_v2',
+                    'control_firmware_id':experiment.FIRMWARE_ID,
+                    'control_implementation_id':'trans_controller_manual_v2',
+                    'implementation_id':estimator_id,'estimator_implementation_id':estimator_id,
+                    'estimator':'lugre-rfob-reference-zoh-v1','model_id':'v2_Q2','q_order':'2',
+                    'parameter_dataset':'train_v2','n_trials':'10000','best_trial':'8356',
+                    'parameter_sha256':PARAMETER_SHA256,'numeric_precision':'mixed_float32_float64',
+                    'schema':'RFOB002','control_period_us':'500'}
+        for key, value in identity.items():
+            if entries.get(key) != value:
+                raise ValueError('SD model/control identity mismatch: '+key)
         for key, value in self.accepted.items():
             if key == 'mode': continue
             if key not in entries:

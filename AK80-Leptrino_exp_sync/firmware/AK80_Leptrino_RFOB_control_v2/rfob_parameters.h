@@ -1,8 +1,12 @@
 #pragma once
 // Frozen JSON + scipy ZOH coefficients. ISR performs no discretization.
-// implementation_id covers local sources, JSON and generator; not the compiled binary.
+// Preserve the source estimator identity; control firmware has separate IDs.
+#define RFOB_ESTIMATOR_IMPLEMENTATION_ID "sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49"
+#define RFOB_CONTROL_IMPLEMENTATION_ID "trans_controller_manual_v2"
 #define RFOB_PARAMETER_METADATA \
-  "# firmware_variant=AK80_Leptrino_RFOB_control_v2\n" \
+  "# firmware_variant=AK80_Leptrino_RFOB_test_v2\n" \
+  "# control_firmware_id=AK80_Leptrino_RFOB_control_v2\n" \
+  "# control_implementation_id=" RFOB_CONTROL_IMPLEMENTATION_ID "\n" \
   "# model_id=v2_Q2\n" \
   "# estimator=lugre-rfob-reference-zoh-v1\n" \
   "# q_order=2\n" \
@@ -10,6 +14,8 @@
   "# n_trials=10000\n" \
   "# best_trial=8356\n" \
   "# parameter_sha256=9700a1e46f4f42197f04cf513ebe4f2690320ae7a785220573ebbc4039458323\n" \
+  "# implementation_id=" RFOB_ESTIMATOR_IMPLEMENTATION_ID "\n" \
+  "# estimator_implementation_id=" RFOB_ESTIMATOR_IMPLEMENTATION_ID "\n" \
   "# numeric_precision=mixed_float32_float64\n"
 template<class T> struct RFOBParameterValues {
   static constexpr T J=T(0.0088996619060346237);

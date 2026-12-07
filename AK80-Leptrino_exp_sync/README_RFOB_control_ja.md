@@ -8,7 +8,8 @@ Arduino IDEで `firmware/AK80_Leptrino_RFOB_control_v2/AK80_Leptrino_RFOB_contro
 機械的可動範囲を確認してから利用者が書き込む。本実装作業では書き込み・駆動を実行していない。
 学習パラメータは train_v2、Q2、best trial 8356、SHA256
 `9700a1e46f4f42197f04cf513ebe4f2690320ae7a785220573ebbc4039458323`。
-既存v2推定器と係数を利用する。制御版では旧推定版のimplementation_idを流用しない。
+既存v2推定器と係数を利用する。SDメタデータでは推定器の出典implementation_id、
+制御ファームウェアID、`trans_controller_manual_v2`を分けて記録する。
 
 ```powershell
 cd C:\0Telepalpation_control\AK80-Leptrino_exp_sync
@@ -21,28 +22,40 @@ Serial MonitorとGUIは同時に開かない。
 ## Serial MonitorでのMANUAL
 
 115200 baud、改行付きで以下を順に送る。PythonおよびLeptrinoは不要。MANUALではSDを必須にしない。
+コマンドは大文字・小文字を区別しない。改行なし設定でも入力後150 msの無入力で送信扱いにする。
 
 ```text
+S
+KR 0.5
+ON
+KR 0.7
+OFF
+ON
+KR 0.75
+OFF
 STATUS
-ACQ_CONFIG
-ACQ_KR 0.1
-ACQ_RFOB 1
-MANUAL_START
-STOP
+X
 ```
 
-`RFOB_OFF`または`ABORT`でも停止する。設定はIDLEでのみ変更できる。
-MANUAL開始にも毎回KRとFeedbackの両設定が必要。終了後はFeedback OFF、KR=0.1へ戻り、
-設定済みフラグは消える。MANUALはUSB状態喪失または30秒で独立停止する。
-USB検知はSerialの状態を使い、計測実験にはDTRを生存条件として使わない。
+`S`だけでMANUALを開始でき、Feedbackは必ずOFFから始まる。MANUALではSDカードと
+Leptrinoを使わず、計測用ACQ_KR/ACQ_RFOBを事前送信する必要もない。`ON`/`OFF`は
+セッションを維持したまま切替え、OFF中も推定器更新を続ける。`KR <value>`は任意の有限値を
+MANUAL実行中にも変更できる。変更は現在の実効ゲインから1秒で連続ランプする。
+`X`は通常の安全停止要求、`ABORT`はどのRunStateでも受け付ける安全停止要求で、
+受理通知と`MANUAL_STOPPED`の停止完了通知は別に出る。
+
+MANUALに固定実験時間の上限はなく、ユーザーが`X`または`ABORT`を送るまで継続する。
+USB切断も停止条件だが、PCの正常性を保証するものではない。異常停止後に
+自動で再有効化しない。物理非常停止と実機での停止確認を別途用意する。
 
 ## GUI操作
 
 既存の接続状態、Leptrino 6軸波形、受信率、経過時間、保存先、ログ表示を維持する。
 Control SettingsのモデルとTorque Limitは読み取り専用。
-Feedback初期値OFF、KR初期値0.1、有限な0〜1だけを受理する。
+Feedback初期値OFF、KR初期値0.5、有限なKR値を受理する。
 Zero Calibration後、条件を選びInitiate Experimentを押す。
-実験中および開始・終了作業中は通常設定を変更できない。
+実験中はKRとFeedbackの設定を変更し、Apply Live Settingsで制御へ反映できる。
+実行時間に固定上限はなく、End & Saveで終了する。
 End & Saveで通常終了、Abort ExperimentまたはEmergency OFF / Stopで異常停止する。
 緊急停止はbusy中でも即時ABORT送信を試み、通常作業とは独立に働く。
 KR=0、またはFeedback OFFでベースラインを測定できる。
@@ -57,13 +70,14 @@ INIT_ACQUISITIONを送信する。SDを開いた後にのみ制御を開始す�
 
 |要求|応答・意味|
 |---|---|
-|ACQ_KR value|ACK,ACQ_KR / ERROR,INVALID_KR / ERROR,NOT_IDLE|
-|ACQ_RFOB 0 または 1|ACK,ACQ_RFOB / ERROR,NOT_IDLE|
+|ACQ_KR value|開始前設定と実行中のKR変更 / ACK,ACQ_KR|
+|ACQ_RFOB 0 または 1|開始前設定と実行中のON/OFF / ACK,ACQ_RFOB|
+|ON / OFF / KR value|MANUALとACQUISITIONの実行中に透明化制御を切替え・変更|
 |ACQ_CONFIG|ACQ_CONFIG,key,value,...（下記項目）|
 |KEEPALIVE|ACK,KEEPALIVE|
 |INIT_ACQUISITION|ACQUISITION_ACCEPTED / ERROR,...|
 |END_ACQUISITION|既存ACQUISITION_RESULT（停止・SD確定後）|
-|ABORT|EXPERIMENT_ABORTED、続いてACQUISITION_RESULT|
+|ABORT|ABORT_ACCEPTED、続いてACQUISITION_RESULT|
 |SYNC / STATUS|既存形式を維持|
 
 ACQ_CONFIGはfirmware、model_id、parameter_sha256、schema、kr、feedback、torque_limit_nm、
@@ -71,20 +85,24 @@ slew_nm_s、ramp_ms、velocity_limit_rad_s、position_limit_rad、keepalive_ms�
 feedback_timeout_us、control_gap_us、period_us、kp、kd、modeを返す。
 modeはIDLE / ACQUISITION / MANUAL。制御IDは`AK80_Leptrino_RFOB_control_v2`、モデルは`v2_Q2`。
 不一致・欠落時は開始を拒否する。
+`velocity_limit_rad_s=0`と`position_limit_rad=0`は、実験用の停止上限なしを示す。
+`slew_nm_s=0`はトルク変化率制限なしを示す。KRは任意の有限値で、正負の範囲制限を設けない。
 
-初期のファームウェア安全定数：要求トルク±1 Nm、変化率2 Nm/s、ランプ1000 ms、
-速度5 rad/s、絶対位置±6 rad、KEEPALIVE期限2000 ms、MANUAL期限30000 ms。
+初期のファームウェア設定：初期KR 0.5、有限値以外のKR制限なし、指令トルク±7.5 Nm、
+トルク変化率制限なし、KRランプ1000 ms、制御周波数2000 Hz。実験用の速度・角度停止上限は設けず、
+角度エンコーダのラップは連続角度へ展開して推定器へ渡す。KEEPALIVE期限2000 msは通信安全監視として維持する。
 CANフィードバック期限20000 us、制御間隔上限2000 us、制御周期500 us、MIT Kp=Kd=0。
-位置上限はエンコーダの絶対値であり、開始位置を中心とした範囲ではない。
-変更はファームウェア定数を編集して再コンパイルする。GUIは上限を変更できない。
+エンコーダの符号化範囲はCAN値のデコードにのみ使い、角度端点や位置ジャンプでは停止しない。
+KEEPALIVE、CAN受信、制御周期、非有限値、SD書き込みの異常停止は維持する。
 
-指令は `+実効KR × 外力推定値`。KRは実験開始時刻から線形ランプする。
+指令は `+実効KR × 外力推定値`。ON時と実行中KR変更時に実効KRを連続ランプする。
 推定器は実測CANトルク推定値を入力とし、生成した指令を入力として代用しない。
-飽和と変化率制限を適用し、MITエンコーダへ渡した要求値を保存する。
-MIT量子化は[-32,32] Nmを12 bit unsignedへ切り捨て変換する。
+トルク飽和を適用し、制御トルク上限内に保った12-bit量子化値をCANへ送信・記録する。
+MITの[-32,32] Nm表現へ切り捨て量子化した後も、コードを制限し制御上限±7.5 Nmを超えない。
 ゼロ要求も量子化後は厳密な0ではない。量子化後指令は実発生トルクではない。
 
-PCは最大200 ms周期でKEEPALIVEのACKを確認する。GUI poll、Leptrinoサンプルが
+ACQUISITIONはGUI終了操作まで制御とSD記録を続ける。SD容量不足、書き込み失敗、
+バッファ欠落時は記録完全性を守るため異常停止する。PCは最大200 ms周期でKEEPALIVEのACKを確認する。GUI poll、Leptrinoサンプルが
 1秒以上途絶えるか、シリアル・センサエラーの場合にABORTを送る。
 PC自身が停止してもTeensy ISRが期限を監視する。停止結果受信後はKEEPALIVEを停止して回収へ進む。
 異常後に自動で制御を再有効化しない。安全停止はMITゼロ送信・既存停止確認処理を使う。
@@ -149,18 +167,19 @@ fetch_log.ps1にExpectedFile/ExpectedFirmware/ExpectedSchemaを渡し、FILEヘ�
 ## 変更ファイルと検証
 
 新規：experiment_RFOB_control.py、experiment_gui_RFOB_control.py、本README、
-firmware/AK80_Leptrino_RFOB_control_v2の4ファイル、tests/test_RFOB_control.py。
+firmware/AK80_Leptrino_RFOB_control_v2の`trans_controller.h`、tests/test_RFOB_control.py、
+tests/test_trans_controller.cpp。
 共通拡張：experiment_backdrive_power-off.py、convert_backdrive_sd.py、rfob_model_metadata.py、
-共有backdrive_sd_logger.h、../SDlog/fetch_log.ps1。
+共有backdrive_sd_logger.h。`convert_backdrive_sd.py`と`../SDlog/fetch_log.ps1`は今回変更していない。
 既存GUIのソース、Leptrino通信、MIT_test、チャープのソースは変更しない。
 
-実機なしの検証：Pythonテスト15件（既存4件を含む）、構文検証、
-新旧Tkinter GUI生成・初期値、ゲイン検証、設定読み戻し不一致・異なる識別情報の拒否、
-開始キャンセル、開始応答タイムアウト時の回収要求とraw保持、KEEPALIVE失敗時停止、
-途中SYNC試行保持、3スキーマ人工バイナリ、非ゼロ指令・フラグ保存、異常値拒否、
-RFOB002オフライン再同期と同一周期保持、PowerShell構文、CRC32既知ベクトル。
-制御版、RFOB_test_v2、RFOB_test、backdrive_power-offの4スケッチはTeensy 4.1向けコンパイル成功（既存ライブラリのstrncpy警告あり）。結果はプロジェクト親のbuild/compile_<sketch>.logに保存する。
+今回の変更確認：Python構文コンパイル成功、制御スケッチはTeensy 4.1向け
+コンパイル成功。WindowsでPCH生成を無効化してビルドした。FlexCANとSdFat由来の既存strncpy警告あり。
+自動テストと実機動作確認は今回実施していない。
 
-未実施：実機書き込み、モータ駆動、閉ループ安定性、実時間負荷・ジッタ、
-USB切断時の実停止、実機SD転送・CRC破損の再送、Leptrino実通信、機械可動範囲の妥当性。
+未実施：C++制御則のPC実行型単体テストと実際のMANUALシリアル状態遷移試験、GUI実表示テスト、
+実機書き込み、モータ駆動、閉ループ安定性、実時間負荷・ジッタ、USB切断時の実停止、
+実機SD転送・CRC破損の再送、Leptrino実通信、機械可動範囲の妥当性。
+`tests/test_trans_controller.cpp`は追加しTeensy ARMコンパイラで構文コンパイルしたが、PC上での
+実行はホストC++コンパイラがないため未実施。
 コンパイル成功はこれらの実機確認を代替しない。
