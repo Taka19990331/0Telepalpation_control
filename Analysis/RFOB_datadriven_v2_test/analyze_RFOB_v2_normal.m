@@ -34,6 +34,11 @@ style.showGrid = false;
 style.yLim = [-2.5 2.5]; % set [] for automatic range; same scale for full and zoom
 style.showLegend = true;
 style.legendLocation = 'northeast';
+style.hexGridSize = 60;  % number of hexagon columns
+style.scatterLim = 2.5;  % symmetric limits [Nm]; [] = automatic
+style.scatterAlpha = 0.08;
+style.scatterMarkerSize = 10; % points squared
+style.scatterPNGdpi = 600;
 style.saveFIG = true;     % Editable MATLAB figure in addition to SVG
 style.zoom = [14 18; 18 23; 6 11]; % dynamic, high-load, low-speed examples
 style.zoomNames = {'dynamic', 'high_load', 'low_speed'};
@@ -172,15 +177,32 @@ for k = 1:size(style.zoom,1)
         style.zoom(k,:), style, outputDir, ['RFOB_v2_normal_' style.zoomNames{k}]);
 end
 
-% Supplementary scatter figure, equal axes and identity line.
-f = figure('Color','w','Units','centimeters','Position',[2 2 12 12], 'Renderer','painters');
+% Density plot: vector hexagons, logarithmic bin counts (Matplotlib hexbin style).
+x = tauRef(valid); y = tauEst(valid);
+lim = style.scatterLim;
+if isempty(lim), lim = ceil(max(abs([x;y]))*2)/2; end
+assert(isscalar(lim) && lim>0, 'Invalid scatter axis limit.');
+inside = abs(x)<=lim & abs(y)<=lim;
+if ~all(inside), warning('%d points outside scatter limits.', nnz(~inside)); end
+f = figure('Color','w','Units','centimeters','Position',[2 2 14 12], 'Renderer','painters');
 ax = axes(f); hold(ax,'on');
-plot(ax, tauRef(valid), tauEst(valid), '.', 'MarkerSize',3, 'Color',style.referenceColor);
-lim = max(abs([tauRef(valid); tauEst(valid)])); lim = ceil(lim*2)/2;
-plot(ax, [-lim lim], [-lim lim], '--', 'Color',[0.3 0.3 0.3], 'LineWidth',1.1);
-axis(ax,'square'); xlim(ax,[-lim lim]); ylim(ax,[-lim lim]);
-xlabel(ax,'Measured external torque [Nm]'); ylabel(ax,'Estimated external torque [Nm]');
-applyStyle(ax,style); saveFigure(f,outputDir,'RFOB_v2_normal_scatter',style);
+hexDensity(ax,x(inside),y(inside),lim,style.hexGridSize);
+plot(ax,[-lim lim],[-lim lim],'-','Color',style.estimateColor,'LineWidth',1.2);
+finishScatter(ax,lim,style);
+saveFigure(f,outputDir,'RFOB_v2_normal_scatter',style);
+
+% Optional conventional scatter using actual alpha blending. PNG preserves
+% appearance on a white background; FIG retains editable marker transparency.
+f = figure('Color','w','Units','centimeters','Position',[2 2 12 12], 'Renderer','opengl');
+ax = axes(f); hold(ax,'on');
+scatter(ax,x,y,style.scatterMarkerSize,style.referenceColor,'filled', ...
+    'MarkerFaceAlpha',style.scatterAlpha,'MarkerEdgeColor','none');
+plot(ax,[-lim lim],[-lim lim],'-','Color',style.estimateColor,'LineWidth',1.2);
+finishScatter(ax,lim,style);
+set(f,'PaperPositionMode','auto','InvertHardcopy','off'); drawnow;
+print(f,fullfile(outputDir,'RFOB_v2_normal_scatter_alpha.png'),'-dpng', ...
+    sprintf('-r%d',style.scatterPNGdpi),'-opengl');
+if style.saveFIG, savefig(f,fullfile(outputDir,'RFOB_v2_normal_scatter_alpha.fig')); end
 fprintf('\nOutputs: %s\n', outputDir);
 
 %% Local functions
@@ -303,4 +325,57 @@ function saveFigure(f,outDir,name,s)
     drawnow;
     print(f,fullfile(outDir,[name '.svg']),'-dsvg','-painters');
     if s.saveFIG, savefig(f,fullfile(outDir,[name '.fig'])); end
+end
+
+
+function finishScatter(ax,lim,s)
+    axis(ax,'square'); xlim(ax,[-lim lim]); ylim(ax,[-lim lim]);
+    xlabel(ax,'Measured external torque [Nm]');
+    ylabel(ax,'Estimated external torque [Nm]');
+    applyStyle(ax,s);
+    set(ax,'Layer','top');
+end
+
+function hexDensity(ax,x,y,lim,nx)
+    % Two interleaved grids, nearest-center assignment in hexagonal metric.
+    % Similar to Matplotlib hexbin(gridsize=nx,bins='log',mincnt=1).
+    assert(nx>=2 && nx==round(nx), 'hexGridSize must be an integer >=2.');
+    ny = max(1,floor(nx/sqrt(3)));
+    dx = 2*lim/nx; dy = 2*lim/ny;
+    u = (x(:)+lim)/dx; v = (y(:)+lim)/dy;
+    i1 = round(u); j1 = round(v); i2 = floor(u); j2 = floor(v);
+    d1 = (u-i1).^2+3*(v-j1).^2;
+    d2 = (u-i2-0.5).^2+3*(v-j2-0.5).^2;
+    valid1 = i1>=0 & i1<=nx & j1>=0 & j1<=ny;
+    valid2 = i2>=0 & i2<nx & j2>=0 & j2<ny;
+    d1(~valid1)=Inf; d2(~valid2)=Inf;
+    first = d1<=d2; second = ~first;
+    n1=(nx+1)*(ny+1); n2=nx*ny;
+    idx1=1+i1(first)*(ny+1)+j1(first);
+    idx2=1+i2(second)*ny+j2(second);
+    counts=[accumarray(idx1,ones(size(idx1)),[n1 1]); ...
+            accumarray(idx2,ones(size(idx2)),[n2 1])];
+    [j1g,i1g]=ndgrid(0:ny,0:nx); [j2g,i2g]=ndgrid(0:ny-1,0:nx-1);
+    cx=-lim+dx*[i1g(:);i2g(:)+0.5];
+    cy=-lim+dy*[j1g(:);j2g(:)+0.5];
+    keep=counts>0; counts=counts(keep); cx=cx(keep); cy=cy(keep);
+    assert(~isempty(counts),'No points in hexbin plotting range.');
+    assert(sum(counts)==numel(x),'Hexbin count mismatch.');
+    % Six vertices per bin; opaque fills remain vector-editable in SVG.
+    hx=dx*[0.5 0.5 0 -0.5 -0.5 0];
+    hy=dy*[-1/6 1/6 1/3 1/6 -1/6 -1/3];
+    X=cx+hx; Y=cy+hy;
+    vertices=[reshape(X.',[],1),reshape(Y.',[],1)];
+    faces=reshape(1:numel(X),6,[]).';
+    patch(ax,'Faces',faces,'Vertices',vertices,'FaceVertexCData',log10(counts), ...
+        'FaceColor','flat','EdgeColor','none');
+    % ColorBrewer Blues palette (light -> dark), interpolated to 256 colors.
+    blues=[247 251 255;222 235 247;198 219 239;158 202 225;107 174 214; ...
+        66 146 198;33 113 181;8 81 156;8 48 107]/255;
+    colormap(ax,interp1(linspace(0,1,size(blues,1)),blues,linspace(0,1,256)));
+    mx=max(log10(counts)); caxis(ax,[0 max(mx,eps)]);
+    cb=colorbar(ax); tickCount=10.^(0:floor(mx));
+    if numel(tickCount)==1 && max(counts)>1, tickCount=[1 max(counts)]; end
+    cb.Ticks=log10(tickCount); cb.TickLabels=arrayfun(@(n)sprintf('%g',n),tickCount,'UniformOutput',false);
+    cb.Label.String='Samples per bin (log scale)';
 end
