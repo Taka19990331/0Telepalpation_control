@@ -1,0 +1,3 @@
+C:\0Telepalpation_control\build\rfob_model_select\libraries\SdFat\FsLib\FsNew.cpp.o: \
+ C:\Users\Miyam\AppData\Local\Arduino15\packages\teensy\hardware\avr\1.60.0\libraries\SdFat\src\FsLib\FsNew.cpp \
+ C:\Users\Miyam\AppData\Local\Arduino15\packages\teensy\hardware\avr\1.60.0\libraries\SdFat\src\FsLib\FsNew.h

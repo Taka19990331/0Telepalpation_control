@@ -3,9 +3,19 @@ import re
 import warnings
 from pathlib import Path
 
+<<<<<<< HEAD
 KEYS = ('firmware_variant', 'control_firmware_id', 'control_implementation_id', 'estimator_implementation_id',
         'model_id', 'estimator', 'q_order', 'parameter_dataset', 'n_trials',
         'best_trial', 'parameter_sha256', 'implementation_id')
+=======
+KEYS = ('firmware_variant', 'model_id', 'estimator', 'q_order',
+        'parameter_dataset', 'n_trials', 'best_trial', 'parameter_sha256',
+        'implementation_id', 'q_cutoff_hz', 'q_cutoff_unit', 'q_angular_cutoff',
+        'dt_s', 'inertia_kg_m2', 'positive_tc', 'positive_ts', 'positive_vs', 'positive_b',
+        'negative_tc', 'negative_ts', 'negative_vs', 'negative_b', 'velocity_filter',
+        'deadband', 'initialization', 'discretization', 'torque_bias_nm', 'torque_sign',
+        'numeric_precision')
+>>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
 INTEGER_KEYS = {'q_order', 'n_trials', 'best_trial'}
 
 

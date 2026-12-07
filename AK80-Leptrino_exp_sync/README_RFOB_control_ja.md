@@ -1,4 +1,4 @@
-# LuGre-RFOB v2 Q2 制御実験
+# AK80 RFOBモデル比較制御実験
 
 ## 起動と書き込み
 
@@ -34,7 +34,17 @@ ON
 KR 0.75
 OFF
 STATUS
+<<<<<<< HEAD
 X
+=======
+ACQ_CONFIG
+ACQ_RFOB 0
+ACQ_MODEL LEGACY
+ACQ_KR 0.1
+ACQ_RFOB 1
+MANUAL_START
+STOP
+>>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
 ```
 
 `S`だけでMANUALを開始でき、Feedbackは必ずOFFから始まる。MANUALではSDカードと
@@ -51,8 +61,16 @@ USB切断も停止条件だが、PCの正常性を保証するものではない
 ## GUI操作
 
 既存の接続状態、Leptrino 6軸波形、受信率、経過時間、保存先、ログ表示を維持する。
+<<<<<<< HEAD
 Control SettingsのモデルとTorque Limitは読み取り専用。
 Feedback初期値OFF、KR初期値0.5、有限なKR値を受理する。
+=======
+Control SettingsのRFOB Modelは読み取り専用コンボボックスから選択する。
+Legacy Stribeck-RFOB / Optimized LuGre-RFOB (v2 Q2)を選べる（起動時LuGre）。
+Verified model IDはTeensyから読み返したモデルであり、選択欄とは区別する。Torque Limitは読み取り専用。
+選択だけでは通信設定・モータ駆動・Feedback有効化を行わない。準備・実験・停止・回収中は選択不可。
+Feedback初期値OFF、KR初期値0.1、有限な0〜1だけを受理する。
+>>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
 Zero Calibration後、条件を選びInitiate Experimentを押す。
 実験中はKRとFeedbackの設定を変更し、Apply Live Settingsで制御へ反映できる。
 実行時間に固定上限はなく、End & Saveで終了する。
@@ -164,8 +182,9 @@ SD保存確定（sd_ok=1、確定sd_file）前には回収用シリアル再接�
 fetch_log.ps1にExpectedFile/ExpectedFirmware/ExpectedSchemaを渡し、FILEヘッダ段階で
 今回の確定ファイルとの不一致を拒否する。既存のブロックCRC32、全体CRC32、サイズ検証を維持する。
 
-## 変更ファイルと検証
+## 旧Stribeck-RFOBの参照元と数式
 
+<<<<<<< HEAD
 新規：experiment_RFOB_control.py、experiment_gui_RFOB_control.py、本README、
 firmware/AK80_Leptrino_RFOB_control_v2の`trans_controller.h`、tests/test_RFOB_control.py、
 tests/test_trans_controller.cpp。
@@ -183,3 +202,125 @@ tests/test_trans_controller.cpp。
 `tests/test_trans_controller.cpp`は追加しTeensy ARMコンパイラで構文コンパイルしたが、PC上での
 実行はホストC++コンパイラがないため未実施。
 コンパイル成功はこれらの実機確認を代替しない。
+=======
+参照元（プロジェクトルートからの相対パス）：
+
+- `controller_implementation/trans_ctrl_RFOB_Gravity_Fric2/controller.h`
+- `controller_implementation/trans_ctrl_RFOB_Gravity_Fric2/trans_ctrl_RFOB_Gravity_Fric2.ino`
+
+指定名に一致するスケッチと同居するヘッダを採用した。`trans_ctrl_RFOB_Gravity_Fric2_SD/controller.h`には
+Q_HZ=600の別版が存在するが、今回の参照元はQ_HZ=400の非SD版。
+過去の各実験で実際に書き込まれた版まではソースだけでは確定できない。
+元スケッチは新規CAN応答時に更新していたが、今回の呼び出し周期は要求どおり500 µs固定で、
+応答のない周期は直近の完全なCAN入力を保持する。数値一致検証は同じ入力列・更新回数で実施した。
+
+Motor ID2（配列index=1）、CAN2、80Bのパラメータのみを移植した。
+速度フィルタなし（CANのrad/sを直接使用）、不感帯なし、速度が厳密に0のとき摩擦0。
+位置は未使用。重力補償、角度変換、tanh摩擦FF、他軸、ゲイン、ノッチは移植しない。
+元コードの任意のトルクバイアス校正コマンドは移植せず、推定器の既定バイアス0 Nmを使用する。
+
+| パラメータ | 正方向 v>0 | 負方向 v<0 | 単位 |
+|---|---:|---:|---|
+| tc | 0.459212 | 0.410719 | Nm |
+| ts | 0.526341 | 0.527041 | Nm |
+| vs | 0.474762 | 0.473325 | rad/s |
+| b | 0.00218903 | 0.00341074 | Nm s/rad |
+
+共通：J=0.0116806 kg m²、dt=0.0005 s、Q一次、fc=400 Hz。
+g=2πfc=約2513.274 rad/s。Hzの400を角周波数gとして直接用いない。
+float32、`expf`、演算順序は旧コードに合わせる。
+
+```text
+F(v) = sign(v) * [tc + (ts-tc)*exp(-(v/vs)^2)] + b*v   (v != 0)
+F(0) = 0
+Q(s) = g/(s+g)
+alpha = 1-exp(-g*dt)
+u[k] = tau_motor[k] - F(v[k]) + J*g*v[k]
+初回: x[0] = J*g*v[0]                         （初回の入力uは状態へ加えない）
+以後: x[k] = x[k-1] + alpha*(u[k]-x[k-1])      （旧コードのZOH実装）
+tau_ext[k] = J*g*v[k] - x[k]
+tau_cmd = effectiveKr * tau_ext
+```
+
+外力符号は旧コードと現行制御則が一致し、符号反転は不要。
+切替時・実験開始時に両推定器をリセットし、ISRは選択中の推定器だけを実行する。
+有限性異常は既存安全停止へ接続する。LuGreのMixed Precisionと係数は変更していない。
+
+## モデルの選択と識別
+
+GUI起動方法は冒頭のとおり。モデル、Feedback、KRを選択しInitiate Experimentを押す。
+STATUS確認→ACQ_RFOB 0→ACQ_MODEL→ACQ_KR→ACQ_RFOB→ACQ_CONFIG照合→同期→INIT_ACQUISITION
+の順に進む。同期後の開始直前にも通信・設定を再検証する。安全設定の不変性チェックは維持する。
+
+Serial MonitorではIDLE時に`ACQ_MODEL LEGACY`または`ACQ_MODEL LUGRE`を送る。
+成功は`ACK,ACQ_MODEL`、不明指定は`ERROR,INVALID_MODEL`、開始待ち・実験・停止・SD記録中は
+`ERROR,NOT_IDLE`。モデル選択自体はモータ指令を送信せず、Feedbackを有効にしない。
+起動時はLuGre。MANUAL_STARTにも同じ選択が適用される。
+同じファームウェアに両推定器が含まれ、実験ごとの再書き込みは不要。
+
+| モデル | model_id | parameter_sha256 |
+|---|---|---|
+| Legacy | legacy_Stribeck_Q1 | edcd80e5536ee6f6e0558f5b2c54857d791cd70298f93c80dbfa7880020c43d3 |
+| LuGre | v2_Q2 | 9700a1e46f4f42197f04cf513ebe4f2690320ae7a785220573ebbc4039458323 |
+
+モデル情報は`rfob_models.h`からACQ_CONFIGとSDロガーへ供給する。
+SDのモデル情報は実験開始時に確定し、実験中は選択変更を拒否する。
+Python側は実験設定のコピーを保持し、回収時の再接続で読み返した設定に上書きされない。
+SDと開始前設定の不一致はエラーにする。
+旧モデルのメタデータには全摩擦パラメータ・慣性・Q周波数と単位・離散化・初期化・速度処理を保存し、
+LuGreの学習データセット情報を混入させない。sync_info.jsonのrfob_modelにも引き継ぐ。
+
+保存先は従来の`C:\0Telepalpation_control\AK80-Leptrino_exp_sync\data`。
+同期CSV名はLegacyが`AK80_Leptrino_RFOB_control_v2_legacy_Stribeck_Q1_<timestamp>.csv`、
+LuGreは従来どおり`AK80_Leptrino_RFOB_control_v2_Q2_<timestamp>.csv`。
+バイナリのFirmware ID、RFOB002、84 bytes、2 kHz、ヘッダ・フッタ・CRCおよび列構造は不変。
+
+## 旧パラメータとハッシュの変更手順
+
+`firmware/AK80_Leptrino_RFOB_control_v2/stribeck_parameters.json`を編集する。
+Q周波数は`q_cutoff_hz`（Hz）。その後、以下を実行する。
+
+```powershell
+python verification/generate_stribeck_parameters.py
+python verification/verify_rfob_models.py
+```
+
+生成された`stribeck_parameters.h`を直接編集しない。
+ハッシュはJSONを読み、`json.dumps(p, sort_keys=True, separators=(',', ':')).encode('utf-8')`の
+SHA256とする。改行やキー順に依存しない。同ヘッダに定数・メタデータ・ハッシュを同時生成する。
+Pythonは同じJSONから同じハッシュを求め、古いファームウェアや異なるモデルとの組合せを拒否する。
+パラメータ変更後にはTeensyの再コンパイル・書き込みとPythonの再起動が必要。
+モデル選択だけの変更には再書き込み不要。LuGreのハッシュは更新しない。
+テストの参照一致は今回の元パラメータに対する検証であり、意図的な再調整後は参照条件を再検討する。
+
+## 今回の変更・追加ファイル
+
+変更：experiment_RFOB_control.py、experiment_gui_RFOB_control.py、rfob_model_metadata.py、
+本README、tests/test_RFOB_control.py、firmware/AK80_Leptrino_RFOB_control_v2/内の.inoとrfob_sd_logger.h、
+firmware/AK80_Leptrino_backdrive_power-off/backdrive_sd_logger.h（RFOB002のメタデータ供給のみ）。
+追加：同制御ファームウェア内のstribeck_rfob.h、stribeck_parameters.json、stribeck_parameters.h、rfob_models.h、
+verification/generate_stribeck_parameters.py、verification/rfob_legacy_compare.cpp、verification/verify_rfob_models.py。
+LuGre本体・パラメータ、変換器、Leptrino、同期本体、既存BACKDRV1 GUI、SDlogプロトコルは今回変更していない。
+
+## 検証結果と未検証事項
+
+- LuGre-RFOBの回帰検証：推定器とパラメータはgit HEADと一致。既存v2推定器と30万サンプルの出力完全一致。
+- 旧RFOBの検証：旧controller.hのindex=1、重力0、バイアス0と30万サンプルのトルク・速度・摩擦出力完全一致。
+  正負回転・厳密な速度0・初回・リセット・異常ラッチを確認。
+- モデル選択：実際のACQ_MODEL分岐をホスト用スタブで実行し、8種類の非IDLE条件、不正モデル、
+  リセット、Feedback不変、ACQ_CONFIG/SDの共通ID・ハッシュを確認。実機上の操作は未実施。
+- Python：22テスト成功。GUI初期値、設定順序、LuGre→Legacy→LuGre、両Feedback設定、KR=0、不正ハッシュ拒否、
+  読み返し不一致の開始拒否、通信準備確認、旧スキーマ変換、同期をオフラインテスト。
+- Teensy 4.1（teensy:avr:teensy41、core 1.60.0）コンパイル成功。
+  FLASH code=94724 bytes、RAM1 variables=36768 bytes、RAM2 variables=356480 bytes。
+  既存FlexCAN_T4/SDロガーのstrncpy警告あり。
+  共有ロガーを使用するBACKDRV1とRFOB001のTeensy 4.1コンパイルも成功。
+- 結果ログ：プロジェクト親のbuild/rfob_models_verification.log、build/rfob_model_select_compile.log。
+
+実機書き込み・自動駆動は行っていない。
+各モデルのRFOB_TIMING実測値、2 kHz周期および100 µs通信ISR制約の実機達成は未検証。
+既存のRFOB_TIMING（推定器・通信ISRを含む制御周期の平均/最大・異常回数）と
+100 µs超過時の停止判定を維持した。各モデルを実機で確認する際は平均だけでなく最大時間と
+オーバーラン・停止状態を確認する。ホスト実行時間をTeensy演算時間として扱わない。
+実機での閉ループ安定性、物理的符号、USB切断時停止、SD転送、CRC再送、Leptrino通信も未検証。
+>>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02

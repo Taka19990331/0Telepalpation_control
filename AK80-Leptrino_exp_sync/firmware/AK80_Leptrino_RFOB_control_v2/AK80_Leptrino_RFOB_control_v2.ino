@@ -274,9 +274,15 @@ float previousControlTorque=0;
 bool krConfigured=false, feedbackConfigured=false;
 #include "rfob_sd_logger.h"
 #include "lugre_rfob.h"
+<<<<<<< HEAD
 #include "trans_controller.h"
 TransController transController;
+=======
+#include "stribeck_rfob.h"
+>>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
 LuGreRFOB<float> estimator;
+StribeckRFOB<float> legacyEstimator;
+
 static uint64_t estimatorTotalUs=0, controlTotalUs=0;
 static uint32_t estimatorCalls=0, estimatorMaxUs=0, estimatorFaults=0;
 static uint32_t controlCalls=0, controlMaxUs=0, controlOverruns=0;
@@ -593,7 +599,9 @@ void controlISR() {
 
     // Hold the latest complete CAN snapshot and advance on EVERY 2 kHz tick.
     const uint32_t estimateStart=micros();
-    const auto estimate=estimator.update(fb.positionRad,fb.speedRadS,fb.torqueEstimateNm);
+    const EstimatorOutput estimate=selectedRFOBModel==RFOBModel::LEGACY_STRIBECK
+        ? adaptEstimate(legacyEstimator.update(fb.positionRad,fb.speedRadS,fb.torqueEstimateNm))
+        : adaptEstimate(estimator.update(fb.positionRad,fb.speedRadS,fb.torqueEstimateNm));
     const uint32_t estimateUs=micros()-estimateStart;
     estimatorTotalUs+=estimateUs; ++estimatorCalls;
     if (estimateUs>estimatorMaxUs) estimatorMaxUs=estimateUs;
@@ -866,6 +874,7 @@ void setup() {
       : "ERROR,CAN_OR_TIMER_INIT");
 }
 
+<<<<<<< HEAD
 const char* modeName(OperationMode mode) {
   return mode==OperationMode::MANUAL?"MANUAL":mode==OperationMode::ACQUISITION?"ACQUISITION":"NONE";
 }
@@ -930,6 +939,13 @@ void handleCommand(String command) {
     Serial.print(RFOB_CONTROL_IMPLEMENTATION_ID); Serial.print(",estimator_implementation_id,");
     Serial.print(RFOB_ESTIMATOR_IMPLEMENTATION_ID);
     Serial.print(",model_id,v2_Q2,parameter_sha256,9700a1e46f4f42197f04cf513ebe4f2690320ae7a785220573ebbc4039458323,schema,RFOB002,kr,");
+=======
+void handleCommand(const String &command) {
+  if (command == "ACQ_CONFIG") {
+    Serial.print("ACQ_CONFIG,firmware,AK80_Leptrino_RFOB_control_v2,model_id,");
+    Serial.print(rfobModelId()); Serial.print(",parameter_sha256,");
+    Serial.print(rfobParameterHash()); Serial.print(",schema,RFOB002,kr,");
+>>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
     Serial.print(acqKr,9); Serial.print(",feedback,"); Serial.print(acqFeedback?1:0);
     Serial.print(",torque_limit_nm,"); Serial.print(CONTROL_TORQUE_LIMIT_NM,9);
     Serial.print(",slew_nm_s,"); Serial.print(CONTROL_SLEW_NM_S,9);
@@ -942,7 +958,24 @@ void handleCommand(String command) {
     Serial.print(",feedback_timeout_us,"); Serial.print(FEEDBACK_TIMEOUT_US);
     Serial.print(",control_gap_us,"); Serial.print(MAX_CONTROL_GAP_US);
     Serial.print(",period_us,500,kp,0,kd,0,mode,");
+<<<<<<< HEAD
     Serial.println(operationMode==OperationMode::NONE?"IDLE":modeName(operationMode));
+=======
+    Serial.println(experimentActive ? (manualMode?"MANUAL":"ACQUISITION") : "IDLE");
+  } else if (command=="ACQ_MODEL" || command.startsWith("ACQ_MODEL ")) {
+    if (experimentActive || runState!=IDLE || startRequested || BackdriveSDLogger::isRecording()) {
+      Serial.println("ERROR,NOT_IDLE"); return;
+    }
+    RFOBModel model;
+    if (command=="ACQ_MODEL LEGACY") model=RFOBModel::LEGACY_STRIBECK;
+    else if (command=="ACQ_MODEL LUGRE") model=RFOBModel::LUGRE_V2_Q2;
+    else { Serial.println("ERROR,INVALID_MODEL"); return; }
+    noInterrupts();
+    selectedRFOBModel=model;
+    estimator.reset(); legacyEstimator.reset();
+    interrupts();
+    Serial.println("ACK,ACQ_MODEL");
+>>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
   } else if (command == "KEEPALIVE") {
     if(operationMode==OperationMode::ACQUISITION) lastKeepaliveUs=micros();
     Serial.println("ACK,KEEPALIVE");
@@ -1045,9 +1078,23 @@ void handleCommand(String command) {
       Serial.println("ERROR,SD_LOG_PREPARE"); return;
     }
     krConfigured=feedbackConfigured=false;
+<<<<<<< HEAD
     if(!beginControlSession(OperationMode::ACQUISITION)) {
       BackdriveSDLogger::stop(NONFINITE_CONTROL,micros()); Serial.println("ERROR,NOT_READY"); return;
     }
+=======
+    previousControlTorque=0; controlStartedUs=lastKeepaliveUs=micros();
+    estimator.reset(); legacyEstimator.reset();
+    estimatorTotalUs=controlTotalUs=0;
+    estimatorCalls=estimatorMaxUs=estimatorFaults=0;
+    controlCalls=controlMaxUs=controlOverruns=0;
+    completedChirps=0;
+    backdriveControlCycles=0;
+    firstSampleTimestampUs=lastSampleTimestampUs=0; haveBackdriveSample=false;
+    backdriveAcquisition=true;
+    experimentActive=true;
+    startRequested=true; userStopRequested=false; endRequested=false;
+>>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
     Serial.println("ACQUISITION_ACCEPTED");
   } else if (command=="MANUAL_START" || command=="STOP" || command=="RFOB_OFF") {
     Serial.println("ERROR,USE_S_ON_OFF_X");

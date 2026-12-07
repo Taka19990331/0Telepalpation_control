@@ -1,0 +1,1480 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="168.981mm" height="111.478mm"
+ viewBox="0 0 479 316"
+ xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1">
+<title>Qt SVG Document</title>
+<desc>MATLAB, The MathWorks, Inc. Version 26.1.0.3312084 R2026a Update 4</desc>
+<defs>
+</defs>
+<g fill="none" stroke="black" stroke-width="1" fill-rule="evenodd" stroke-linecap="square" stroke-linejoin="bevel" >
+
+<g fill="#ffffff" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Segoe UI" font-size="9" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M34,24 L834,24 L834,551 L34,551 L34,24"/>
+</g>
+
+<g fill="#ffffff" fill-opacity="1" stroke="none" transform="matrix(6e-05,0,0,6e-05,-21.1816,-14.75)"
+font-family="Segoe UI" font-size="9" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M1.23e+06,280000 L1.23e+06,4.76e+06 L8.2e+06,4.76e+06 L8.2e+06,280000 L1.23e+06,280000"/>
+</g>
+
+<g fill="#d4dbe3" fill-opacity="0.478431" stroke="#d4dbe3" stroke-opacity="0.478431" stroke-width="1.83333" stroke-linecap="butt" stroke-linejoin="round" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Segoe UI" font-size="9" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="123,28 123,476 " />
+<polyline fill="none" vector-effect="none" points="210.125,28 210.125,476 " />
+<polyline fill="none" vector-effect="none" points="297.25,28 297.25,476 " />
+<polyline fill="none" vector-effect="none" points="384.375,28 384.375,476 " />
+<polyline fill="none" vector-effect="none" points="471.5,28 471.5,476 " />
+<polyline fill="none" vector-effect="none" points="558.625,28 558.625,476 " />
+<polyline fill="none" vector-effect="none" points="645.75,28 645.75,476 " />
+<polyline fill="none" vector-effect="none" points="732.875,28 732.875,476 " />
+<polyline fill="none" vector-effect="none" points="820,28 820,476 " />
+<polyline fill="none" vector-effect="none" points="123,458.769 820,458.769 " />
+<polyline fill="none" vector-effect="none" points="123,389.846 820,389.846 " />
+<polyline fill="none" vector-effect="none" points="123,320.923 820,320.923 " />
+<polyline fill="none" vector-effect="none" points="123,252 820,252 " />
+<polyline fill="none" vector-effect="none" points="123,183.077 820,183.077 " />
+<polyline fill="none" vector-effect="none" points="123,114.154 820,114.154 " />
+<polyline fill="none" vector-effect="none" points="123,45.2308 820,45.2308 " />
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,183.118,310.968)"
+font-family="Arial" font-size="26" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="26" font-weight="400" font-style="normal" 
+ >Angular Velocity [rad/s]</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1.83333" stroke-linecap="square" stroke-linejoin="round" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="26" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="123,476 820,476 " />
+<polyline fill="none" vector-effect="none" points="123,484.364 123,476 " />
+<polyline fill="none" vector-effect="none" points="210.125,484.364 210.125,476 " />
+<polyline fill="none" vector-effect="none" points="297.25,484.364 297.25,476 " />
+<polyline fill="none" vector-effect="none" points="384.375,484.364 384.375,476 " />
+<polyline fill="none" vector-effect="none" points="471.5,484.364 471.5,476 " />
+<polyline fill="none" vector-effect="none" points="558.625,484.364 558.625,476 " />
+<polyline fill="none" vector-effect="none" points="645.75,484.364 645.75,476 " />
+<polyline fill="none" vector-effect="none" points="732.875,484.364 732.875,476 " />
+<polyline fill="none" vector-effect="none" points="820,484.364 820,476 " />
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,43.3184,292.568)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >-20</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,95.5934,292.568)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >-15</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,147.868,292.568)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >-10</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,203.743,292.568)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >-5</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,258.118,292.568)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >0</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,310.393,292.568)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >5</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,359.068,292.568)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >10</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,411.343,292.568)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >15</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,463.618,292.568)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >20</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0,-0.6,0.6,0,12.9,206.05)"
+font-family="Arial" font-size="26" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="26" font-weight="400" font-style="normal" 
+ >Friction Torque [Nm]</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1.83333" stroke-linecap="square" stroke-linejoin="round" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="26" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="123,476 123,28 " />
+<polyline fill="none" vector-effect="none" points="114.636,458.769 123,458.769 " />
+<polyline fill="none" vector-effect="none" points="114.636,389.846 123,389.846 " />
+<polyline fill="none" vector-effect="none" points="114.636,320.923 123,320.923 " />
+<polyline fill="none" vector-effect="none" points="114.636,252 123,252 " />
+<polyline fill="none" vector-effect="none" points="114.636,183.077 123,183.077 " />
+<polyline fill="none" vector-effect="none" points="114.636,114.154 123,114.154 " />
+<polyline fill="none" vector-effect="none" points="114.636,45.2308 123,45.2308 " />
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,20.7,265.012)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >-0.6</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,20.7,223.658)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >-0.4</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,20.7,182.304)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >-0.2</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,35.7,140.95)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >0</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,24.9,99.5961)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >0.2</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,24.9,58.2423)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >0.4</text>
+</g>
+
+<g fill="#242930" fill-opacity="1" stroke="#242930" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,24.9,16.8885)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<text fill="#242930" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+ >0.6</text>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="485.383" cy="202.316" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M490.653,202.316 C490.653,199.405 488.293,197.046 485.383,197.046 C482.472,197.046 480.112,199.405 480.112,202.316 C480.112,205.227 482.472,207.586 485.383,207.586 C488.293,207.586 490.653,205.227 490.653,202.316 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="497.191" cy="191.89" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M502.461,191.89 C502.461,188.979 500.101,186.619 497.191,186.619 C494.28,186.619 491.92,188.979 491.92,191.89 C491.92,194.801 494.28,197.16 497.191,197.16 C500.101,197.16 502.461,194.801 502.461,191.89 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="515.382" cy="192.946" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M520.652,192.946 C520.652,190.036 518.292,187.676 515.382,187.676 C512.471,187.676 510.111,190.036 510.111,192.946 C510.111,195.857 512.471,198.217 515.382,198.217 C518.292,198.217 520.652,195.857 520.652,192.946 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="532.934" cy="197.438" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M538.205,197.438 C538.205,194.528 535.845,192.168 532.934,192.168 C530.024,192.168 527.664,194.528 527.664,197.438 C527.664,200.349 530.024,202.709 532.934,202.709 C535.845,202.709 538.205,200.349 538.205,197.438 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="550.487" cy="189.46" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M555.757,189.46 C555.757,186.55 553.398,184.19 550.487,184.19 C547.576,184.19 545.216,186.55 545.216,189.46 C545.216,192.371 547.576,194.731 550.487,194.731 C553.398,194.731 555.757,192.371 555.757,189.46 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="567.401" cy="192.595" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M572.672,192.595 C572.672,189.685 570.312,187.325 567.401,187.325 C564.491,187.325 562.131,189.685 562.131,192.595 C562.131,195.506 564.491,197.866 567.401,197.866 C570.312,197.866 572.672,195.506 572.672,192.595 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="585.592" cy="193.093" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M590.863,193.093 C590.863,190.182 588.503,187.822 585.592,187.822 C582.682,187.822 580.322,190.182 580.322,193.093 C580.322,196.004 582.682,198.363 585.592,198.363 C588.503,198.363 590.863,196.004 590.863,193.093 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="601.868" cy="192.289" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M607.139,192.289 C607.139,189.378 604.779,187.019 601.868,187.019 C598.958,187.019 596.598,189.378 596.598,192.289 C596.598,195.2 598.958,197.56 601.868,197.56 C604.779,197.56 607.139,195.2 607.139,192.289 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="619.9" cy="189.892" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M625.17,189.892 C625.17,186.981 622.811,184.622 619.9,184.622 C616.989,184.622 614.629,186.981 614.629,189.892 C614.629,192.803 616.989,195.163 619.9,195.163 C622.811,195.163 625.17,192.803 625.17,189.892 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="636.974" cy="189.077" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M642.244,189.077 C642.244,186.166 639.885,183.806 636.974,183.806 C634.063,183.806 631.703,186.166 631.703,189.077 C631.703,191.987 634.063,194.347 636.974,194.347 C639.885,194.347 642.244,191.987 642.244,189.077 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="654.526" cy="192.362" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M659.797,192.362 C659.797,189.452 657.437,187.092 654.526,187.092 C651.616,187.092 649.256,189.452 649.256,192.362 C649.256,195.273 651.616,197.633 654.526,197.633 C657.437,197.633 659.797,195.273 659.797,192.362 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="672.717" cy="192.488" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M677.988,192.488 C677.988,189.578 675.628,187.218 672.717,187.218 C669.807,187.218 667.447,189.578 667.447,192.488 C667.447,195.399 669.807,197.759 672.717,197.759 C675.628,197.759 677.988,195.399 677.988,192.488 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="689.632" cy="192.518" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M694.902,192.518 C694.902,189.607 692.542,187.247 689.632,187.247 C686.721,187.247 684.361,189.607 684.361,192.518 C684.361,195.429 686.721,197.788 689.632,197.788 C692.542,197.788 694.902,195.429 694.902,192.518 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="707.184" cy="191.371" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M712.455,191.371 C712.455,188.46 710.095,186.1 707.184,186.1 C704.274,186.1 701.914,188.46 701.914,191.371 C701.914,194.282 704.274,196.641 707.184,196.641 C710.095,196.641 712.455,194.282 712.455,191.371 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="724.418" cy="189.974" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M729.688,189.974 C729.688,187.063 727.329,184.704 724.418,184.704 C721.507,184.704 719.147,187.063 719.147,189.974 C719.147,192.885 721.507,195.245 724.418,195.245 C727.329,195.245 729.688,192.885 729.688,189.974 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="741.651" cy="192.278" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M746.922,192.278 C746.922,189.368 744.562,187.008 741.651,187.008 C738.741,187.008 736.381,189.368 736.381,192.278 C736.381,195.189 738.741,197.549 741.651,197.549 C744.562,197.549 746.922,195.189 746.922,192.278 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="758.247" cy="192.416" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M763.517,192.416 C763.517,189.506 761.157,187.146 758.247,187.146 C755.336,187.146 752.976,189.506 752.976,192.416 C752.976,195.327 755.336,197.687 758.247,197.687 C761.157,197.687 763.517,195.327 763.517,192.416 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="776.438" cy="188.161" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M781.708,188.161 C781.708,185.25 779.348,182.89 776.438,182.89 C773.527,182.89 771.167,185.25 771.167,188.161 C771.167,191.071 773.527,193.431 776.438,193.431 C779.348,193.431 781.708,191.071 781.708,188.161 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="793.671" cy="178.966" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M798.941,178.966 C798.941,176.055 796.582,173.695 793.671,173.695 C790.76,173.695 788.401,176.055 788.401,178.966 C788.401,181.876 790.76,184.236 793.671,184.236 C796.582,184.236 798.941,181.876 798.941,178.966 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="811.862" cy="176.055" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M817.132,176.055 C817.132,173.144 814.773,170.784 811.862,170.784 C808.951,170.784 806.591,173.144 806.591,176.055 C806.591,178.966 808.951,181.325 811.862,181.325 C814.773,181.325 817.132,178.966 817.132,176.055 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="458.894" cy="311.945" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M464.164,311.945 C464.164,309.035 461.805,306.675 458.894,306.675 C455.983,306.675 453.624,309.035 453.624,311.945 C453.624,314.856 455.983,317.216 458.894,317.216 C461.805,317.216 464.164,314.856 464.164,311.945 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="445.171" cy="309.909" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M450.441,309.909 C450.441,306.998 448.082,304.639 445.171,304.639 C442.26,304.639 439.901,306.998 439.901,309.909 C439.901,312.82 442.26,315.179 445.171,315.179 C448.082,315.179 450.441,312.82 450.441,309.909 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="427.937" cy="310.989" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M433.208,310.989 C433.208,308.078 430.848,305.719 427.937,305.719 C425.027,305.719 422.667,308.078 422.667,310.989 C422.667,313.9 425.027,316.259 427.937,316.259 C430.848,316.259 433.208,313.9 433.208,310.989 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="410.704" cy="322.547" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M415.974,322.547 C415.974,319.636 413.615,317.276 410.704,317.276 C407.793,317.276 405.434,319.636 405.434,322.547 C405.434,325.458 407.793,327.817 410.704,327.817 C413.615,327.817 415.974,325.458 415.974,322.547 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="393.151" cy="314.184" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M398.422,314.184 C398.422,311.273 396.062,308.914 393.151,308.914 C390.24,308.914 387.881,311.273 387.881,314.184 C387.881,317.095 390.24,319.455 393.151,319.455 C396.062,319.455 398.422,317.095 398.422,314.184 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="376.397" cy="317.249" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M381.667,317.249 C381.667,314.338 379.307,311.978 376.397,311.978 C373.486,311.978 371.126,314.338 371.126,317.249 C371.126,320.159 373.486,322.519 376.397,322.519 C379.307,322.519 381.667,320.159 381.667,317.249 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="358.046" cy="313.817" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M363.316,313.817 C363.316,310.906 360.957,308.547 358.046,308.547 C355.135,308.547 352.776,310.906 352.776,313.817 C352.776,316.728 355.135,319.088 358.046,319.088 C360.957,319.088 363.316,316.728 363.316,313.817 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="340.812" cy="316.03" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M346.083,316.03 C346.083,313.119 343.723,310.759 340.812,310.759 C337.902,310.759 335.542,313.119 335.542,316.03 C335.542,318.94 337.902,321.3 340.812,321.3 C343.723,321.3 346.083,318.94 346.083,316.03 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="323.579" cy="316.378" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M328.849,316.378 C328.849,313.468 326.49,311.108 323.579,311.108 C320.668,311.108 318.309,313.468 318.309,316.378 C318.309,319.289 320.668,321.649 323.579,321.649 C326.49,321.649 328.849,319.289 328.849,316.378 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="305.707" cy="316.085" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M310.978,316.085 C310.978,313.174 308.618,310.814 305.707,310.814 C302.796,310.814 300.437,313.174 300.437,316.085 C300.437,318.996 302.796,321.355 305.707,321.355 C308.618,321.355 310.978,318.996 310.978,316.085 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="288.793" cy="319.866" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M294.063,319.866 C294.063,316.955 291.704,314.595 288.793,314.595 C285.882,314.595 283.522,316.955 283.522,319.866 C283.522,322.777 285.882,325.136 288.793,325.136 C291.704,325.136 294.063,322.777 294.063,319.866 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="271.24" cy="317.959" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M276.511,317.959 C276.511,315.049 274.151,312.689 271.24,312.689 C268.329,312.689 265.97,315.049 265.97,317.959 C265.97,320.87 268.329,323.23 271.24,323.23 C274.151,323.23 276.511,320.87 276.511,317.959 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="254.007" cy="317.905" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M259.277,317.905 C259.277,314.994 256.917,312.634 254.007,312.634 C251.096,312.634 248.736,314.994 248.736,317.905 C248.736,320.816 251.096,323.175 254.007,323.175 C256.917,323.175 259.277,320.816 259.277,317.905 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="236.454" cy="321.715" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M241.724,321.715 C241.724,318.804 239.365,316.445 236.454,316.445 C233.543,316.445 231.184,318.804 231.184,321.715 C231.184,324.626 233.543,326.986 236.454,326.986 C239.365,326.986 241.724,324.626 241.724,321.715 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="218.263" cy="321.515" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M223.534,321.515 C223.534,318.604 221.174,316.245 218.263,316.245 C215.352,316.245 212.993,318.604 212.993,321.515 C212.993,324.426 215.352,326.786 218.263,326.786 C221.174,326.786 223.534,324.426 223.534,321.515 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="200.71" cy="315.486" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M205.981,315.486 C205.981,312.575 203.621,310.215 200.71,310.215 C197.8,310.215 195.44,312.575 195.44,315.486 C195.44,318.397 197.8,320.756 200.71,320.756 C203.621,320.756 205.981,318.397 205.981,315.486 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="184.275" cy="317.077" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M189.545,317.077 C189.545,314.166 187.186,311.806 184.275,311.806 C181.364,311.806 179.004,314.166 179.004,317.077 C179.004,319.988 181.364,322.347 184.275,322.347 C187.186,322.347 189.545,319.988 189.545,317.077 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="166.563" cy="323.996" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M171.833,323.996 C171.833,321.086 169.473,318.726 166.563,318.726 C163.652,318.726 161.292,321.086 161.292,323.996 C161.292,326.907 163.652,329.267 166.563,329.267 C169.473,329.267 171.833,326.907 171.833,323.996 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="148.691" cy="327.614" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M153.961,327.614 C153.961,324.703 151.602,322.343 148.691,322.343 C145.78,322.343 143.42,324.703 143.42,327.614 C143.42,330.524 145.78,332.884 148.691,332.884 C151.602,332.884 153.961,330.524 153.961,327.614 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="130.181" cy="320.56" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M135.451,320.56 C135.451,317.649 133.091,315.29 130.181,315.29 C127.27,315.29 124.91,317.649 124.91,320.56 C124.91,323.471 127.27,325.831 130.181,325.831 C133.091,325.831 135.451,323.471 135.451,320.56 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="485.063" cy="175.533" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M490.334,175.533 C490.334,172.622 487.974,170.262 485.063,170.262 C482.153,170.262 479.793,172.622 479.793,175.533 C479.793,178.443 482.153,180.803 485.063,180.803 C487.974,180.803 490.334,178.443 490.334,175.533 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="497.51" cy="189.798" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M502.78,189.798 C502.78,186.887 500.421,184.527 497.51,184.527 C494.599,184.527 492.239,186.887 492.239,189.798 C492.239,192.708 494.599,195.068 497.51,195.068 C500.421,195.068 502.78,192.708 502.78,189.798 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="515.382" cy="195.843" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M520.652,195.843 C520.652,192.933 518.292,190.573 515.382,190.573 C512.471,190.573 510.111,192.933 510.111,195.843 C510.111,198.754 512.471,201.114 515.382,201.114 C518.292,201.114 520.652,198.754 520.652,195.843 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="532.775" cy="190.744" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M538.045,190.744 C538.045,187.833 535.686,185.474 532.775,185.474 C529.864,185.474 527.504,187.833 527.504,190.744 C527.504,193.655 529.864,196.015 532.775,196.015 C535.686,196.015 538.045,193.655 538.045,190.744 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="549.849" cy="188.58" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M555.119,188.58 C555.119,185.669 552.76,183.309 549.849,183.309 C546.938,183.309 544.578,185.669 544.578,188.58 C544.578,191.491 546.938,193.85 549.849,193.85 C552.76,193.85 555.119,191.491 555.119,188.58 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="567.082" cy="195.105" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M572.353,195.105 C572.353,192.194 569.993,189.834 567.082,189.834 C564.171,189.834 561.812,192.194 561.812,195.105 C561.812,198.016 564.171,200.375 567.082,200.375 C569.993,200.375 572.353,198.016 572.353,195.105 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="584.635" cy="191.496" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M589.905,191.496 C589.905,188.585 587.546,186.225 584.635,186.225 C581.724,186.225 579.364,188.585 579.364,191.496 C579.364,194.406 581.724,196.766 584.635,196.766 C587.546,196.766 589.905,194.406 589.905,191.496 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="601.868" cy="192.033" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M607.139,192.033 C607.139,189.122 604.779,186.763 601.868,186.763 C598.958,186.763 596.598,189.122 596.598,192.033 C596.598,194.944 598.958,197.304 601.868,197.304 C604.779,197.304 607.139,194.944 607.139,192.033 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="619.9" cy="187.512" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M625.17,187.512 C625.17,184.601 622.811,182.241 619.9,182.241 C616.989,182.241 614.629,184.601 614.629,187.512 C614.629,190.422 616.989,192.782 619.9,192.782 C622.811,192.782 625.17,190.422 625.17,187.512 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="636.655" cy="193.172" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M641.925,193.172 C641.925,190.261 639.565,187.901 636.655,187.901 C633.744,187.901 631.384,190.261 631.384,193.172 C631.384,196.082 633.744,198.442 636.655,198.442 C639.565,198.442 641.925,196.082 641.925,193.172 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="654.526" cy="192.765" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M659.797,192.765 C659.797,189.854 657.437,187.494 654.526,187.494 C651.616,187.494 649.256,189.854 649.256,192.765 C649.256,195.675 651.616,198.035 654.526,198.035 C657.437,198.035 659.797,195.675 659.797,192.765 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="673.036" cy="198.288" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M678.307,198.288 C678.307,195.377 675.947,193.018 673.036,193.018 C670.126,193.018 667.766,195.377 667.766,198.288 C667.766,201.199 670.126,203.559 673.036,203.559 C675.947,203.559 678.307,201.199 678.307,198.288 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="689.313" cy="202.932" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M694.583,202.932 C694.583,200.021 692.223,197.661 689.313,197.661 C686.402,197.661 684.042,200.021 684.042,202.932 C684.042,205.843 686.402,208.202 689.313,208.202 C692.223,208.202 694.583,205.843 694.583,202.932 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="706.546" cy="197.448" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M711.816,197.448 C711.816,194.537 709.457,192.177 706.546,192.177 C703.635,192.177 701.276,194.537 701.276,197.448 C701.276,200.358 703.635,202.718 706.546,202.718 C709.457,202.718 711.816,200.358 711.816,197.448 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="724.737" cy="193.832" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M730.007,193.832 C730.007,190.921 727.648,188.561 724.737,188.561 C721.826,188.561 719.466,190.921 719.466,193.832 C719.466,196.742 721.826,199.102 724.737,199.102 C727.648,199.102 730.007,196.742 730.007,193.832 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="741.651" cy="188.206" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M746.922,188.206 C746.922,185.295 744.562,182.935 741.651,182.935 C738.741,182.935 736.381,185.295 736.381,188.206 C736.381,191.116 738.741,193.476 741.651,193.476 C744.562,193.476 746.922,191.116 746.922,188.206 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="759.204" cy="186.976" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M764.474,186.976 C764.474,184.065 762.115,181.706 759.204,181.706 C756.293,181.706 753.934,184.065 753.934,186.976 C753.934,189.887 756.293,192.247 759.204,192.247 C762.115,192.247 764.474,189.887 764.474,186.976 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="776.757" cy="188.84" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M782.027,188.84 C782.027,185.929 779.667,183.57 776.757,183.57 C773.846,183.57 771.486,185.929 771.486,188.84 C771.486,191.751 773.846,194.111 776.757,194.111 C779.667,194.111 782.027,191.751 782.027,188.84 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="793.671" cy="183.964" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M798.941,183.964 C798.941,181.053 796.582,178.693 793.671,178.693 C790.76,178.693 788.401,181.053 788.401,183.964 C788.401,186.875 790.76,189.234 793.671,189.234 C796.582,189.234 798.941,186.875 798.941,183.964 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="811.543" cy="177.499" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M816.813,177.499 C816.813,174.588 814.454,172.229 811.543,172.229 C808.632,172.229 806.272,174.588 806.272,177.499 C806.272,180.41 808.632,182.77 811.543,182.77 C814.454,182.77 816.813,180.41 816.813,177.499 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="248.9" cy="314.371" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M254.171,314.371 C254.171,311.46 251.811,309.1 248.9,309.1 C245.99,309.1 243.63,311.46 243.63,314.371 C243.63,317.281 245.99,319.641 248.9,319.641 C251.811,319.641 254.171,317.281 254.171,314.371 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="235.816" cy="317.673" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M241.086,317.673 C241.086,314.762 238.727,312.402 235.816,312.402 C232.905,312.402 230.545,314.762 230.545,317.673 C230.545,320.584 232.905,322.943 235.816,322.943 C238.727,322.943 241.086,320.584 241.086,317.673 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="218.263" cy="315.471" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M223.534,315.471 C223.534,312.56 221.174,310.2 218.263,310.2 C215.352,310.2 212.993,312.56 212.993,315.471 C212.993,318.382 215.352,320.741 218.263,320.741 C221.174,320.741 223.534,318.382 223.534,315.471 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="201.349" cy="320.11" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M206.619,320.11 C206.619,317.199 204.259,314.839 201.349,314.839 C198.438,314.839 196.078,317.199 196.078,320.11 C196.078,323.02 198.438,325.38 201.349,325.38 C204.259,325.38 206.619,323.02 206.619,320.11 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="183.477" cy="317.577" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M188.747,317.577 C188.747,314.666 186.388,312.306 183.477,312.306 C180.566,312.306 178.206,314.666 178.206,317.577 C178.206,320.487 180.566,322.847 183.477,322.847 C186.388,322.847 188.747,320.487 188.747,317.577 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="164.967" cy="317.75" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M170.237,317.75 C170.237,314.839 167.878,312.479 164.967,312.479 C162.056,312.479 159.696,314.839 159.696,317.75 C159.696,320.66 162.056,323.02 164.967,323.02 C167.878,323.02 170.237,320.66 170.237,317.75 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="149.01" cy="308.847" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M154.28,308.847 C154.28,305.936 151.921,303.576 149.01,303.576 C146.099,303.576 143.739,305.936 143.739,308.847 C143.739,311.757 146.099,314.117 149.01,314.117 C151.921,314.117 154.28,311.757 154.28,308.847 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="131.457" cy="320.228" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M136.728,320.228 C136.728,317.317 134.368,314.958 131.457,314.958 C128.546,314.958 126.187,317.317 126.187,320.228 C126.187,323.139 128.546,325.499 131.457,325.499 C134.368,325.499 136.728,323.139 136.728,320.228 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="483.787" cy="214.626" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M489.057,214.626 C489.057,211.716 486.698,209.356 483.787,209.356 C480.876,209.356 478.516,211.716 478.516,214.626 C478.516,217.537 480.876,219.897 483.787,219.897 C486.698,219.897 489.057,217.537 489.057,214.626 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="497.51" cy="197.4" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M502.78,197.4 C502.78,194.49 500.421,192.13 497.51,192.13 C494.599,192.13 492.239,194.49 492.239,197.4 C492.239,200.311 494.599,202.671 497.51,202.671 C500.421,202.671 502.78,200.311 502.78,197.4 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="514.424" cy="193.924" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M519.695,193.924 C519.695,191.013 517.335,188.653 514.424,188.653 C511.513,188.653 509.154,191.013 509.154,193.924 C509.154,196.834 511.513,199.194 514.424,199.194 C517.335,199.194 519.695,196.834 519.695,193.924 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="532.296" cy="190.916" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M537.566,190.916 C537.566,188.005 535.207,185.645 532.296,185.645 C529.385,185.645 527.026,188.005 527.026,190.916 C527.026,193.827 529.385,196.186 532.296,196.186 C535.207,196.186 537.566,193.827 537.566,190.916 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="550.168" cy="184.952" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M555.438,184.952 C555.438,182.041 553.079,179.681 550.168,179.681 C547.257,179.681 544.897,182.041 544.897,184.952 C544.897,187.862 547.257,190.222 550.168,190.222 C553.079,190.222 555.438,187.862 555.438,184.952 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="567.082" cy="191.522" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M572.353,191.522 C572.353,188.611 569.993,186.251 567.082,186.251 C564.171,186.251 561.812,188.611 561.812,191.522 C561.812,194.433 564.171,196.792 567.082,196.792 C569.993,196.792 572.353,194.433 572.353,191.522 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="584.316" cy="192.426" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M589.586,192.426 C589.586,189.515 587.226,187.155 584.316,187.155 C581.405,187.155 579.045,189.515 579.045,192.426 C579.045,195.337 581.405,197.696 584.316,197.696 C587.226,197.696 589.586,195.337 589.586,192.426 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="602.507" cy="188.14" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M607.777,188.14 C607.777,185.229 605.417,182.869 602.507,182.869 C599.596,182.869 597.236,185.229 597.236,188.14 C597.236,191.051 599.596,193.41 602.507,193.41 C605.417,193.41 607.777,191.051 607.777,188.14 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="619.74" cy="194.108" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M625.011,194.108 C625.011,191.197 622.651,188.837 619.74,188.837 C616.829,188.837 614.47,191.197 614.47,194.108 C614.47,197.018 616.829,199.378 619.74,199.378 C622.651,199.378 625.011,197.018 625.011,194.108 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="637.612" cy="190.093" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M642.882,190.093 C642.882,187.182 640.523,184.823 637.612,184.823 C634.701,184.823 632.341,187.182 632.341,190.093 C632.341,193.004 634.701,195.364 637.612,195.364 C640.523,195.364 642.882,193.004 642.882,190.093 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="654.207" cy="190.668" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M659.478,190.668 C659.478,187.758 657.118,185.398 654.207,185.398 C651.296,185.398 648.937,187.758 648.937,190.668 C648.937,193.579 651.296,195.939 654.207,195.939 C657.118,195.939 659.478,193.579 659.478,190.668 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="672.079" cy="195.423" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M677.349,195.423 C677.349,192.512 674.99,190.152 672.079,190.152 C669.168,190.152 666.809,192.512 666.809,195.423 C666.809,198.333 669.168,200.693 672.079,200.693 C674.99,200.693 677.349,198.333 677.349,195.423 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="689.951" cy="191.478" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M695.221,191.478 C695.221,188.568 692.862,186.208 689.951,186.208 C687.04,186.208 684.68,188.568 684.68,191.478 C684.68,194.389 687.04,196.749 689.951,196.749 C692.862,196.749 695.221,194.389 695.221,191.478 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="706.865" cy="195.868" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M712.136,195.868 C712.136,192.957 709.776,190.597 706.865,190.597 C703.954,190.597 701.595,192.957 701.595,195.868 C701.595,198.779 703.954,201.138 706.865,201.138 C709.776,201.138 712.136,198.779 712.136,195.868 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="724.737" cy="191.441" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M730.007,191.441 C730.007,188.531 727.648,186.171 724.737,186.171 C721.826,186.171 719.466,188.531 719.466,191.441 C719.466,194.352 721.826,196.712 724.737,196.712 C727.648,196.712 730.007,194.352 730.007,191.441 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="741.013" cy="186.738" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M746.284,186.738 C746.284,183.827 743.924,181.468 741.013,181.468 C738.102,181.468 735.743,183.827 735.743,186.738 C735.743,189.649 738.102,192.008 741.013,192.008 C743.924,192.008 746.284,189.649 746.284,186.738 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="758.885" cy="188.258" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M764.155,188.258 C764.155,185.347 761.796,182.988 758.885,182.988 C755.974,182.988 753.614,185.347 753.614,188.258 C753.614,191.169 755.974,193.529 758.885,193.529 C761.796,193.529 764.155,191.169 764.155,188.258 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="776.597" cy="188.523" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M781.868,188.523 C781.868,185.612 779.508,183.253 776.597,183.253 C773.686,183.253 771.327,185.612 771.327,188.523 C771.327,191.434 773.686,193.794 776.597,193.794 C779.508,193.794 781.868,191.434 781.868,188.523 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="793.99" cy="184.103" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M799.261,184.103 C799.261,181.192 796.901,178.833 793.99,178.833 C791.079,178.833 788.72,181.192 788.72,184.103 C788.72,187.014 791.079,189.374 793.99,189.374 C796.901,189.374 799.261,187.014 799.261,184.103 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="811.543" cy="179.526" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M816.813,179.526 C816.813,176.615 814.454,174.255 811.543,174.255 C808.632,174.255 806.272,176.615 806.272,179.526 C806.272,182.436 808.632,184.796 811.543,184.796 C814.454,184.796 816.813,182.436 816.813,179.526 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="251.134" cy="320.375" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M256.405,320.375 C256.405,317.464 254.045,315.105 251.134,315.105 C248.224,315.105 245.864,317.464 245.864,320.375 C245.864,323.286 248.224,325.646 251.134,325.646 C254.045,325.646 256.405,323.286 256.405,320.375 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="236.454" cy="315.385" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M241.724,315.385 C241.724,312.474 239.365,310.114 236.454,310.114 C233.543,310.114 231.184,312.474 231.184,315.385 C231.184,318.296 233.543,320.655 236.454,320.655 C239.365,320.655 241.724,318.296 241.724,315.385 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="219.22" cy="320.009" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M224.491,320.009 C224.491,317.099 222.131,314.739 219.22,314.739 C216.31,314.739 213.95,317.099 213.95,320.009 C213.95,322.92 216.31,325.28 219.22,325.28 C222.131,325.28 224.491,322.92 224.491,320.009 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="201.189" cy="320.155" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M206.46,320.155 C206.46,317.245 204.1,314.885 201.189,314.885 C198.278,314.885 195.919,317.245 195.919,320.155 C195.919,323.066 198.278,325.426 201.189,325.426 C204.1,325.426 206.46,323.066 206.46,320.155 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="183.796" cy="320.085" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M189.066,320.085 C189.066,317.175 186.707,314.815 183.796,314.815 C180.885,314.815 178.526,317.175 178.526,320.085 C178.526,322.996 180.885,325.356 183.796,325.356 C186.707,325.356 189.066,322.996 189.066,320.085 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="166.243" cy="317.421" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M171.514,317.421 C171.514,314.51 169.154,312.151 166.243,312.151 C163.333,312.151 160.973,314.51 160.973,317.421 C160.973,320.332 163.333,322.692 166.243,322.692 C169.154,322.692 171.514,320.332 171.514,317.421 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="149.01" cy="320.887" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M154.28,320.887 C154.28,317.976 151.921,315.617 149.01,315.617 C146.099,315.617 143.739,317.976 143.739,320.887 C143.739,323.798 146.099,326.157 149.01,326.157 C151.921,326.157 154.28,323.798 154.28,320.887 "/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="131.457" cy="321.465" r="5.27046"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M136.728,321.465 C136.728,318.555 134.368,316.195 131.457,316.195 C128.546,316.195 126.187,318.555 126.187,321.465 C126.187,324.376 128.546,326.736 131.457,326.736 C134.368,326.736 136.728,324.376 136.728,321.465 "/>
+</g>
+
+<g fill="none" stroke="#0957ab" stroke-opacity="1" stroke-width="4.83333" stroke-linecap="butt" stroke-linejoin="round" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="471.502,95.8077 471.851,96.7988 472.199,99.7166 472.548,104.389 472.897,110.55 473.246,117.861 473.595,125.944 473.944,134.415 474.293,142.911 474.641,151.113 474.99,158.768 475.339,165.692 475.688,171.775 476.037,176.974 476.386,181.3 476.734,184.809 477.083,187.584 477.432,189.727 477.781,191.341 478.13,192.528 478.479,193.38 478.828,193.976 479.176,194.384 479.525,194.654 479.874,194.829 480.223,194.937 480.572,195.001 480.921,195.036 481.269,195.052 481.618,195.057 481.967,195.055 482.316,195.048 482.665,195.04 483.014,195.029 483.363,195.018 483.711,195.007 484.06,194.995 484.409,194.983 484.758,194.971 485.107,194.96 485.456,194.948 485.804,194.936 486.153,194.924 486.502,194.912 486.851,194.9 487.2,194.888 487.549,194.876 487.898,194.864 488.246,194.852 488.595,194.84 488.944,194.829 489.293,194.817 489.642,194.805 489.991,194.793 490.339,194.781 490.688,194.769 491.037,194.757 491.386,194.745 491.735,194.733 492.084,194.721 492.433,194.709 492.781,194.697 493.13,194.686 493.479,194.674 493.828,194.662 494.177,194.65 494.526,194.638 494.875,194.626 495.223,194.614 495.572,194.602 495.921,194.59 496.27,194.578 496.619,194.566 496.968,194.554 497.316,194.543 497.665,194.531 498.014,194.519 498.363,194.507 498.712,194.495 499.061,194.483 499.41,194.471 499.758,194.459 500.107,194.447 500.456,194.435 500.805,194.423 501.154,194.411 501.503,194.4 501.851,194.388 502.2,194.376 502.549,194.364 502.898,194.352 503.247,194.34 503.596,194.328 503.945,194.316 504.293,194.304 504.642,194.292 504.991,194.28 505.34,194.268 505.689,194.257 506.038,194.245 506.386,194.233 506.735,194.221 507.084,194.209 507.433,194.197 507.782,194.185 508.131,194.173 508.48,194.161 508.828,194.149 509.177,194.137 509.526,194.125 509.875,194.114 510.224,194.102 510.573,194.09 510.921,194.078 511.27,194.066 511.619,194.054 511.968,194.042 512.317,194.03 512.666,194.018 513.015,194.006 513.363,193.994 513.712,193.982 514.061,193.971 514.41,193.959 514.759,193.947 515.108,193.935 515.456,193.923 515.805,193.911 516.154,193.899 516.503,193.887 516.852,193.875 517.201,193.863 517.55,193.851 517.898,193.839 518.247,193.828 518.596,193.816 518.945,193.804 519.294,193.792 519.643,193.78 519.992,193.768 520.34,193.756 520.689,193.744 521.038,193.732 521.387,193.72 521.736,193.708 522.085,193.696 522.433,193.685 522.782,193.673 523.131,193.661 523.48,193.649 523.829,193.637 524.178,193.625 524.526,193.613 524.875,193.601 525.224,193.589 525.573,193.577 525.922,193.565 526.271,193.553 526.62,193.542 526.968,193.53 527.317,193.518 527.666,193.506 528.015,193.494 528.364,193.482 528.713,193.47 529.062,193.458 529.41,193.446 529.759,193.434 530.108,193.422 530.457,193.41 530.806,193.399 531.155,193.387 531.503,193.375 531.852,193.363 532.201,193.351 532.55,193.339 532.899,193.327 533.248,193.315 533.597,193.303 533.945,193.291 534.294,193.279 534.643,193.267 534.992,193.256 535.341,193.244 535.69,193.232 536.038,193.22 536.387,193.208 536.736,193.196 537.085,193.184 537.434,193.172 537.783,193.16 538.132,193.148 538.48,193.136 538.829,193.124 539.178,193.113 539.527,193.101 539.876,193.089 540.225,193.077 540.573,193.065 540.922,193.053 541.271,193.041 541.62,193.029 541.969,193.017 542.318,193.005 542.667,192.993 543.015,192.981 543.364,192.97 543.713,192.958 544.062,192.946 544.411,192.934 544.76,192.922 545.108,192.91 545.457,192.898 545.806,192.886 546.155,192.874 546.504,192.862 546.853,192.85 547.202,192.838 547.55,192.827 547.899,192.815 548.248,192.803 548.597,192.791 548.946,192.779 549.295,192.767 549.643,192.755 549.992,192.743 550.341,192.731 550.69,192.719 551.039,192.707 551.388,192.695 551.737,192.684 552.085,192.672 552.434,192.66 552.783,192.648 553.132,192.636 553.481,192.624 553.83,192.612 554.179,192.6 554.527,192.588 554.876,192.576 555.225,192.564 555.574,192.552 555.923,192.541 556.272,192.529 556.62,192.517 556.969,192.505 557.318,192.493 557.667,192.481 558.016,192.469 558.365,192.457 558.714,192.445 559.062,192.433 559.411,192.421 559.76,192.409 560.109,192.398 560.458,192.386 560.807,192.374 561.155,192.362 561.504,192.35 561.853,192.338 562.202,192.326 562.551,192.314 562.9,192.302 563.249,192.29 563.597,192.278 563.946,192.266 564.295,192.255 564.644,192.243 564.993,192.231 565.342,192.219 565.69,192.207 566.039,192.195 566.388,192.183 566.737,192.171 567.086,192.159 567.435,192.147 567.784,192.135 568.132,192.123 568.481,192.112 568.83,192.1 569.179,192.088 569.528,192.076 569.877,192.064 570.225,192.052 570.574,192.04 570.923,192.028 571.272,192.016 571.621,192.004 571.97,191.992 572.319,191.98 572.667,191.969 573.016,191.957 573.365,191.945 573.714,191.933 574.063,191.921 574.412,191.909 574.76,191.897 575.109,191.885 575.458,191.873 575.807,191.861 576.156,191.849 576.505,191.837 576.854,191.826 577.202,191.814 577.551,191.802 577.9,191.79 578.249,191.778 578.598,191.766 578.947,191.754 579.295,191.742 579.644,191.73 579.993,191.718 580.342,191.706 580.691,191.694 581.04,191.683 581.389,191.671 581.737,191.659 582.086,191.647 582.435,191.635 582.784,191.623 583.133,191.611 583.482,191.599 583.831,191.587 584.179,191.575 584.528,191.563 584.877,191.551 585.226,191.54 585.575,191.528 585.924,191.516 586.272,191.504 586.621,191.492 586.97,191.48 587.319,191.468 587.668,191.456 588.017,191.444 588.366,191.432 588.714,191.42 589.063,191.408 589.412,191.397 589.761,191.385 590.11,191.373 590.459,191.361 590.807,191.349 591.156,191.337 591.505,191.325 591.854,191.313 592.203,191.301 592.552,191.289 592.901,191.277 593.249,191.265 593.598,191.254 593.947,191.242 594.296,191.23 594.645,191.218 594.994,191.206 595.342,191.194 595.691,191.182 596.04,191.17 596.389,191.158 596.738,191.146 597.087,191.134 597.436,191.122 597.784,191.111 598.133,191.099 598.482,191.087 598.831,191.075 599.18,191.063 599.529,191.051 599.878,191.039 600.226,191.027 600.575,191.015 600.924,191.003 601.273,190.991 601.622,190.979 601.971,190.968 602.319,190.956 602.668,190.944 603.017,190.932 603.366,190.92 603.715,190.908 604.064,190.896 604.412,190.884 604.761,190.872 605.11,190.86 605.459,190.848 605.808,190.836 606.157,190.825 606.506,190.813 606.854,190.801 607.203,190.789 607.552,190.777 607.901,190.765 608.25,190.753 608.599,190.741 608.948,190.729 609.296,190.717 609.645,190.705 609.994,190.693 610.343,190.682 610.692,190.67 611.041,190.658 611.389,190.646 611.738,190.634 612.087,190.622 612.436,190.61 612.785,190.598 613.134,190.586 613.483,190.574 613.831,190.562 614.18,190.55 614.529,190.539 614.878,190.527 615.227,190.515 615.576,190.503 615.924,190.491 616.273,190.479 616.622,190.467 616.971,190.455 617.32,190.443 617.669,190.431 618.018,190.419 618.366,190.407 618.715,190.396 619.064,190.384 619.413,190.372 619.762,190.36 620.111,190.348 620.459,190.336 620.808,190.324 621.157,190.312 621.506,190.3 621.855,190.288 622.204,190.276 622.553,190.264 622.901,190.253 623.25,190.241 623.599,190.229 623.948,190.217 624.297,190.205 624.646,190.193 624.994,190.181 625.343,190.169 625.692,190.157 626.041,190.145 626.39,190.133 626.739,190.121 627.088,190.11 627.436,190.098 627.785,190.086 628.134,190.074 628.483,190.062 628.832,190.05 629.181,190.038 629.529,190.026 629.878,190.014 630.227,190.002 630.576,189.99 630.925,189.978 631.274,189.967 631.623,189.955 631.971,189.943 632.32,189.931 632.669,189.919 633.018,189.907 633.367,189.895 633.716,189.883 634.065,189.871 634.413,189.859 634.762,189.847 635.111,189.835 635.46,189.824 635.809,189.812 636.158,189.8 636.506,189.788 636.855,189.776 637.204,189.764 637.553,189.752 637.902,189.74 638.251,189.728 638.599,189.716 638.948,189.704 639.297,189.692 639.646,189.681 639.995,189.669 640.344,189.657 640.693,189.645 641.041,189.633 641.39,189.621 641.739,189.609 642.088,189.597 642.437,189.585 642.786,189.573 643.135,189.561 643.483,189.549 643.832,189.538 644.181,189.526 644.53,189.514 644.879,189.502 645.228,189.49 645.576,189.478 645.925,189.466 646.274,189.454 646.623,189.442 646.972,189.43 647.321,189.418 647.67,189.406 648.018,189.395 648.367,189.383 648.716,189.371 649.065,189.359 649.414,189.347 649.763,189.335 650.111,189.323 650.46,189.311 650.809,189.299 651.158,189.287 651.507,189.275 651.856,189.263 652.205,189.252 652.553,189.24 652.902,189.228 653.251,189.216 653.6,189.204 653.949,189.192 654.298,189.18 654.646,189.168 654.995,189.156 655.344,189.144 655.693,189.132 656.042,189.12 656.391,189.109 656.74,189.097 657.088,189.085 657.437,189.073 657.786,189.061 658.135,189.049 658.484,189.037 658.833,189.025 659.181,189.013 659.53,189.001 659.879,188.989 660.228,188.977 660.577,188.966 660.926,188.954 661.275,188.942 661.623,188.93 661.972,188.918 662.321,188.906 662.67,188.894 663.019,188.882 663.368,188.87 663.716,188.858 664.065,188.846 664.414,188.834 664.763,188.823 665.112,188.811 665.461,188.799 665.81,188.787 666.158,188.775 666.507,188.763 666.856,188.751 667.205,188.739 667.554,188.727 667.903,188.715 668.252,188.703 668.6,188.691 668.949,188.68 669.298,188.668 669.647,188.656 669.996,188.644 670.345,188.632 670.693,188.62 671.042,188.608 671.391,188.596 671.74,188.584 672.089,188.572 672.438,188.56 672.786,188.548 673.135,188.537 673.484,188.525 673.833,188.513 674.182,188.501 674.531,188.489 674.88,188.477 675.228,188.465 675.577,188.453 675.926,188.441 676.275,188.429 676.624,188.417 676.973,188.405 677.322,188.394 677.67,188.382 678.019,188.37 678.368,188.358 678.717,188.346 679.066,188.334 679.415,188.322 679.763,188.31 680.112,188.298 680.461,188.286 680.81,188.274 681.159,188.262 681.508,188.251 681.857,188.239 682.205,188.227 682.554,188.215 682.903,188.203 683.252,188.191 683.601,188.179 683.95,188.167 684.298,188.155 684.647,188.143 684.996,188.131 685.345,188.119 685.694,188.108 686.043,188.096 686.392,188.084 686.74,188.072 687.089,188.06 687.438,188.048 687.787,188.036 688.136,188.024 688.485,188.012 688.833,188 689.182,187.988 689.531,187.976 689.88,187.965 690.229,187.953 690.578,187.941 690.927,187.929 691.275,187.917 691.624,187.905 691.973,187.893 692.322,187.881 692.671,187.869 693.02,187.857 693.369,187.845 693.717,187.833 694.066,187.822 694.415,187.81 694.764,187.798 695.113,187.786 695.462,187.774 695.81,187.762 696.159,187.75 696.508,187.738 696.857,187.726 697.206,187.714 697.555,187.702 697.904,187.69 698.252,187.679 698.601,187.667 698.95,187.655 699.299,187.643 699.648,187.631 699.997,187.619 700.345,187.607 700.694,187.595 701.043,187.583 701.392,187.571 701.741,187.559 702.09,187.547 702.439,187.536 702.787,187.524 703.136,187.512 703.485,187.5 703.834,187.488 704.183,187.476 704.532,187.464 704.88,187.452 705.229,187.44 705.578,187.428 705.927,187.416 706.276,187.404 706.625,187.393 706.974,187.381 707.322,187.369 707.671,187.357 708.02,187.345 708.369,187.333 708.718,187.321 709.067,187.309 709.415,187.297 709.764,187.285 710.113,187.273 710.462,187.261 710.811,187.25 711.16,187.238 711.509,187.226 711.857,187.214 712.206,187.202 712.555,187.19 712.904,187.178 713.253,187.166 713.602,187.154 713.951,187.142 714.299,187.13 714.648,187.118 714.997,187.107 715.346,187.095 715.695,187.083 716.044,187.071 716.392,187.059 716.741,187.047 717.09,187.035 717.439,187.023 717.788,187.011 718.137,186.999 718.485,186.987 718.834,186.975 719.183,186.964 719.532,186.952 719.881,186.94 720.23,186.928 720.579,186.916 720.927,186.904 721.276,186.892 721.625,186.88 721.974,186.868 722.323,186.856 722.672,186.844 723.021,186.832 723.369,186.821 723.718,186.809 724.067,186.797 724.416,186.785 724.765,186.773 725.114,186.761 725.462,186.749 725.811,186.737 726.16,186.725 726.509,186.713 726.858,186.701 727.207,186.689 727.556,186.678 727.904,186.666 728.253,186.654 728.602,186.642 728.951,186.63 729.3,186.618 729.649,186.606 729.997,186.594 730.346,186.582 730.695,186.57 731.044,186.558 731.393,186.546 731.742,186.535 732.091,186.523 732.439,186.511 732.788,186.499 733.137,186.487 733.486,186.475 733.835,186.463 734.184,186.451 734.532,186.439 734.881,186.427 735.23,186.415 735.579,186.403 735.928,186.392 736.277,186.38 736.626,186.368 736.974,186.356 737.323,186.344 737.672,186.332 738.021,186.32 738.37,186.308 738.719,186.296 739.067,186.284 739.416,186.272 739.765,186.26 740.114,186.249 740.463,186.237 740.812,186.225 741.161,186.213 741.509,186.201 741.858,186.189 742.207,186.177 742.556,186.165 742.905,186.153 743.254,186.141 743.602,186.129 743.951,186.117 744.3,186.106 744.649,186.094 744.998,186.082 745.347,186.07 745.696,186.058 746.044,186.046 746.393,186.034 746.742,186.022 747.091,186.01 747.44,185.998 747.789,185.986 748.138,185.975 748.486,185.963 748.835,185.951 749.184,185.939 749.533,185.927 749.882,185.915 750.231,185.903 750.579,185.891 750.928,185.879 751.277,185.867 751.626,185.855 751.975,185.843 752.324,185.831 752.673,185.82 753.021,185.808 753.37,185.796 753.719,185.784 754.068,185.772 754.417,185.76 754.766,185.748 755.114,185.736 755.463,185.724 755.812,185.712 756.161,185.7 756.51,185.689 756.859,185.677 757.208,185.665 757.556,185.653 757.905,185.641 758.254,185.629 758.603,185.617 758.952,185.605 759.301,185.593 759.649,185.581 759.998,185.569 760.347,185.557 760.696,185.546 761.045,185.534 761.394,185.522 761.743,185.51 762.091,185.498 762.44,185.486 762.789,185.474 763.138,185.462 763.487,185.45 763.836,185.438 764.184,185.426 764.533,185.414 764.882,185.402 765.231,185.391 765.58,185.379 765.929,185.367 766.278,185.355 766.626,185.343 766.975,185.331 767.324,185.319 767.673,185.307 768.022,185.295 768.371,185.283 768.719,185.271 769.068,185.26 769.417,185.248 769.766,185.236 770.115,185.224 770.464,185.212 770.813,185.2 771.161,185.188 771.51,185.176 771.859,185.164 772.208,185.152 772.557,185.14 772.906,185.128 773.255,185.117 773.603,185.105 773.952,185.093 774.301,185.081 774.65,185.069 774.999,185.057 775.348,185.045 775.696,185.033 776.045,185.021 776.394,185.009 776.743,184.997 777.092,184.985 777.441,184.974 777.789,184.962 778.138,184.95 778.487,184.938 778.836,184.926 779.185,184.914 779.534,184.902 779.883,184.89 780.231,184.878 780.58,184.866 780.929,184.854 781.278,184.842 781.627,184.831 781.976,184.819 782.325,184.807 782.673,184.795 783.022,184.783 783.371,184.771 783.72,184.759 784.069,184.747 784.418,184.735 784.766,184.723 785.115,184.711 785.464,184.699 785.813,184.688 786.162,184.676 786.511,184.664 786.86,184.652 787.208,184.64 787.557,184.628 787.906,184.616 788.255,184.604 788.604,184.592 788.953,184.58 789.301,184.568 789.65,184.556 789.999,184.545 790.348,184.533 790.697,184.521 791.046,184.509 791.395,184.497 791.743,184.485 792.092,184.473 792.441,184.461 792.79,184.449 793.139,184.437 793.488,184.425 793.836,184.413 794.185,184.402 794.534,184.39 794.883,184.378 795.232,184.366 795.581,184.354 795.93,184.342 796.278,184.33 796.627,184.318 796.976,184.306 797.325,184.294 797.674,184.282 798.023,184.27 798.371,184.259 798.72,184.247 799.069,184.235 799.418,184.223 799.767,184.211 800.116,184.199 800.465,184.187 800.813,184.175 801.162,184.163 801.511,184.151 801.86,184.139 802.209,184.127 802.558,184.116 802.906,184.104 803.255,184.092 803.604,184.08 803.953,184.068 804.302,184.056 804.651,184.044 805,184.032 805.348,184.02 805.697,184.008 806.046,183.996 806.395,183.984 806.744,183.973 807.093,183.961 807.442,183.949 807.79,183.937 808.139,183.925 808.488,183.913 808.837,183.901 809.186,183.889 809.535,183.877 809.883,183.865 810.232,183.853 810.581,183.841 810.93,183.83 811.279,183.818 811.628,183.806 811.977,183.794 812.325,183.782 812.674,183.77 813.023,183.758 813.372,183.746 813.721,183.734 814.07,183.722 814.418,183.71 814.767,183.698 815.116,183.687 815.465,183.675 815.814,183.663 816.163,183.651 816.512,183.639 816.86,183.627 817.209,183.615 817.558,183.603 817.907,183.591 818.256,183.579 818.605,183.567 818.953,183.555 819.302,183.544 819.651,183.532 820,183.52 " />
+<polyline fill="none" vector-effect="none" points="471.498,408.192 471.149,407.201 470.801,404.283 470.452,399.611 470.103,393.45 469.754,386.139 469.405,378.056 469.056,369.585 468.707,361.089 468.359,352.887 468.01,345.232 467.661,338.308 467.312,332.225 466.963,327.026 466.614,322.7 466.266,319.191 465.917,316.416 465.568,314.273 465.219,312.659 464.87,311.473 464.521,310.62 464.172,310.024 463.824,309.616 463.475,309.346 463.126,309.171 462.777,309.063 462.428,308.999 462.079,308.964 461.731,308.948 461.382,308.943 461.033,308.945 460.684,308.952 460.335,308.96 459.986,308.971 459.637,308.982 459.289,308.993 458.94,309.005 458.591,309.017 458.242,309.029 457.893,309.04 457.544,309.052 457.196,309.064 456.847,309.076 456.498,309.088 456.149,309.1 455.8,309.112 455.451,309.124 455.102,309.136 454.754,309.148 454.405,309.16 454.056,309.172 453.707,309.183 453.358,309.195 453.009,309.207 452.661,309.219 452.312,309.231 451.963,309.243 451.614,309.255 451.265,309.267 450.916,309.279 450.567,309.291 450.219,309.303 449.87,309.314 449.521,309.326 449.172,309.338 448.823,309.35 448.474,309.362 448.125,309.374 447.777,309.386 447.428,309.398 447.079,309.41 446.73,309.422 446.381,309.434 446.032,309.446 445.684,309.457 445.335,309.469 444.986,309.481 444.637,309.493 444.288,309.505 443.939,309.517 443.59,309.529 443.242,309.541 442.893,309.553 442.544,309.565 442.195,309.577 441.846,309.589 441.497,309.6 441.149,309.612 440.8,309.624 440.451,309.636 440.102,309.648 439.753,309.66 439.404,309.672 439.055,309.684 438.707,309.696 438.358,309.708 438.009,309.72 437.66,309.732 437.311,309.743 436.962,309.755 436.614,309.767 436.265,309.779 435.916,309.791 435.567,309.803 435.218,309.815 434.869,309.827 434.52,309.839 434.172,309.851 433.823,309.863 433.474,309.875 433.125,309.886 432.776,309.898 432.427,309.91 432.079,309.922 431.73,309.934 431.381,309.946 431.032,309.958 430.683,309.97 430.334,309.982 429.985,309.994 429.637,310.006 429.288,310.018 428.939,310.029 428.59,310.041 428.241,310.053 427.892,310.065 427.544,310.077 427.195,310.089 426.846,310.101 426.497,310.113 426.148,310.125 425.799,310.137 425.45,310.149 425.102,310.161 424.753,310.172 424.404,310.184 424.055,310.196 423.706,310.208 423.357,310.22 423.009,310.232 422.66,310.244 422.311,310.256 421.962,310.268 421.613,310.28 421.264,310.292 420.915,310.304 420.567,310.315 420.218,310.327 419.869,310.339 419.52,310.351 419.171,310.363 418.822,310.375 418.474,310.387 418.125,310.399 417.776,310.411 417.427,310.423 417.078,310.435 416.729,310.447 416.38,310.458 416.032,310.47 415.683,310.482 415.334,310.494 414.985,310.506 414.636,310.518 414.287,310.53 413.938,310.542 413.59,310.554 413.241,310.566 412.892,310.578 412.543,310.59 412.194,310.601 411.845,310.613 411.497,310.625 411.148,310.637 410.799,310.649 410.45,310.661 410.101,310.673 409.752,310.685 409.403,310.697 409.055,310.709 408.706,310.721 408.357,310.733 408.008,310.744 407.659,310.756 407.31,310.768 406.962,310.78 406.613,310.792 406.264,310.804 405.915,310.816 405.566,310.828 405.217,310.84 404.868,310.852 404.52,310.864 404.171,310.876 403.822,310.887 403.473,310.899 403.124,310.911 402.775,310.923 402.427,310.935 402.078,310.947 401.729,310.959 401.38,310.971 401.031,310.983 400.682,310.995 400.333,311.007 399.985,311.019 399.636,311.03 399.287,311.042 398.938,311.054 398.589,311.066 398.24,311.078 397.892,311.09 397.543,311.102 397.194,311.114 396.845,311.126 396.496,311.138 396.147,311.15 395.798,311.162 395.45,311.173 395.101,311.185 394.752,311.197 394.403,311.209 394.054,311.221 393.705,311.233 393.357,311.245 393.008,311.257 392.659,311.269 392.31,311.281 391.961,311.293 391.612,311.305 391.263,311.316 390.915,311.328 390.566,311.34 390.217,311.352 389.868,311.364 389.519,311.376 389.17,311.388 388.822,311.4 388.473,311.412 388.124,311.424 387.775,311.436 387.426,311.448 387.077,311.459 386.728,311.471 386.38,311.483 386.031,311.495 385.682,311.507 385.333,311.519 384.984,311.531 384.635,311.543 384.286,311.555 383.938,311.567 383.589,311.579 383.24,311.591 382.891,311.602 382.542,311.614 382.193,311.626 381.845,311.638 381.496,311.65 381.147,311.662 380.798,311.674 380.449,311.686 380.1,311.698 379.751,311.71 379.403,311.722 379.054,311.734 378.705,311.745 378.356,311.757 378.007,311.769 377.658,311.781 377.31,311.793 376.961,311.805 376.612,311.817 376.263,311.829 375.914,311.841 375.565,311.853 375.216,311.865 374.868,311.877 374.519,311.888 374.17,311.9 373.821,311.912 373.472,311.924 373.123,311.936 372.775,311.948 372.426,311.96 372.077,311.972 371.728,311.984 371.379,311.996 371.03,312.008 370.681,312.02 370.333,312.031 369.984,312.043 369.635,312.055 369.286,312.067 368.937,312.079 368.588,312.091 368.24,312.103 367.891,312.115 367.542,312.127 367.193,312.139 366.844,312.151 366.495,312.163 366.146,312.174 365.798,312.186 365.449,312.198 365.1,312.21 364.751,312.222 364.402,312.234 364.053,312.246 363.704,312.258 363.356,312.27 363.007,312.282 362.658,312.294 362.309,312.306 361.96,312.317 361.611,312.329 361.263,312.341 360.914,312.353 360.565,312.365 360.216,312.377 359.867,312.389 359.518,312.401 359.169,312.413 358.821,312.425 358.472,312.437 358.123,312.449 357.774,312.46 357.425,312.472 357.076,312.484 356.728,312.496 356.379,312.508 356.03,312.52 355.681,312.532 355.332,312.544 354.983,312.556 354.634,312.568 354.286,312.58 353.937,312.592 353.588,312.603 353.239,312.615 352.89,312.627 352.541,312.639 352.193,312.651 351.844,312.663 351.495,312.675 351.146,312.687 350.797,312.699 350.448,312.711 350.099,312.723 349.751,312.735 349.402,312.746 349.053,312.758 348.704,312.77 348.355,312.782 348.006,312.794 347.658,312.806 347.309,312.818 346.96,312.83 346.611,312.842 346.262,312.854 345.913,312.866 345.564,312.878 345.216,312.889 344.867,312.901 344.518,312.913 344.169,312.925 343.82,312.937 343.471,312.949 343.123,312.961 342.774,312.973 342.425,312.985 342.076,312.997 341.727,313.009 341.378,313.021 341.029,313.032 340.681,313.044 340.332,313.056 339.983,313.068 339.634,313.08 339.285,313.092 338.936,313.104 338.588,313.116 338.239,313.128 337.89,313.14 337.541,313.152 337.192,313.164 336.843,313.175 336.494,313.187 336.146,313.199 335.797,313.211 335.448,313.223 335.099,313.235 334.75,313.247 334.401,313.259 334.052,313.271 333.704,313.283 333.355,313.295 333.006,313.307 332.657,313.318 332.308,313.33 331.959,313.342 331.611,313.354 331.262,313.366 330.913,313.378 330.564,313.39 330.215,313.402 329.866,313.414 329.517,313.426 329.169,313.438 328.82,313.45 328.471,313.461 328.122,313.473 327.773,313.485 327.424,313.497 327.076,313.509 326.727,313.521 326.378,313.533 326.029,313.545 325.68,313.557 325.331,313.569 324.982,313.581 324.634,313.593 324.285,313.604 323.936,313.616 323.587,313.628 323.238,313.64 322.889,313.652 322.541,313.664 322.192,313.676 321.843,313.688 321.494,313.7 321.145,313.712 320.796,313.724 320.447,313.736 320.099,313.747 319.75,313.759 319.401,313.771 319.052,313.783 318.703,313.795 318.354,313.807 318.006,313.819 317.657,313.831 317.308,313.843 316.959,313.855 316.61,313.867 316.261,313.879 315.912,313.89 315.564,313.902 315.215,313.914 314.866,313.926 314.517,313.938 314.168,313.95 313.819,313.962 313.471,313.974 313.122,313.986 312.773,313.998 312.424,314.01 312.075,314.022 311.726,314.033 311.377,314.045 311.029,314.057 310.68,314.069 310.331,314.081 309.982,314.093 309.633,314.105 309.284,314.117 308.936,314.129 308.587,314.141 308.238,314.153 307.889,314.165 307.54,314.176 307.191,314.188 306.842,314.2 306.494,314.212 306.145,314.224 305.796,314.236 305.447,314.248 305.098,314.26 304.749,314.272 304.4,314.284 304.052,314.296 303.703,314.308 303.354,314.319 303.005,314.331 302.656,314.343 302.307,314.355 301.959,314.367 301.61,314.379 301.261,314.391 300.912,314.403 300.563,314.415 300.214,314.427 299.865,314.439 299.517,314.451 299.168,314.462 298.819,314.474 298.47,314.486 298.121,314.498 297.772,314.51 297.424,314.522 297.075,314.534 296.726,314.546 296.377,314.558 296.028,314.57 295.679,314.582 295.33,314.594 294.982,314.605 294.633,314.617 294.284,314.629 293.935,314.641 293.586,314.653 293.237,314.665 292.889,314.677 292.54,314.689 292.191,314.701 291.842,314.713 291.493,314.725 291.144,314.737 290.795,314.748 290.447,314.76 290.098,314.772 289.749,314.784 289.4,314.796 289.051,314.808 288.702,314.82 288.354,314.832 288.005,314.844 287.656,314.856 287.307,314.868 286.958,314.88 286.609,314.891 286.26,314.903 285.912,314.915 285.563,314.927 285.214,314.939 284.865,314.951 284.516,314.963 284.167,314.975 283.819,314.987 283.47,314.999 283.121,315.011 282.772,315.023 282.423,315.034 282.074,315.046 281.725,315.058 281.377,315.07 281.028,315.082 280.679,315.094 280.33,315.106 279.981,315.118 279.632,315.13 279.284,315.142 278.935,315.154 278.586,315.166 278.237,315.177 277.888,315.189 277.539,315.201 277.19,315.213 276.842,315.225 276.493,315.237 276.144,315.249 275.795,315.261 275.446,315.273 275.097,315.285 274.748,315.297 274.4,315.309 274.051,315.32 273.702,315.332 273.353,315.344 273.004,315.356 272.655,315.368 272.307,315.38 271.958,315.392 271.609,315.404 271.26,315.416 270.911,315.428 270.562,315.44 270.213,315.452 269.865,315.463 269.516,315.475 269.167,315.487 268.818,315.499 268.469,315.511 268.12,315.523 267.772,315.535 267.423,315.547 267.074,315.559 266.725,315.571 266.376,315.583 266.027,315.595 265.678,315.606 265.33,315.618 264.981,315.63 264.632,315.642 264.283,315.654 263.934,315.666 263.585,315.678 263.237,315.69 262.888,315.702 262.539,315.714 262.19,315.726 261.841,315.738 261.492,315.749 261.143,315.761 260.795,315.773 260.446,315.785 260.097,315.797 259.748,315.809 259.399,315.821 259.05,315.833 258.702,315.845 258.353,315.857 258.004,315.869 257.655,315.881 257.306,315.892 256.957,315.904 256.608,315.916 256.26,315.928 255.911,315.94 255.562,315.952 255.213,315.964 254.864,315.976 254.515,315.988 254.167,316 253.818,316.012 253.469,316.024 253.12,316.035 252.771,316.047 252.422,316.059 252.073,316.071 251.725,316.083 251.376,316.095 251.027,316.107 250.678,316.119 250.329,316.131 249.98,316.143 249.632,316.155 249.283,316.167 248.934,316.178 248.585,316.19 248.236,316.202 247.887,316.214 247.538,316.226 247.19,316.238 246.841,316.25 246.492,316.262 246.143,316.274 245.794,316.286 245.445,316.298 245.096,316.31 244.748,316.321 244.399,316.333 244.05,316.345 243.701,316.357 243.352,316.369 243.003,316.381 242.655,316.393 242.306,316.405 241.957,316.417 241.608,316.429 241.259,316.441 240.91,316.453 240.561,316.464 240.213,316.476 239.864,316.488 239.515,316.5 239.166,316.512 238.817,316.524 238.468,316.536 238.12,316.548 237.771,316.56 237.422,316.572 237.073,316.584 236.724,316.596 236.375,316.607 236.026,316.619 235.678,316.631 235.329,316.643 234.98,316.655 234.631,316.667 234.282,316.679 233.933,316.691 233.585,316.703 233.236,316.715 232.887,316.727 232.538,316.739 232.189,316.75 231.84,316.762 231.491,316.774 231.143,316.786 230.794,316.798 230.445,316.81 230.096,316.822 229.747,316.834 229.398,316.846 229.05,316.858 228.701,316.87 228.352,316.882 228.003,316.893 227.654,316.905 227.305,316.917 226.956,316.929 226.608,316.941 226.259,316.953 225.91,316.965 225.561,316.977 225.212,316.989 224.863,317.001 224.515,317.013 224.166,317.025 223.817,317.036 223.468,317.048 223.119,317.06 222.77,317.072 222.421,317.084 222.073,317.096 221.724,317.108 221.375,317.12 221.026,317.132 220.677,317.144 220.328,317.156 219.979,317.168 219.631,317.179 219.282,317.191 218.933,317.203 218.584,317.215 218.235,317.227 217.886,317.239 217.538,317.251 217.189,317.263 216.84,317.275 216.491,317.287 216.142,317.299 215.793,317.311 215.444,317.322 215.096,317.334 214.747,317.346 214.398,317.358 214.049,317.37 213.7,317.382 213.351,317.394 213.003,317.406 212.654,317.418 212.305,317.43 211.956,317.442 211.607,317.453 211.258,317.465 210.909,317.477 210.561,317.489 210.212,317.501 209.863,317.513 209.514,317.525 209.165,317.537 208.816,317.549 208.468,317.561 208.119,317.573 207.77,317.585 207.421,317.596 207.072,317.608 206.723,317.62 206.374,317.632 206.026,317.644 205.677,317.656 205.328,317.668 204.979,317.68 204.63,317.692 204.281,317.704 203.933,317.716 203.584,317.728 203.235,317.74 202.886,317.751 202.537,317.763 202.188,317.775 201.839,317.787 201.491,317.799 201.142,317.811 200.793,317.823 200.444,317.835 200.095,317.847 199.746,317.859 199.398,317.871 199.049,317.883 198.7,317.894 198.351,317.906 198.002,317.918 197.653,317.93 197.304,317.942 196.956,317.954 196.607,317.966 196.258,317.978 195.909,317.99 195.56,318.002 195.211,318.014 194.863,318.026 194.514,318.037 194.165,318.049 193.816,318.061 193.467,318.073 193.118,318.085 192.769,318.097 192.421,318.109 192.072,318.121 191.723,318.133 191.374,318.145 191.025,318.157 190.676,318.168 190.327,318.18 189.979,318.192 189.63,318.204 189.281,318.216 188.932,318.228 188.583,318.24 188.234,318.252 187.886,318.264 187.537,318.276 187.188,318.288 186.839,318.3 186.49,318.311 186.141,318.323 185.792,318.335 185.444,318.347 185.095,318.359 184.746,318.371 184.397,318.383 184.048,318.395 183.699,318.407 183.351,318.419 183.002,318.431 182.653,318.443 182.304,318.454 181.955,318.466 181.606,318.478 181.257,318.49 180.909,318.502 180.56,318.514 180.211,318.526 179.862,318.538 179.513,318.55 179.164,318.562 178.816,318.574 178.467,318.586 178.118,318.598 177.769,318.609 177.42,318.621 177.071,318.633 176.722,318.645 176.374,318.657 176.025,318.669 175.676,318.681 175.327,318.693 174.978,318.705 174.629,318.717 174.281,318.729 173.932,318.741 173.583,318.752 173.234,318.764 172.885,318.776 172.536,318.788 172.187,318.8 171.839,318.812 171.49,318.824 171.141,318.836 170.792,318.848 170.443,318.86 170.094,318.872 169.745,318.883 169.397,318.895 169.048,318.907 168.699,318.919 168.35,318.931 168.001,318.943 167.652,318.955 167.304,318.967 166.955,318.979 166.606,318.991 166.257,319.003 165.908,319.015 165.559,319.026 165.211,319.038 164.862,319.05 164.513,319.062 164.164,319.074 163.815,319.086 163.466,319.098 163.117,319.11 162.769,319.122 162.42,319.134 162.071,319.146 161.722,319.158 161.373,319.169 161.024,319.181 160.675,319.193 160.327,319.205 159.978,319.217 159.629,319.229 159.28,319.241 158.931,319.253 158.582,319.265 158.234,319.277 157.885,319.289 157.536,319.301 157.187,319.313 156.838,319.324 156.489,319.336 156.14,319.348 155.792,319.36 155.443,319.372 155.094,319.384 154.745,319.396 154.396,319.408 154.047,319.42 153.699,319.432 153.35,319.444 153.001,319.456 152.652,319.467 152.303,319.479 151.954,319.491 151.605,319.503 151.257,319.515 150.908,319.527 150.559,319.539 150.21,319.551 149.861,319.563 149.512,319.575 149.164,319.587 148.815,319.598 148.466,319.61 148.117,319.622 147.768,319.634 147.419,319.646 147.07,319.658 146.722,319.67 146.373,319.682 146.024,319.694 145.675,319.706 145.326,319.718 144.977,319.73 144.629,319.741 144.28,319.753 143.931,319.765 143.582,319.777 143.233,319.789 142.884,319.801 142.535,319.813 142.187,319.825 141.838,319.837 141.489,319.849 141.14,319.861 140.791,319.873 140.442,319.884 140.094,319.896 139.745,319.908 139.396,319.92 139.047,319.932 138.698,319.944 138.349,319.956 138,319.968 137.652,319.98 137.303,319.992 136.954,320.004 136.605,320.016 136.256,320.027 135.907,320.039 135.558,320.051 135.21,320.063 134.861,320.075 134.512,320.087 134.163,320.099 133.814,320.111 133.465,320.123 133.117,320.135 132.768,320.147 132.419,320.159 132.07,320.17 131.721,320.182 131.372,320.194 131.023,320.206 130.675,320.218 130.326,320.23 129.977,320.242 129.628,320.254 129.279,320.266 128.93,320.278 128.582,320.29 128.233,320.302 127.884,320.313 127.535,320.325 127.186,320.337 126.837,320.349 126.488,320.361 126.14,320.373 125.791,320.385 125.442,320.397 125.093,320.409 124.744,320.421 124.395,320.433 124.047,320.445 123.698,320.456 123.349,320.468 123,320.48 " />
+</g>
+
+<g fill="#8c43a8" fill-opacity="1" stroke="none" transform="matrix(6e-05,0,0,6e-05,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M4.64781e+06,1.30816e+06 L4.715e+06,1.39752e+06 L4.78219e+06,1.30816e+06 L4.715e+06,1.2188e+06 L4.64781e+06,1.30816e+06"/>
+</g>
+
+<g fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="1.66667" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M464.781,130.816 L471.5,139.752 L478.219,130.816 L471.5,121.88 L464.781,130.816"/>
+</g>
+
+<g fill="#8c43a8" fill-opacity="1" stroke="none" transform="matrix(6e-05,0,0,6e-05,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M4.64781e+06,4.00113e+06 L4.715e+06,4.09049e+06 L4.78219e+06,4.00113e+06 L4.715e+06,3.91177e+06 L4.64781e+06,4.00113e+06"/>
+</g>
+
+<g fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="1.66667" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M464.781,400.113 L471.5,409.049 L478.219,400.113 L471.5,391.177 L464.781,400.113"/>
+</g>
+
+<g fill="#8c43a8" fill-opacity="1" stroke="none" transform="matrix(6e-05,0,0,6e-05,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M4.64781e+06,554129 L4.715e+06,643485 L4.78219e+06,554129 L4.715e+06,464772 L4.64781e+06,554129"/>
+</g>
+
+<g fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="1.66667" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M464.781,55.4129 L471.5,64.3486 L478.219,55.4129 L471.5,46.4772 L464.781,55.4129"/>
+</g>
+
+<g fill="#8c43a8" fill-opacity="1" stroke="none" transform="matrix(6e-05,0,0,6e-05,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M4.64781e+06,3.78569e+06 L4.715e+06,3.87505e+06 L4.78219e+06,3.78569e+06 L4.715e+06,3.69634e+06 L4.64781e+06,3.78569e+06"/>
+</g>
+
+<g fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="1.66667" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M464.781,378.569 L471.5,387.505 L478.219,378.569 L471.5,369.634 L464.781,378.569"/>
+</g>
+
+<g fill="#8c43a8" fill-opacity="1" stroke="none" transform="matrix(6e-05,0,0,6e-05,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M4.64781e+06,877284 L4.715e+06,966641 L4.78219e+06,877284 L4.715e+06,787928 L4.64781e+06,877284"/>
+</g>
+
+<g fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="1.66667" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M464.781,87.7285 L471.5,96.6641 L478.219,87.7285 L471.5,78.7928 L464.781,87.7285"/>
+</g>
+
+<g fill="#8c43a8" fill-opacity="1" stroke="none" transform="matrix(6e-05,0,0,6e-05,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M4.64781e+06,4.32429e+06 L4.715e+06,4.41364e+06 L4.78219e+06,4.32429e+06 L4.715e+06,4.23493e+06 L4.64781e+06,4.32429e+06"/>
+</g>
+
+<g fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="1.66667" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M464.781,432.429 L471.5,441.364 L478.219,432.429 L471.5,423.493 L464.781,432.429"/>
+</g>
+
+<g fill="#c9dbed" fill-opacity="1" stroke="none" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<circle cx="157.658" cy="54.1408" r="5"/>
+</g>
+
+<g fill="none" stroke="#4a698f" stroke-opacity="1" stroke-width="1.33333" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M162.658,54.1408 C162.658,51.3794 160.42,49.1408 157.658,49.1408 C154.897,49.1408 152.658,51.3794 152.658,54.1408 C152.658,56.9022 154.897,59.1408 157.658,59.1408 C160.42,59.1408 162.658,56.9022 162.658,54.1408 "/>
+</g>
+
+<g fill="#0957ab" fill-opacity="1" stroke="#0957ab" stroke-opacity="1" stroke-width="4.83333" stroke-linecap="butt" stroke-linejoin="round" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="140.998,76 174.318,76 " />
+</g>
+
+<g fill="#8c43a8" fill-opacity="1" stroke="none" transform="matrix(6e-05,0,0,6e-05,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M1.52658e+06,978592 L1.57658e+06,1.04509e+06 L1.62658e+06,978592 L1.57658e+06,912092 L1.52658e+06,978592"/>
+</g>
+
+<g fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="1.66667" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="5" transform="matrix(0.6,0,0,0.6,-21.1816,-14.75)"
+font-family="Arial" font-size="22" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M152.658,97.8592 L157.658,104.509 L162.658,97.8592 L157.658,91.2092 L152.658,97.8592"/>
+</g>
+
+<g fill="#212121" fill-opacity="1" stroke="#212121" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,85.6586,21.6345)"
+font-family="Arial" font-size="19" font-weight="400" font-style="normal" 
+>
+<text fill="#212121" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="19" font-weight="400" font-style="normal" 
+ >1 rad/s bin medians</text>
+</g>
+
+<g fill="#212121" fill-opacity="1" stroke="#212121" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,85.6586,34.75)"
+font-family="Arial" font-size="19" font-weight="400" font-style="normal" 
+>
+<text fill="#212121" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="19" font-weight="400" font-style="normal" 
+ >Stribeck fit</text>
+</g>
+
+<g fill="#212121" fill-opacity="1" stroke="#212121" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(0.6,0,0,0.6,85.6586,47.8655)"
+font-family="Arial" font-size="19" font-weight="400" font-style="normal" 
+>
+<text fill="#212121" fill-opacity="1" stroke="none" xml:space="preserve" x="0" y="0" font-family="Arial" font-size="19" font-weight="400" font-style="normal" 
+ >Breakaway</text>
+</g>
+</g>
+</svg>

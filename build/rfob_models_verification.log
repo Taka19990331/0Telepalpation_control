@@ -1,0 +1,7 @@
+PASS: 300000 exact legacy and LuGre samples; initialization, reset, fault latch
+PASS: firmware ACQ_MODEL branch, eight busy states, invalid model, reset, no feedback activation, metadata identity
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.652s
+
+OK
