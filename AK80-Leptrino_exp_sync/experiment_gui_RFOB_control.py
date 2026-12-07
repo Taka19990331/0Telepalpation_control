@@ -14,20 +14,26 @@ gui.experiment = experiment
 class ExperimentGUI(gui.ExperimentGUI):
     def __init__(self, root):
         super().__init__(root)
-        root.title('AK80 LuGre-RFOB Control Experiment')
+        root.title('AK80 RFOB Control Experiment')
         root.geometry('1040x850')
         top = self.canvas.master
         for widget in top.winfo_children():
             if isinstance(widget, gui.ttk.Label) and widget.cget('text') == 'AK80 Manual Backdrive Measurement (Zero Torque)':
-                widget.configure(text='AK80 LuGre-RFOB Control Experiment')
+                widget.configure(text='AK80 RFOB Control Experiment')
         frame = gui.ttk.LabelFrame(top, text='Control Settings', padding=8)
         frame.pack(fill='x', before=self.canvas)
         self.gain = gui.tk.StringVar(value='0.1')
         self.feedback = gui.tk.BooleanVar(value=False)
+        self.model_choices = {'Legacy Stribeck-RFOB':'LEGACY', 'Optimized LuGre-RFOB (v2 Q2)':'LUGRE'}
+        self.selected_model = gui.tk.StringVar(value='Optimized LuGre-RFOB (v2 Q2)')
+        self.model_widget = gui.ttk.Combobox(frame, textvariable=self.selected_model,
+            values=list(self.model_choices), state='readonly', width=32)
+        self.model_widget.grid(row=0,column=1)
         self.model = gui.tk.StringVar(value='Waiting for verified configuration')
         self.limit = gui.tk.StringVar(value='—')
         gui.ttk.Label(frame, text='RFOB Model:').grid(row=0,column=0)
-        gui.ttk.Label(frame, textvariable=self.model).grid(row=0,column=1)
+        gui.ttk.Label(frame, text='Verified model ID:').grid(row=2,column=0)
+        gui.ttk.Label(frame, textvariable=self.model).grid(row=2,column=1)
         self.feedback_widget = gui.ttk.Checkbutton(frame,text='RFOB Feedback ON',variable=self.feedback)
         self.feedback_widget.grid(row=1,column=0)
         gui.ttk.Label(frame,text='RFOB Gain (KR) [0–1]:').grid(row=1,column=1)
@@ -40,7 +46,7 @@ class ExperimentGUI(gui.ExperimentGUI):
 
     def initiate(self):
         try:
-            self.api.configure(self.gain.get(), self.feedback.get())
+            self.api.configure(self.gain.get(), self.feedback.get(), self.model_choices[self.selected_model.get()])
         except (ValueError, RuntimeError) as exc:
             self.message(str(exc))
             return
@@ -67,6 +73,7 @@ class ExperimentGUI(gui.ExperimentGUI):
         super().poll()
         if hasattr(self,'gain_widget'):
             state = 'disabled' if self.busy or self.api.active or self.api.starting else 'normal'
+            self.model_widget.configure(state='disabled' if state=='disabled' else 'readonly')
             self.gain_widget.configure(state=state)
             self.feedback_widget.configure(state=state)
             self.abort_button.configure(state='normal')

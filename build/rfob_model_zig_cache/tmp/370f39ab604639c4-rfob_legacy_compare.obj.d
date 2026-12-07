@@ -1,0 +1,29 @@
+build\rfob_model_zig_cache\tmp\370f39ab604639c4-rfob_legacy_compare.obj: \
+  AK80-Leptrino_exp_sync/verification/rfob_legacy_compare.cpp \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/stdio.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/corecrt_stdio_config.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/corecrt.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/_mingw.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/_mingw_mac.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/_mingw_secapi.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/include/vadefs.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/vadefs.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/sdks/_mingw_ddk.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/_mingw_off_t.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/swprintf.inl \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/sec_api/stdio_s.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/math.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/crtdefs.h \
+  AK80-Leptrino_exp_sync/verification/../../controller_implementation/trans_ctrl_RFOB_Gravity_Fric2/controller.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/include/stdint.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/stdint.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/include/stddef.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/libc/include/any-windows-any/stddef.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/include/__stddef_wchar_t.h \
+  controller_implementation/trans_ctrl_notch1/.tools/ziglang/lib/include/__stddef_wint_t.h \
+  AK80-Leptrino_exp_sync/verification/../firmware/AK80_Leptrino_RFOB_control_v2/stribeck_rfob.h \
+  AK80-Leptrino_exp_sync/verification/../firmware/AK80_Leptrino_RFOB_control_v2/stribeck_parameters.h \
+  AK80-Leptrino_exp_sync/verification/../firmware/AK80_Leptrino_RFOB_control_v2/lugre_rfob.h \
+  AK80-Leptrino_exp_sync/verification/../firmware/AK80_Leptrino_RFOB_control_v2/rfob_parameters.h \
+  AK80-Leptrino_exp_sync/verification/../firmware/AK80_Leptrino_RFOB_test_v2/lugre_rfob.h \
+  AK80-Leptrino_exp_sync/verification/../firmware/AK80_Leptrino_RFOB_test_v2/rfob_parameters.h

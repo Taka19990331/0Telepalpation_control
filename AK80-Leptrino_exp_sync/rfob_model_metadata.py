@@ -5,7 +5,11 @@ from pathlib import Path
 
 KEYS = ('firmware_variant', 'model_id', 'estimator', 'q_order',
         'parameter_dataset', 'n_trials', 'best_trial', 'parameter_sha256',
-        'implementation_id')
+        'implementation_id', 'q_cutoff_hz', 'q_cutoff_unit', 'q_angular_cutoff',
+        'dt_s', 'inertia_kg_m2', 'positive_tc', 'positive_ts', 'positive_vs', 'positive_b',
+        'negative_tc', 'negative_ts', 'negative_vs', 'negative_b', 'velocity_filter',
+        'deadband', 'initialization', 'discretization', 'torque_bias_nm', 'torque_sign',
+        'numeric_precision')
 INTEGER_KEYS = {'q_order', 'n_trials', 'best_trial'}
 
 

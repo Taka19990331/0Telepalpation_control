@@ -1,0 +1,23 @@
+{
+  "model_id": "legacy_Stribeck_Q1",
+  "estimator": "stribeck-rfob-zoh-id2",
+  "q_order": 1,
+  "q_cutoff_hz": 400.0,
+  "dt_s": 0.0005,
+  "inertia_kg_m2": 0.0116806,
+  "positive_tc": 0.459212,
+  "positive_ts": 0.526341,
+  "positive_vs": 0.474762,
+  "positive_b": 0.00218903,
+  "negative_tc": 0.410719,
+  "negative_ts": 0.527041,
+  "negative_vs": 0.473325,
+  "negative_b": 0.00341074,
+  "velocity_filter": "none_raw_CAN_rad_s",
+  "deadband": "none_zero_velocity_friction_zero",
+  "initialization": "state=J*g*velocity;first_external=0",
+  "discretization": "exact_ZOH_float32",
+  "torque_bias_nm": 0.0,
+  "torque_sign": "external=J*g*velocity-state",
+  "source": "controller_implementation/trans_ctrl_RFOB_Gravity_Fric2/controller.h"
+}

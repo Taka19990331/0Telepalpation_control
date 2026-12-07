@@ -136,7 +136,7 @@ inline bool beginLog(uint32_t timestampUs, uint32_t epoch){
     "# kp=0\n# kd=0\n# motor=%s\n# can_bus=%lu\n# motor_id=%lu\n"
 #if RFOB_CONTROL_LOGGING
     "# record_layout=RFOB001_prefix,3xf32,3xu8,1xpad\n# record_bytes=84\n"
-    RFOB_PARAMETER_METADATA
+    "%s"
     "# kr=%.9g\n# feedback=%u\n# torque_limit_nm=%.9g\n# slew_nm_s=%.9g\n# ramp_ms=%lu\n"
     "# velocity_limit_rad_s=%.9g\n# position_limit_rad=%.9g\n# keepalive_ms=%lu\n# manual_limit_ms=%lu\n"
     "# feedback_timeout_us=%lu\n# control_gap_us=%lu\n# period_us=500\n# mode=ACQUISITION\n",
@@ -151,7 +151,7 @@ inline bool beginLog(uint32_t timestampUs, uint32_t epoch){
     (unsigned long)CONTROL_PERIOD_US,MOTOR_SELECT,(unsigned long)CAN_PORT_NUMBER,
     (unsigned long)MOTOR_ID
 #if RFOB_CONTROL_LOGGING
-    ,double(acqKr),unsigned(acqFeedback),double(CONTROL_TORQUE_LIMIT_NM),double(CONTROL_SLEW_NM_S),
+    ,rfobModelMetadata(),double(acqKr),unsigned(acqFeedback),double(CONTROL_TORQUE_LIMIT_NM),double(CONTROL_SLEW_NM_S),
     (unsigned long)GAIN_RAMP_MS,double(CONTROL_VELOCITY_LIMIT),double(CONTROL_POSITION_LIMIT),
     (unsigned long)KEEPALIVE_TIMEOUT_MS,(unsigned long)MANUAL_LIMIT_MS,
     (unsigned long)FEEDBACK_TIMEOUT_US,(unsigned long)MAX_CONTROL_GAP_US

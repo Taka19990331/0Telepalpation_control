@@ -71,6 +71,7 @@ class ControlTests(unittest.TestCase):
         def connect(): api.accepted=control.parse_config(config())
         api.connect=connect
         api._send=Mock(side_effect=lambda command,*args,**kwargs:'ACK,'+command.split()[0])
+        api.verify_ready=Mock()
         api.read_config=lambda:control.parse_config(config(kr='.9'))
         with self.assertRaises(RuntimeError): api.initiate_experiment()
         self.assertFalse(any(c.args[0]=='INIT_ACQUISITION' for c in api._send.call_args_list))
@@ -98,6 +99,7 @@ class ControlTests(unittest.TestCase):
             api.lep.snapshot.return_value=(None,1200,1,None,False,0,control.time.perf_counter_ns())
             def connect(): api.accepted=control.parse_config(config())
             api.connect=connect
+            api.verify_ready=Mock()
             api.read_config=lambda:control.parse_config(config())
             api._send=Mock(side_effect=lambda command,*args,**kwargs:'ACK,'+command.split()[0])
             api._watch=lambda:None
@@ -113,12 +115,103 @@ class ControlTests(unittest.TestCase):
             self.assertTrue((Path(temp)/'sync_info.json').exists())
 
 
+class ModelSelectionTests(unittest.TestCase):
+    def test_identity_pairs(self):
+        for model_id,digest in control.MODEL_IDENTITIES.values():
+            self.assertEqual(control.parse_config(config(model_id=model_id,parameter_sha256=digest))['model_id'],model_id)
+            for wrong in ('bad', next(h for m,h in control.MODEL_IDENTITIES.values() if m!=model_id)):
+                with self.assertRaises(ValueError): control.parse_config(config(model_id=model_id,parameter_sha256=wrong))
+
+    def test_three_runs_select_verify_and_freeze(self):
+        api=control.Experiment()
+        api.ser=Mock(is_open=True); api.communication_online=True
+        api.lep=Mock(error=None)
+        api.lep.snapshot.return_value=(None,0,0,None,False,0,control.time.perf_counter_ns())
+        current={'model':'LUGRE','kr':.1,'feedback':0}
+        commands=[]
+        def read():
+            mid,digest=control.MODEL_IDENTITIES[current['model']]
+            return control.parse_config(config(model_id=mid,parameter_sha256=digest,kr=current['kr'],feedback=current['feedback']))
+        def send(command,*args,**kwargs):
+            commands.append(command)
+            key,value=command.split()
+            if key=='ACQ_MODEL': current['model']=value
+            if key=='ACQ_KR': current['kr']=float(value)
+            if key=='ACQ_RFOB': current['feedback']=int(value)
+            return 'ACK,'+key
+        api.connect=lambda:setattr(api,'accepted',read())
+        api.read_config=read; api.verify_ready=Mock(); api._send=send; api._watch=lambda:None
+        base=control.Experiment.__bases__[0]
+        with patch.object(base,'initiate_experiment',return_value='offline'):
+            for model in ('LUGRE','LEGACY','LUGRE'):
+                for feedback in (0,1):
+                    api.configure(0,feedback,model)
+                    api.initiate_experiment()
+                    self.assertEqual(commands[-4:],['ACQ_RFOB 0','ACQ_MODEL '+model,'ACQ_KR 0.0','ACQ_RFOB '+str(feedback)])
+                    self.assertEqual(api.run_config['model_id'],control.MODEL_IDENTITIES[model][0])
+                    frozen=dict(api.run_config)
+                    api.accepted=control.parse_config(config())
+                    self.assertEqual(api.run_config,frozen)
+        api.watch_stop.set()
+
+    def test_ready_requires_idle_and_correct_motor(self):
+        api=control.Experiment();api.lep=Mock(error=None)
+        api.lep.snapshot.return_value=(None,0,0,None,False,0,control.time.perf_counter_ns())
+        good='STATUS,ACTIVE,0,RUNNING,0,COMM,1,MOTOR,80B,CAN,2,ID,2'
+        api._send=Mock(return_value=good);api.verify_ready()
+        for old,new in (('ACTIVE,0','ACTIVE,1'),('RUNNING,0','RUNNING,1'),('COMM,1','COMM,0'),('ID,2','ID,1')):
+            api._send=Mock(return_value=good.replace(old,new))
+            with self.assertRaises(RuntimeError):api.verify_ready()
+
+    def test_reconnect_does_not_replace_completed_run(self):
+        with tempfile.TemporaryDirectory() as temp:
+            api=control.Experiment();api.folder=Path(temp)
+            model_id,digest=control.MODEL_IDENTITIES['LEGACY']
+            api.run_config=control.parse_config(config(model_id=model_id,parameter_sha256=digest))
+            api.run_requested={'kr':.1,'feedback':0,'model':'LEGACY'}
+            api.accepted=dict(api.run_config)
+            (api.folder/'teensy_raw_metadata.txt').write_text(''.join(f'# {k}={v}\n' for k,v in api.run_config.items()))
+            def reconnect():
+                api.accepted=control.parse_config(config())
+                api._write_sync_info()
+                return 'recovered'
+            with patch.object(control.Experiment.__bases__[0],'_download_teensy_sd_log',side_effect=reconnect):
+                self.assertEqual(api._download_teensy_sd_log(),'recovered')
+            self.assertEqual(api.accepted['model_id'],model_id)
+            self.assertEqual(api.info['rfob_control']['accepted']['model_id'],model_id)
+            self.assertIn(model_id,api.info['protocol'])
+
+    def test_generated_header_and_lugre_preservation(self):
+        import importlib.util, subprocess
+        root=Path(control.__file__).parent
+        spec=importlib.util.spec_from_file_location('legacy_generator',root/'verification/generate_stribeck_parameters.py')
+        generator=importlib.util.module_from_spec(spec);spec.loader.exec_module(generator)
+        firmware=root/'firmware/AK80_Leptrino_RFOB_control_v2'
+        self.assertEqual((firmware/'stribeck_parameters.h').read_text(),generator.render())
+        for name in ('lugre_rfob.h','rfob_parameters.h'):
+            relative=(firmware/name).relative_to(root.parent).as_posix()
+            previous=subprocess.check_output(['git','show','HEAD:'+relative],cwd=root.parent).decode()
+            self.assertEqual((firmware/name).read_text(),previous.replace('\r\n','\n'))
+
+    def test_legacy_metadata_and_csv_name(self):
+        import rfob_model_metadata as metadata
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp)
+            entries={'firmware':control.experiment.FIRMWARE_ID,'schema':'RFOB002','firmware_variant':control.experiment.FIRMWARE_ID,**control.LEGACY_PARAMETERS,'parameter_sha256':control.MODEL_IDENTITIES['LEGACY'][1]}
+            (folder/'teensy_raw_metadata.txt').write_text(''.join(f'# {k}={v}\n' for k,v in entries.items()))
+            model=metadata.read_model(folder)['rfob_model']
+            self.assertEqual(model['q_order'],1)
+            self.assertNotIn('parameter_dataset',model)
+            self.assertEqual(model['parameter_sha256'],control.MODEL_IDENTITIES['LEGACY'][1])
+            self.assertEqual(metadata.csv_prefix(model,'fallback'),'AK80_Leptrino_RFOB_control_v2_legacy_Stribeck_Q1')
+
+
 class BinaryTests(unittest.TestCase):
-    def fixture(self, folder, schema, command=0, flags=(1,0,0), kr=.1, fault=0):
+    def fixture(self, folder, schema, command=0, flags=(1,0,0), kr=.1, fault=0, model_metadata=''):
         control_log=schema=='RFOB002'; rfob=schema.startswith('RFOB')
         row_struct=binary.CONTROL_ROW if control_log else binary.RFOB_ROW if rfob else binary.ROW
         firmware=control.experiment.FIRMWARE_ID if control_log else 'AK80_Leptrino_RFOB_test' if rfob else 'AK80_Leptrino_backdrive_power-off'
-        metadata=f'# firmware={firmware}\n# schema={schema}\n# torque_limit_nm=1\n'.encode()
+        metadata=(f'# firmware={firmware}\n# schema={schema}\n# torque_limit_nm=1\n'+model_metadata).encode()
         values=(500,0,0,490,1,10,123,0.,0.,command,0.,0)
         if rfob: values+=(.5,0.,0.,2,fault)
         if control_log: values+=(kr,command,command,*flags)
@@ -140,6 +233,19 @@ class BinaryTests(unittest.TestCase):
                     self.assertEqual(float(row['input_torque_nm']),.25)
                     self.assertAlmostEqual(float(row['effective_kr']),.1)
                     self.assertEqual(row['rfob_feedback_enabled'],'1')
+
+    def test_both_models_convert_with_identity(self):
+        import rfob_model_metadata as identity
+        for model_id,digest in control.MODEL_IDENTITIES.values():
+            for feedback in (0,1):
+                with self.subTest(model=model_id,feedback=feedback),tempfile.TemporaryDirectory() as temp:
+                    folder=Path(temp)
+                    meta=f'# firmware_variant={control.experiment.FIRMWARE_ID}\n# model_id={model_id}\n# parameter_sha256={digest}\n'
+                    src=self.fixture(folder,'RFOB002',command=0,kr=0,flags=(feedback,0,0),model_metadata=meta)
+                    binary.convert(src,folder/'teensy_raw.csv')
+                    model=identity.read_model(folder)['rfob_model']
+                    self.assertEqual((model['model_id'],model['parameter_sha256']),(model_id,digest))
+                    self.assertIn(model_id.split('_')[0],identity.csv_prefix(model,'fallback'))
 
     def test_invalid_commands_flags_footer(self):
         cases=[('RFOB001',.1,{}),('RFOB002',1.1,{}),('RFOB002',math.nan,{}),
@@ -190,7 +296,7 @@ class IntegrationTests(unittest.TestCase):
         try:
             with patch.object(ui.gui.ExperimentGUI,'_action'):
                 screen=ui.ExperimentGUI(root)
-            self.assertEqual(root.title(),'AK80 LuGre-RFOB Control Experiment')
+            self.assertEqual(root.title(),'AK80 RFOB Control Experiment')
             self.assertEqual(screen.gain.get(),'0.1')
             self.assertFalse(screen.feedback.get())
             self.assertEqual(screen.api.teensy_port,'COM4')
