@@ -1,0 +1,55 @@
+2026-12-16 software verification only; no hardware/serial access.
+
+COMMAND: C:\Users\Miyam\AppData\Local\Programs\Python\Python312\python.exe -m unittest discover -s AK80-Leptrino_exp_sync\tests -p test_Dither_test_logging_sync.py -v
+test_abort_footer (test_Dither_test_logging_sync.BinaryTests.test_abort_footer) ... ok
+test_bad_magic (test_Dither_test_logging_sync.BinaryTests.test_bad_magic) ... ok
+test_bad_timestamp (test_Dither_test_logging_sync.BinaryTests.test_bad_timestamp) ... ok
+test_gaps_initial_middle_tail (test_Dither_test_logging_sync.BinaryTests.test_gaps_initial_middle_tail) ... ok
+test_partial_footer (test_Dither_test_logging_sync.BinaryTests.test_partial_footer) ... ok
+test_phase_raw_center_and_age (test_Dither_test_logging_sync.BinaryTests.test_phase_raw_center_and_age) ... ok
+test_record_size (test_Dither_test_logging_sync.BinaryTests.test_record_size) ... ok
+test_sine (test_Dither_test_logging_sync.BinaryTests.test_sine) ... ok
+test_valid (test_Dither_test_logging_sync.BinaryTests.test_valid) ... ok
+test_wrap (test_Dither_test_logging_sync.BinaryTests.test_wrap) ... ok
+test_hidden_gui_edits_never_connect_or_initiate (test_Dither_test_logging_sync.GUIConfigurationTests.test_hidden_gui_edits_never_connect_or_initiate) ... ok
+test_nominal_experiment_sample_count (test_Dither_test_logging_sync.OfflineSyncTests.test_nominal_experiment_sample_count) ... ok
+test_offline_resync_uses_saved_logs_and_reports_rollover_delay_and_gaps (test_Dither_test_logging_sync.OfflineSyncTests.test_offline_resync_uses_saved_logs_and_reports_rollover_delay_and_gaps) ... ok
+test_defaults (test_Dither_test_logging_sync.SettingsTests.test_defaults) ... ok
+test_invalid (test_Dither_test_logging_sync.SettingsTests.test_invalid) ... ok
+test_no_latest_only_download (test_Dither_test_logging_sync.SettingsTests.test_no_latest_only_download) ... ok
+test_sensor_implementation_reused (test_Dither_test_logging_sync.SettingsTests.test_sensor_implementation_reused) ... ok
+test_settings_mismatch_prevents_init (test_Dither_test_logging_sync.SettingsTests.test_settings_mismatch_prevents_init) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.238s
+
+OK
+EXIT=0
+
+COMMAND: C:\Users\Miyam\AppData\Local\Programs\Python\Python312\python.exe -m unittest discover -s AK80-Leptrino_exp_sync\tests -p test_MIT_test_logging_sync.py -v
+test_frame_split_across_reads_uses_terminating_batch_metadata (test_MIT_test_logging_sync.FrameBatchTests.test_frame_split_across_reads_uses_terminating_batch_metadata) ... ok
+test_two_frames_share_one_read_timestamp_and_have_distinct_indices (test_MIT_test_logging_sync.FrameBatchTests.test_two_frames_share_one_read_timestamp_and_have_distinct_indices) ... ok
+test_nominal_experiment_sample_count (test_MIT_test_logging_sync.OfflineSyncTests.test_nominal_experiment_sample_count) ... ok
+test_offline_resync_uses_saved_logs_and_reports_rollover_delay_and_gaps (test_MIT_test_logging_sync.OfflineSyncTests.test_offline_resync_uses_saved_logs_and_reports_rollover_delay_and_gaps) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.149s
+
+OK
+EXIT=0
+
+COMMAND: C:\Users\Miyam\AppData\Local\Programs\Python\Python312\python.exe -m py_compile AK80-Leptrino_exp_sync\experiment_Dither_test.py AK80-Leptrino_exp_sync\experiment_gui_Dither_test.py AK80-Leptrino_exp_sync\convert_Dither_test_sd.py
+EXIT=0
+
+COMMAND: C:\Users\Miyam\AppData\Local\Programs\Python\Python312\python.exe AK80-Leptrino_exp_sync\verification\verify_dither_host.py
+PASS MANUAL 40000 samples, mode exclusion, PLOT OFF drain, ACQUISITION SD, abort, SD failure, USB backpressure, restart lock
+PASS production firmware host state/consumer simulation (no devices)
+PASS production firmware SD binary -> Python converter: 200 complete samples
+PASS production motor stop path with fake CAN: failure retains cause and locks restart
+PASS C++ unit: controller
+PASS C++ unit: mit_protocol
+PASS C++ unit: ring_buffer
+EXIT=0
+
+All software checks PASS. Physical timing, USB and SD behavior remain unverified.
+PowerShell fetch_log.ps1 syntax PASS; existing schemas unchanged (DITHER1 branch only, +6 lines).

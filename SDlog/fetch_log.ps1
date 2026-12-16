@@ -240,6 +240,12 @@ try {
       $payloadPath=$null
       Write-Output "Preserved binary log at $binaryPath"
     }
+    'DITHER1' {
+      $binaryPath=Join-Path $dataDir ($base+'.bin')
+      Move-Item -LiteralPath $payloadPath -Destination $binaryPath
+      $payloadPath=$null
+      Write-Output "Downloaded Dither_test binary log at $binaryPath"
+    }
     'MITTEST1' {
       $binaryPath=Join-Path $dataDir ($base+'.bin')
       Move-Item -LiteralPath $payloadPath -Destination $binaryPath
