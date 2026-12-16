@@ -21,6 +21,8 @@ def config(**updates):
                   position_limit_rad='0',keepalive_ms='2000',manual_limit_ms='0',
                   manual_feedback_limit_ms='0',
                   feedback_timeout_us='20000',control_gap_us='2000',period_us='500',kp='0',kd='0',mode='IDLE')
+    if 'model_id' in updates and 'estimator_implementation_id' not in updates:
+        values['estimator_implementation_id'] = control.ESTIMATOR_IDENTITIES.get(updates['model_id'], 'unknown')
     values.update(updates)
     return 'ACQ_CONFIG,'+','.join(str(x) for pair in values.items() for x in pair)
 
@@ -40,7 +42,7 @@ class ControlTests(unittest.TestCase):
         for key,value in (('firmware','other'),('model_id','v1'),('parameter_sha256','bad'),
                           ('schema','RFOB001'),('torque_limit_nm','nan'),('feedback','2'),
                           ('keepalive_ms','0'),('period_us','1000'),('torque_limit_nm','.31'),
-                          ('manual_feedback_limit_ms','0'),('control_gap_us','nan')):
+                          ('manual_feedback_limit_ms','1'),('control_gap_us','nan')):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 control.parse_config(config(**{key:value}))
 
@@ -137,7 +139,8 @@ class ControlTests(unittest.TestCase):
         self.assertNotIn('handleCommand(String("INIT_ACQUISITION"))',source)
         self.assertIn('estimator.update(fb.positionRad,fb.speedRadS,fb.torqueEstimateNm)',source)
         self.assertNotIn('fabsf(fb.positionRad-sessionStartPositionRad)>CONTROL_POSITION_LIMIT',source)
-        self.assertIn('next.positionRad=unwrapPosition(decoded.positionRad)',source)
+        self.assertIn('unwrapPosition(decoded.positionRad)',source)
+        self.assertIn('next.positionRad=float(unwrapPosition(decoded.positionRad)-positionUnwrapOffsetRad)',source)
         self.assertIn('if(operationMode==OperationMode::ACQUISITION) BackdriveSDLogger::service()',source)
         self.assertIn('if (operationMode==OperationMode::ACQUISITION) {\n    BackdriveSDLogger::LogSample',source)
         self.assertIn('command.toUpperCase()',source)
@@ -155,6 +158,7 @@ class ControlTests(unittest.TestCase):
                       'estimator':'lugre-rfob-reference-zoh-v1','q_order':'2','parameter_dataset':'train_v2',
                       'n_trials':'10000','best_trial':'8356','numeric_precision':'mixed_float32_float64',
                       'control_period_us':'500'}
+            identity.update(control.model_metadata('v2_Q2'))
             metadata={key:str(value) for key,value in api.accepted.items() if key!='mode'}
             metadata.update(identity)
             def write():
@@ -219,6 +223,7 @@ class ModelSelectionTests(unittest.TestCase):
         api.ser=Mock(is_open=True); api.communication_online=True
         api.lep=Mock(error=None)
         api.lep.snapshot.return_value=(None,0,0,None,False,0,control.time.perf_counter_ns())
+        api.lep.stream_status.return_value=(control.time.perf_counter_ns(),None,False,1,0)
         current={'model':'LUGRE','kr':.1,'feedback':0}
         commands=[]
         def read():
@@ -249,6 +254,7 @@ class ModelSelectionTests(unittest.TestCase):
     def test_ready_requires_idle_and_correct_motor(self):
         api=control.Experiment();api.lep=Mock(error=None)
         api.lep.snapshot.return_value=(None,0,0,None,False,0,control.time.perf_counter_ns())
+        api.lep.stream_status.return_value=(control.time.perf_counter_ns(),None,False,1,0)
         good='STATUS,ACTIVE,0,RUNNING,0,COMM,1,MOTOR,80B,CAN,2,ID,2'
         api._send=Mock(return_value=good);api.verify_ready()
         for old,new in (('ACTIVE,0','ACTIVE,1'),('RUNNING,0','RUNNING,1'),('COMM,1','COMM,0'),('ID,2','ID,1')):
@@ -262,7 +268,7 @@ class ModelSelectionTests(unittest.TestCase):
             api.run_config=control.parse_config(config(model_id=model_id,parameter_sha256=digest))
             api.run_requested={'kr':.1,'feedback':0,'model':'LEGACY'}
             api.accepted=dict(api.run_config)
-            (api.folder/'teensy_raw_metadata.txt').write_text(''.join(f'# {k}={v}\n' for k,v in api.run_config.items()))
+            (api.folder/'teensy_raw_metadata.txt').write_text(''.join(f'# {k}={v}\n' for k,v in {**api.run_config, **control.model_metadata(model_id)}.items()))
             def reconnect():
                 api.accepted=control.parse_config(config())
                 api._write_sync_info()
@@ -280,6 +286,7 @@ class ModelSelectionTests(unittest.TestCase):
         generator=importlib.util.module_from_spec(spec);spec.loader.exec_module(generator)
         firmware=root/'firmware/AK80_Leptrino_RFOB_control_v2'
         self.assertEqual((firmware/'stribeck_parameters.h').read_text(),generator.render())
+        self.assertEqual((firmware/'lugre_model_metadata.h').read_text(),generator.render_lugre_metadata())
         for name in ('lugre_rfob.h','rfob_parameters.h'):
             relative=(firmware/name).relative_to(root.parent).as_posix()
             previous=subprocess.check_output(['git','show','HEAD:'+relative],cwd=root.parent).decode()
@@ -398,13 +405,8 @@ class IntegrationTests(unittest.TestCase):
         try:
             with patch.object(ui.gui.ExperimentGUI,'_action'):
                 screen=ui.ExperimentGUI(root)
-<<<<<<< HEAD
-            self.assertEqual(root.title(),'AK80 LuGre-RFOB Control Experiment')
-            self.assertEqual(screen.gain.get(),'0.5')
-=======
             self.assertEqual(root.title(),'AK80 RFOB Control Experiment')
-            self.assertEqual(screen.gain.get(),'0.1')
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
+            self.assertEqual(screen.gain.get(),'0.5')
             self.assertFalse(screen.feedback.get())
             self.assertEqual(screen.api.teensy_port,'COM4')
             self.assertEqual(screen.api.leptrino_port,'COM10')

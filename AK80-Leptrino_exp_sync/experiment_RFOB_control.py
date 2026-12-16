@@ -2,8 +2,6 @@
 from pathlib import Path
 import importlib.util
 import math
-import hashlib
-import json
 import threading
 import time
 
@@ -12,19 +10,13 @@ experiment = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(experiment)
 experiment.FIRMWARE_ID = 'AK80_Leptrino_RFOB_control_v2'
 experiment.SCHEMA_ID = 'RFOB002'
-PARAMETER_SHA256 = '9700a1e46f4f42197f04cf513ebe4f2690320ae7a785220573ebbc4039458323'
+from rfob_control_identity import (PARAMETER_SHA256, MODEL_IDENTITIES, ESTIMATOR_IDENTITIES,
+                                   CONTROL_IMPLEMENTATION_ID, LEGACY_PARAMETERS, model_metadata)
 EXPECTED_CONTROL_TORQUE_LIMIT_NM = 7.5
 EXPECTED_SAFETY_CONFIG = {
     'slew_nm_s': 0.0, 'ramp_ms': 1000.0, 'velocity_limit_rad_s': 0.0,
     'position_limit_rad': 0.0, 'keepalive_ms': 2000.0,
     'feedback_timeout_us': 20000.0, 'control_gap_us': 2000.0,
-}
-
-LEGACY_PARAMETER_FILE = Path(__file__).parent/'firmware/AK80_Leptrino_RFOB_control_v2/stribeck_parameters.json'
-LEGACY_PARAMETERS = json.loads(LEGACY_PARAMETER_FILE.read_bytes())
-MODEL_IDENTITIES = {
-    'LUGRE': ('v2_Q2', PARAMETER_SHA256),
-    'LEGACY': ('legacy_Stribeck_Q1', hashlib.sha256(json.dumps(LEGACY_PARAMETERS, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()),
 }
 
 
@@ -42,17 +34,12 @@ def parse_config(line):
     result = dict(zip(parts[1::2], parts[2::2]))
     if len(result) != (len(parts)-1)//2:
         raise ValueError('Duplicate configuration key')
-<<<<<<< HEAD
-    expected = {'firmware': experiment.FIRMWARE_ID, 'model_id': 'v2_Q2',
+    expected = {'firmware': experiment.FIRMWARE_ID, 'schema': 'RFOB002',
                 'control_firmware_id': experiment.FIRMWARE_ID,
-                'control_implementation_id':'trans_controller_manual_v2',
-                'estimator_implementation_id':'sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49',
-                'parameter_sha256': PARAMETER_SHA256, 'schema': 'RFOB002'}
-=======
-    expected = {'firmware': experiment.FIRMWARE_ID, 'schema': 'RFOB002'}
+                'control_implementation_id': CONTROL_IMPLEMENTATION_ID,
+                'estimator_implementation_id': ESTIMATOR_IDENTITIES.get(result.get('model_id'))}
     if (result.get('model_id'), result.get('parameter_sha256')) not in MODEL_IDENTITIES.values():
         raise ValueError('Unknown model or mismatched parameter hash')
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
     for key, value in expected.items():
         if result.get(key) != value:
             raise ValueError('Unexpected firmware/model configuration: '+key)
@@ -91,13 +78,9 @@ def parse_config(line):
 class Experiment(experiment.Experiment):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-<<<<<<< HEAD
-        self.requested = {'kr': 0.5, 'feedback': 0}
-=======
-        self.requested = {'kr': 0.1, 'feedback': 0, 'model': 'LUGRE'}
+        self.requested = {'kr': 0.5, 'feedback': 0, 'model': 'LUGRE'}
         self.run_config = None
         self.run_requested = None
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
         self.accepted = None
         self.starting = False
         self.start_requested = False
@@ -105,10 +88,12 @@ class Experiment(experiment.Experiment):
         self.watch_stop = threading.Event()
         self.watch_thread = None
         self.gui_heartbeat = time.monotonic()
-        self.log_config = None
+        self.final_config = None
+        self.finalizing = False
+        self.control_history = []
 
     def configure(self, gain, feedback, model='LUGRE'):
-        if self.active or self.starting:
+        if self.active or self.starting or self.finalizing:
             raise RuntimeError('Settings are fixed during acquisition')
         if feedback not in (0, 1, False, True):
             raise ValueError('Invalid feedback setting')
@@ -118,20 +103,34 @@ class Experiment(experiment.Experiment):
 
     def update_control(self, gain, feedback):
         """Apply KR and feedback state during an active acquisition."""
-        if not self.active or self.starting:
+        if not self.active or self.starting or self.finalizing or self.cancelled.is_set() or self.stop_result:
             raise RuntimeError('Live settings require an active acquisition')
         if feedback not in (0, 1, False, True):
             raise ValueError('Invalid feedback setting')
-        requested = {'kr': validate_gain(gain), 'feedback': int(feedback)}
-        self._send(f"ACQ_KR {requested['kr']:.9g}", 'ACK,ACQ_KR')
-        self._send(f"ACQ_RFOB {requested['feedback']}", 'ACK,ACQ_RFOB')
-        accepted = self.read_config()
-        if abs(accepted['kr']-requested['kr']) > 1e-6 or accepted['feedback'] != requested['feedback']:
-            raise RuntimeError('Live control setting readback does not match request')
-        self.requested = requested
-        self.accepted = accepted
-        self.info.setdefault('rfob_control_history', []).append(
-            {'pc_time_ns':time.perf_counter_ns(), **requested})
+        requested = {**self.requested, 'kr': validate_gain(gain), 'feedback': int(feedback)}
+        event = {'pc_time_ns': time.perf_counter_ns(), 'requested': dict(requested), 'status': 'pending'}
+        self.control_history.append(event)
+        try:
+            self._send(f"ACQ_KR {requested['kr']:.9g}", 'ACK,ACQ_KR')
+            if self.cancelled.is_set():
+                raise RuntimeError("Live update cancelled")
+            self._send(f"ACQ_RFOB {requested['feedback']}", 'ACK,ACQ_RFOB')
+            accepted = self.read_config()
+            if (not math.isclose(accepted['kr'], requested['kr'], rel_tol=1e-6, abs_tol=1e-6)
+                    or accepted['feedback'] != requested['feedback']
+                    or accepted['mode'] != 'ACQUISITION'
+                    or any(accepted[k] != self.run_config[k] for k in
+                           ('model_id', 'parameter_sha256', 'estimator_implementation_id'))):
+                raise RuntimeError('Live control setting readback does not match request')
+            self.requested = requested
+            self.accepted = accepted
+            event.update(status='accepted', accepted=dict(accepted))
+        except Exception as exc:
+            event.update(status='failed', error=str(exc))
+            self.emergency_stop('Live control update failed: '+str(exc))
+            raise
+        finally:
+            self._write_sync_info()
         return accepted
 
     def read_config(self):
@@ -167,11 +166,12 @@ class Experiment(experiment.Experiment):
     def _send(self, command, prefix, timeout=8):
         if command == 'ABORT':
             prefix = 'ABORT_ACCEPTED'
-        if command == 'INIT_ACQUISITION':
+        if command == 'INIT_ACQUISITION' or command in ('ACQ_RFOB 1', 'ON'):
             with self.write_lock:
                 if self.cancelled.is_set(): raise RuntimeError('Start cancelled')
                 self._discard_stale_response(prefix)
-                self.start_requested = True
+                if command == 'INIT_ACQUISITION':
+                    self.start_requested = True
                 self.ser.write((command+'\n').encode('ascii'))
                 self.ser.flush()
             return self._wait_line(lambda line: line.startswith(prefix), timeout)[0]
@@ -202,12 +202,14 @@ class Experiment(experiment.Experiment):
             raise RuntimeError('Leptrino stream is not live')
 
     def initiate_experiment(self):
-        if self.active or self.starting:
+        if self.active or self.starting or self.finalizing:
             raise RuntimeError('Acquisition already active')
         self.cancelled.clear()
         self.folder = None
         self.start_requested = False
         self.run_config = None
+        self.final_config = None
+        self.control_history = []
         self.run_requested = dict(self.requested)
         self.starting = True
         try:
@@ -225,17 +227,13 @@ class Experiment(experiment.Experiment):
             accepted = self.read_config()
             if (accepted['model_id'], accepted['parameter_sha256']) != MODEL_IDENTITIES[self.requested['model']]:
                 raise RuntimeError('Model readback does not match request')
-            if accepted['mode'] != 'IDLE' or abs(accepted['kr']-self.requested['kr']) > 1e-6 or accepted['feedback'] != self.requested['feedback']:
+            if accepted['mode'] != 'IDLE' or not math.isclose(accepted['kr'], self.requested['kr'], rel_tol=1e-6, abs_tol=1e-6) or accepted['feedback'] != self.requested['feedback']:
                 raise RuntimeError('Configuration readback does not match request')
-            if any(accepted[k] != self.accepted[k] for k in self.accepted if k not in ('kr','feedback','model_id','parameter_sha256')):
+            if any(accepted[k] != self.accepted[k] for k in self.accepted if k not in ('kr','feedback','model_id','parameter_sha256','estimator_implementation_id')):
                 raise RuntimeError('Safety configuration changed during setup')
             self.accepted = accepted
-<<<<<<< HEAD
-            self.log_config = dict(accepted)
-=======
             self.run_config = dict(accepted)
             self.run_requested = dict(self.requested)
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
             self.stop_result = None
             self.watch_stop.set()
             if self.watch_thread and self.watch_thread.is_alive():
@@ -283,21 +281,19 @@ class Experiment(experiment.Experiment):
         if self.folder:
             self.info.pop('power_off_keyword_note', None)
             self.sync_info.pop('zero_torque_command', None)
-<<<<<<< HEAD
-            conditions={**self.info.get('conditions', {}), 'control_mode':'LuGre-RFOB feedback',
-                        'kp':0, 'kd':0, 'control_torque_limit_nm':EXPECTED_CONTROL_TORQUE_LIMIT_NM}
-            self.info.update(experiment_type='rfob_control', protocol='LuGre-RFOB torque feedback',
-                             conditions=conditions,
-                             rfob_control={'requested':dict(self.requested), 'accepted':self.accepted,
-                               'log_config':self.log_config,
-                               'control_history':self.info.get('rfob_control_history', []),
-=======
             config = self.run_config or self.accepted
             model_id = config['model_id'] if config else 'unverified'
+            if self.stop_result and 'final_kr' in self.stop_result:
+                self.final_config = {**(config or {}), 'kr': validate_gain(self.stop_result['final_kr']),
+                                     'feedback': int(self.stop_result['final_feedback']),
+                                     'mode': self.stop_result['final_mode']}
+            conditions = {**self.info.get('conditions', {}), 'control_mode': f'{model_id} feedback',
+                          'kp': 0, 'kd': 0, 'control_torque_limit_nm': EXPECTED_CONTROL_TORQUE_LIMIT_NM}
             self.info.update(experiment_type='rfob_control', protocol=f'{model_id} torque feedback',
-                             conditions={'control_mode':f'{model_id} feedback', 'kp':0, 'kd':0},
-                             rfob_control={'requested':dict(self.run_requested or self.requested), 'accepted':config,
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
+                             conditions=conditions,
+                             rfob_control={'requested': dict(self.run_requested or self.requested), 'accepted': config,
+                               'start_requested': self.run_requested, 'start_accepted': self.run_config,
+                               'control_history': self.control_history, 'final_config': self.final_config,
                                'torque_sign':'command = +effective_kr * tau_ext_hat',
                                'quantization':'MIT unsigned 12 bit floor, [-32,32] Nm; encoded command is not measured torque',
                                'canonical_control_data':'teensy_raw.csv (2000 Hz)'})
@@ -305,31 +301,26 @@ class Experiment(experiment.Experiment):
 
     def _download_teensy_sd_log(self):
         self.watch_stop.set()
-<<<<<<< HEAD
-        run_config = dict(self.log_config or self.accepted)
-        result = super()._download_teensy_sd_log()
-        self.accepted = run_config
-=======
         run_config = dict(self.run_config or self.accepted)
+        previous_accepted = dict(self.accepted) if self.accepted else None
         try:
             result = super()._download_teensy_sd_log()
         finally:
-            self.accepted = run_config
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
-        entries = dict(line[1:].strip().split('=',1) for line in (self.folder/'teensy_raw_metadata.txt').read_text().splitlines() if line.startswith('#') and '=' in line)
-        estimator_id='sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49'
-        identity = {'firmware_variant':'AK80_Leptrino_RFOB_test_v2',
-                    'control_firmware_id':experiment.FIRMWARE_ID,
-                    'control_implementation_id':'trans_controller_manual_v2',
-                    'implementation_id':estimator_id,'estimator_implementation_id':estimator_id,
-                    'estimator':'lugre-rfob-reference-zoh-v1','model_id':'v2_Q2','q_order':'2',
-                    'parameter_dataset':'train_v2','n_trials':'10000','best_trial':'8356',
-                    'parameter_sha256':PARAMETER_SHA256,'numeric_precision':'mixed_float32_float64',
-                    'schema':'RFOB002','control_period_us':'500'}
+            self.accepted = previous_accepted
+            self._write_sync_info()
+        entries = {}
+        for line in (self.folder/'teensy_raw_metadata.txt').read_text(encoding='utf-8').splitlines():
+            if not line.startswith('#') or '=' not in line:
+                continue
+            key, value = (part.strip() for part in line[1:].split('=', 1))
+            if key in entries:
+                raise ValueError('Duplicate SD metadata key: '+key)
+            entries[key] = value
+        identity = model_metadata(run_config['model_id'])
         for key, value in identity.items():
             if entries.get(key) != value:
                 raise ValueError('SD model/control identity mismatch: '+key)
-        for key, value in self.accepted.items():
+        for key, value in run_config.items():
             if key == 'mode': continue
             if key not in entries:
                 raise ValueError('Missing SD control metadata: '+key)
@@ -341,22 +332,28 @@ class Experiment(experiment.Experiment):
         return result
 
     def abort(self):
+        self.finalizing = True
         self.emergency_stop('Abort requested')
-        if self.active:
-            self.cancelled.clear()  # Permit post-stop diagnostic SYNC.
-            return super().abort()
+        try:
+            if self.active:
+                self.cancelled.clear()  # Permit post-stop diagnostic SYNC.
+                return super().abort()
+        finally:
+            self.finalizing = False
 
     def finish_experiment(self):
+        self.finalizing = True
         try:
             return super().finish_experiment()
         except Exception:
             self.emergency_stop('Finalization failed')
             raise
         finally:
+            self.finalizing = False
             if self.stop_result: self.watch_stop.set()
 
     def close(self):
-        if self.active or self.starting: self.emergency_stop('Application closed')
+        if self.active or self.starting or self.finalizing: self.emergency_stop('Application closed')
         self.watch_stop.set()
         super().close()
 

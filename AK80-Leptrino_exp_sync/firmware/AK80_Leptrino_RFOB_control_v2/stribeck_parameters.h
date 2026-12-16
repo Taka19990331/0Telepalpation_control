@@ -41,5 +41,9 @@ constexpr char METADATA[] =
 "# q_cutoff_unit=Hz\n"
 "# q_angular_cutoff=2*pi*q_cutoff_hz rad/s\n"
 "# numeric_precision=float32\n"
+"# control_firmware_id=AK80_Leptrino_RFOB_control_v2\n"
+"# control_implementation_id=trans_controller_manual_v2\n"
+"# implementation_id=sha256:871356f87b967d51285dae2c3fc8a74257f83a54cda4418d3d188bd7086b8679\n"
+"# estimator_implementation_id=sha256:871356f87b967d51285dae2c3fc8a74257f83a54cda4418d3d188bd7086b8679\n"
 ;
 }

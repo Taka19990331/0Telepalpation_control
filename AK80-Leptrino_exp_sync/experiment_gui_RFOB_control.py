@@ -3,7 +3,7 @@ from pathlib import Path
 import importlib.util
 import threading
 import time
-from experiment_RFOB_control import experiment
+from experiment_RFOB_control import experiment, validate_gain
 
 _spec = importlib.util.spec_from_file_location('control_gui', Path(__file__).with_name('experiment_gui_backdrive_power-off.py'))
 gui = importlib.util.module_from_spec(_spec)
@@ -24,15 +24,12 @@ class ExperimentGUI(gui.ExperimentGUI):
         frame.pack(fill='x', before=self.canvas)
         self.gain = gui.tk.StringVar(value='0.5')
         self.feedback = gui.tk.BooleanVar(value=False)
-<<<<<<< HEAD
         self.close_pending = False
-=======
-        self.model_choices = {'Legacy Stribeck-RFOB':'LEGACY', 'Optimized LuGre-RFOB (v2 Q2)':'LUGRE'}
-        self.selected_model = gui.tk.StringVar(value='Optimized LuGre-RFOB (v2 Q2)')
+        self.model_choices = {'Legacy Stribeck':'LEGACY', 'Optimized LuGre':'LUGRE'}
+        self.selected_model = gui.tk.StringVar(value='Optimized LuGre')
         self.model_widget = gui.ttk.Combobox(frame, textvariable=self.selected_model,
             values=list(self.model_choices), state='readonly', width=32)
         self.model_widget.grid(row=0,column=1)
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
         self.model = gui.tk.StringVar(value='Waiting for verified configuration')
         self.limit = gui.tk.StringVar(value='—')
         gui.ttk.Label(frame, text='RFOB Model:').grid(row=0,column=0)
@@ -47,7 +44,7 @@ class ExperimentGUI(gui.ExperimentGUI):
         gui.ttk.Label(frame,textvariable=self.limit).grid(row=0,column=3)
         gui.ttk.Button(frame,text='Emergency OFF / Stop',command=self.abort).grid(row=1,column=3,padx=8)
         self.apply_widget = gui.ttk.Button(frame,text='Apply Live Settings',command=self.apply_control,state='disabled')
-        self.apply_widget.grid(row=2,column=1,columnspan=2,pady=(6,0))
+        self.apply_widget.grid(row=3,column=1,columnspan=2,pady=(6,0))
         self.instruction.set('Select feedback and KR before starting; use Apply Live Settings to change them during acquisition.')
 
     def initiate(self):
@@ -72,7 +69,7 @@ class ExperimentGUI(gui.ExperimentGUI):
         try:
             gain = self.gain.get()
             feedback = self.feedback.get()
-            experiment.validate_gain(gain)
+            validate_gain(gain)
         except (ValueError, RuntimeError) as exc:
             self.message(str(exc))
             return
@@ -93,15 +90,11 @@ class ExperimentGUI(gui.ExperimentGUI):
         self.api.gui_heartbeat = time.monotonic()
         super().poll()
         if hasattr(self,'gain_widget'):
-<<<<<<< HEAD
-            state = 'disabled' if self.busy or self.api.starting else 'normal'
-=======
-            state = 'disabled' if self.busy or self.api.active or self.api.starting else 'normal'
-            self.model_widget.configure(state='disabled' if state=='disabled' else 'readonly')
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
+            state = 'disabled' if self.busy or self.api.starting or self.api.finalizing or self.close_pending or (self.api.active and self.api.cancelled.is_set()) else 'normal'
+            self.model_widget.configure(state='disabled' if state=='disabled' or self.api.active else 'readonly')
             self.gain_widget.configure(state=state)
             self.feedback_widget.configure(state=state)
-            self.apply_widget.configure(state='normal' if self.api.active and not self.busy else 'disabled')
+            self.apply_widget.configure(state='normal' if self.api.active and state=='normal' else 'disabled')
             self.abort_button.configure(state='normal')
             if self.api.accepted:
                 self.model.set(self.api.accepted['model_id'])

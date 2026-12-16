@@ -267,6 +267,7 @@ constexpr uint32_t GAIN_RAMP_MS=1000, KEEPALIVE_TIMEOUT_MS=2000;
 constexpr uint32_t MANUAL_LIMIT_MS=0, MANUAL_FEEDBACK_LIMIT_MS=0; // Zero means unlimited.
 enum class OperationMode : uint8_t { NONE, ACQUISITION, MANUAL };
 volatile OperationMode operationMode=OperationMode::NONE;
+inline bool controlSessionActive() { return operationMode!=OperationMode::NONE; }
 volatile float acqKr=INITIAL_KR, manualKr=INITIAL_KR;
 volatile bool acqFeedback=false, manualFeedback=false;
 volatile uint32_t lastKeepaliveUs=0;
@@ -274,12 +275,9 @@ float previousControlTorque=0;
 bool krConfigured=false, feedbackConfigured=false;
 #include "rfob_sd_logger.h"
 #include "lugre_rfob.h"
-<<<<<<< HEAD
 #include "trans_controller.h"
 TransController transController;
-=======
 #include "stribeck_rfob.h"
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
 LuGreRFOB<float> estimator;
 StribeckRFOB<float> legacyEstimator;
 
@@ -309,7 +307,7 @@ volatile uint32_t canErrorEvents=0, canAckErrorEvents=0;
 volatile uint32_t canTxErrorCount=0, canRxErrorCount=0;
 volatile uint32_t rxSeenCount=0, rxValidCount=0, rxRejectedCount=0, rxBudgetHits=0;
 volatile bool userStopRequested=false, startRequested=false;
-volatile bool experimentActive=false;
+
 volatile bool backdriveAcquisition=false;
 volatile uint32_t completedChirps=0;
 volatile bool communicationOnline=false, communicationProbing=false;
@@ -545,7 +543,7 @@ void controlISR() {
     }
     return;
   }
-  if (experimentActive && runState != STOPPING && runState != STOPPED &&
+  if (controlSessionActive() && runState != STOPPING && runState != STOPPED &&
       ((operationMode==OperationMode::MANUAL &&
         !Serial) ||
        (operationMode==OperationMode::ACQUISITION && entry-lastKeepaliveUs >= KEEPALIVE_TIMEOUT_MS*1000UL))) {
@@ -615,7 +613,7 @@ void controlISR() {
     const float unlimited=control.unlimitedTorqueNm;
     float requested=feedbackEnabled && !estimate.fault && !control.fault ? control.limitedTorqueNm : 0.0f;
     if (!isfinite(requested) || !isfinite(unlimited) || !isfinite(fb.positionRad) || !isfinite(fb.speedRadS) ||
-        control.fault ||
+        estimate.fault || control.fault ||
         (operationMode==OperationMode::ACQUISITION &&
          (!BackdriveSDLogger::isRecording() || BackdriveSDLogger::dropped()!=0))) {
       acqFeedback=false; manualFeedback=false; transController.faultStop();
@@ -667,7 +665,7 @@ void startRun() {
   if (backdriveAcquisition) {
     Serial.println("ERROR,CHIRP_DISABLED_IN_BACKDRIVE_ACQUISITION"); return;
   }
-  if (!experimentActive || completedChirps >= EXPERIMENT_CHIRP_COUNT) {
+  if (!controlSessionActive() || completedChirps >= EXPERIMENT_CHIRP_COUNT) {
     Serial.println("ERROR,NO_ACTIVE_EXPERIMENT"); return;
   }
   if (!timerReady || restartLocked || runState != IDLE || startRequested) {
@@ -742,29 +740,19 @@ void reportStoppedRun() {
     Serial.print(",SD_FILE,"); Serial.print(BackdriveSDLogger::finalFilenameSaved());
     Serial.print(",FIRST_US,"); Serial.print(finalFirst); Serial.print(",LAST_US,"); Serial.print(finalLast);
     Serial.print(",CAN_ERRORS,"); Serial.print(finalCanErrors); Serial.print(",ACK_ERRORS,"); Serial.print(finalAckErrors);
-    Serial.print(",TX_ERRORS,"); Serial.print(finalTxErrors); Serial.print(",RX_ERRORS,"); Serial.println(finalRxErrors);
+    Serial.print(",TX_ERRORS,"); Serial.print(finalTxErrors); Serial.print(",RX_ERRORS,"); Serial.print(finalRxErrors);
+    Serial.print(",FINAL_KR,"); Serial.print(acqKr,9);
+    Serial.print(",FINAL_FEEDBACK,0,FINAL_MODE,ACQUISITION"); Serial.println();
     backdriveAcquisition=false;
-    experimentActive=false;
     acqFeedback=false; acqKr=INITIAL_KR; manualFeedback=false; manualKr=INITIAL_KR;
     transController.reset(); krConfigured=feedbackConfigured=false;
     endRequested=false; operationMode=OperationMode::NONE;
   } else if (manualSession) {
     manualFeedback=false; transController.setFeedback(false); transController.reset();
-    operationMode=OperationMode::NONE; backdriveAcquisition=false; experimentActive=false;
+    operationMode=OperationMode::NONE; backdriveAcquisition=false;
     Serial.print("MANUAL_STOPPED,STATUS,"); Serial.print(finalStatus);
     Serial.print(",STOP_FLAGS,"); Serial.println(finalStopFlags);
     Serial.println(restartLocked?"STOP_UNCONFIRMED; POWER_OFF_AND_CHECK_BUS":"STOP_CONFIRMED");
-  } else if (experimentActive && status == COMPLETE) {
-    completedChirps=CYCLE_COUNT;
-    Serial.print("CHIRP_DONE,"); Serial.print(completedChirps); Serial.print('/');
-    Serial.println(EXPERIMENT_CHIRP_COUNT);
-    if (completedChirps >= EXPERIMENT_CHIRP_COUNT) {
-      experimentActive=false;
-      Serial.println("EXPERIMENT_DONE");
-    }
-  } else if (experimentActive) {
-    experimentActive=false;
-    Serial.print("EXPERIMENT_ERROR,"); Serial.println(status);
   }
   if (!NO_MOTOR_TEST && !IS_60) {
     communicationFailure = COMM_FAILURE_RUN_FINISHED;
@@ -870,11 +858,10 @@ void setup() {
   Serial.print(",ID,");
   Serial.println(MOTOR_ID);
   Serial.println(timerReady && (NO_MOTOR_TEST || canReady)
-      ? "READY: S, ON, OFF, KR <finite value>, STATUS, X, ABORT, HELP; ACQ_CONFIG, INIT_ACQUISITION, END_ACQUISITION, SYNC"
+      ? "READY: S, ON, OFF, KR <finite value>, STATUS, X, ABORT, HELP; MANUAL_START=S, STOP/RFOB_OFF=X; ACQ_CONFIG, INIT_ACQUISITION, END_ACQUISITION, SYNC"
       : "ERROR,CAN_OR_TIMER_INIT");
 }
 
-<<<<<<< HEAD
 const char* modeName(OperationMode mode) {
   return mode==OperationMode::MANUAL?"MANUAL":mode==OperationMode::ACQUISITION?"ACQUISITION":"NONE";
 }
@@ -886,11 +873,11 @@ const char* runStateName(RunState state) {
 }
 bool beginControlSession(OperationMode mode) {
   if(mode==OperationMode::NONE || !timerReady || restartLocked || runState!=IDLE ||
-     experimentActive || (!communicationOnline && !NO_MOTOR_TEST) || (!canReady && !NO_MOTOR_TEST)) return false;
+     controlSessionActive() || (!communicationOnline && !NO_MOTOR_TEST) || (!canReady && !NO_MOTOR_TEST)) return false;
   noInterrupts();
   operationMode=mode;
   backdriveAcquisition=true;
-  experimentActive=true;
+
   positionUnwrapOffsetRad=unwrappedPositionRad;
   feedback.positionRad=0.0f;
   manualFeedback=false;
@@ -903,7 +890,8 @@ bool beginControlSession(OperationMode mode) {
   previousControlTorque=0; sessionStartPositionRad=NAN;
   startRequested=true; userStopRequested=false; endRequested=false;
   status=COMPLETE; stopFlags=0; stopStage=0;
-  estimator.reset();
+  estimator.reset(); legacyEstimator.reset();
+  completedChirps=0;
   estimatorTotalUs=controlTotalUs=0;
   estimatorCalls=estimatorMaxUs=estimatorFaults=0;
   controlCalls=controlMaxUs=controlOverruns=0;
@@ -927,26 +915,32 @@ bool parseKrArgument(const String &command, const char *prefix, float &value) {
   value=parsed; return true;
 }
 
+void requestControlStop(bool fault) {
+  noInterrupts();
+  manualFeedback=false; acqFeedback=false;
+  if(fault) transController.faultStop(); else transController.setFeedback(false);
+  previousControlTorque=0; endRequested=false;
+  if(controlSessionActive() && runState!=STOPPED) {
+    if(runState==IDLE) { startRequested=false; status=USER_ABORT; stopFlags=15; runState=STOPPED; }
+    else { startRequested=false; userStopRequested=true; }
+  }
+  interrupts();
+}
+
 void handleCommand(String command) {
   command.trim();
   command.toUpperCase();
   if(command=="HELP") {
-    Serial.println("MANUAL: S, ON, OFF, KR <finite value>, STATUS, X, ABORT, HELP");
+    Serial.println("MANUAL: S, ON, OFF, KR <finite value>, STATUS, X, ABORT, HELP; MANUAL_START=S, STOP/RFOB_OFF=X");
     Serial.println("ACQUISITION: INIT_ACQUISITION; ON, OFF, KR <finite value>, STATUS while running; END_ACQUISITION to save and stop");
-    Serial.println("ACQUISITION SETUP: ACQ_KR <finite value>, ACQ_RFOB <0|1>, ACQ_CONFIG, KEEPALIVE, SYNC");
+    Serial.println("ACQUISITION SETUP: ACQ_KR <finite value>, ACQ_RFOB <0|1>, ACQ_MODEL <LUGRE|LEGACY>, ACQ_CONFIG, KEEPALIVE, SYNC");
   } else if (command == "ACQ_CONFIG") {
     Serial.print("ACQ_CONFIG,firmware,AK80_Leptrino_RFOB_control_v2,control_firmware_id,AK80_Leptrino_RFOB_control_v2,control_implementation_id,");
     Serial.print(RFOB_CONTROL_IMPLEMENTATION_ID); Serial.print(",estimator_implementation_id,");
-    Serial.print(RFOB_ESTIMATOR_IMPLEMENTATION_ID);
-    Serial.print(",model_id,v2_Q2,parameter_sha256,9700a1e46f4f42197f04cf513ebe4f2690320ae7a785220573ebbc4039458323,schema,RFOB002,kr,");
-=======
-void handleCommand(const String &command) {
-  if (command == "ACQ_CONFIG") {
-    Serial.print("ACQ_CONFIG,firmware,AK80_Leptrino_RFOB_control_v2,model_id,");
-    Serial.print(rfobModelId()); Serial.print(",parameter_sha256,");
-    Serial.print(rfobParameterHash()); Serial.print(",schema,RFOB002,kr,");
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
-    Serial.print(acqKr,9); Serial.print(",feedback,"); Serial.print(acqFeedback?1:0);
+    Serial.print(rfobEstimatorImplementationId());
+    Serial.print(",model_id,"); Serial.print(rfobModelId());
+    Serial.print(",parameter_sha256,"); Serial.print(rfobParameterHash()); Serial.print(",schema,RFOB002,kr,");
+    Serial.print(operationMode==OperationMode::MANUAL?manualKr:acqKr,9); Serial.print(",feedback,"); Serial.print((operationMode==OperationMode::MANUAL?manualFeedback:acqFeedback)?1:0);
     Serial.print(",torque_limit_nm,"); Serial.print(CONTROL_TORQUE_LIMIT_NM,9);
     Serial.print(",slew_nm_s,"); Serial.print(CONTROL_SLEW_NM_S,9);
     Serial.print(",ramp_ms,"); Serial.print(GAIN_RAMP_MS);
@@ -958,12 +952,9 @@ void handleCommand(const String &command) {
     Serial.print(",feedback_timeout_us,"); Serial.print(FEEDBACK_TIMEOUT_US);
     Serial.print(",control_gap_us,"); Serial.print(MAX_CONTROL_GAP_US);
     Serial.print(",period_us,500,kp,0,kd,0,mode,");
-<<<<<<< HEAD
     Serial.println(operationMode==OperationMode::NONE?"IDLE":modeName(operationMode));
-=======
-    Serial.println(experimentActive ? (manualMode?"MANUAL":"ACQUISITION") : "IDLE");
   } else if (command=="ACQ_MODEL" || command.startsWith("ACQ_MODEL ")) {
-    if (experimentActive || runState!=IDLE || startRequested || BackdriveSDLogger::isRecording()) {
+    if (operationMode!=OperationMode::NONE || runState!=IDLE || startRequested || BackdriveSDLogger::isRecording()) {
       Serial.println("ERROR,NOT_IDLE"); return;
     }
     RFOBModel model;
@@ -975,38 +966,38 @@ void handleCommand(const String &command) {
     estimator.reset(); legacyEstimator.reset();
     interrupts();
     Serial.println("ACK,ACQ_MODEL");
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
   } else if (command == "KEEPALIVE") {
     if(operationMode==OperationMode::ACQUISITION) lastKeepaliveUs=micros();
     Serial.println("ACK,KEEPALIVE");
   } else if (command.startsWith("ACQ_KR ")) {
     float value;
     if (!parseKrArgument(command,"ACQ_KR",value)) { Serial.println("ERROR,INVALID_KR"); return; }
-    if(operationMode==OperationMode::ACQUISITION && experimentActive &&
+    if(operationMode==OperationMode::ACQUISITION && controlSessionActive() &&
        runState!=STOPPING && runState!=STOPPED) {
       noInterrupts(); acqKr=value; transController.setGain(value); interrupts();
-    } else if(operationMode==OperationMode::NONE && !experimentActive && runState==IDLE) {
+    } else if(operationMode==OperationMode::NONE && !controlSessionActive() && runState==IDLE) {
       acqKr=value; krConfigured=true;
     } else { Serial.println("ERROR,NOT_IDLE"); return; }
     Serial.println("ACK,ACQ_KR");
   } else if (command=="ACQ_RFOB 0" || command=="ACQ_RFOB 1") {
     const bool enable=command.endsWith("1");
-    if(operationMode==OperationMode::ACQUISITION && experimentActive &&
+    if(operationMode==OperationMode::ACQUISITION && controlSessionActive() &&
        runState!=STOPPING && runState!=STOPPED) {
       if(enable && (!communicationOnline || !canReady || rxFault!=COMPLETE || transController.faulted())) {
         Serial.println("ERROR,NOT_READY"); return;
       }
       noInterrupts(); acqFeedback=enable; transController.setFeedback(enable); previousControlTorque=0; interrupts();
-    } else if(operationMode==OperationMode::NONE && !experimentActive && runState==IDLE) {
+    } else if(operationMode==OperationMode::NONE && !controlSessionActive() && runState==IDLE) {
       acqFeedback=enable; feedbackConfigured=true;
     } else { Serial.println("ERROR,NOT_IDLE"); return; }
     Serial.println("ACK,ACQ_RFOB");
-  } else if (command=="S") {
+  } else if (command=="S" || command=="MANUAL_START") {
+    if(command=="MANUAL_START" && krConfigured && operationMode==OperationMode::NONE) manualKr=acqKr;
     if (!beginControlSession(OperationMode::MANUAL)) { Serial.println("ERROR,NOT_READY"); return; }
     Serial.println("MANUAL_ACCEPTED");
   } else if (command=="ON") {
     if((operationMode!=OperationMode::MANUAL && operationMode!=OperationMode::ACQUISITION) ||
-       !experimentActive || runState==STOPPING || runState==STOPPED ||
+       !controlSessionActive() || runState==STOPPING || runState==STOPPED ||
        !communicationOnline || !canReady || rxFault!=COMPLETE || transController.faulted()) {
       Serial.println("ERROR,NOT_READY"); return;
     }
@@ -1024,7 +1015,7 @@ void handleCommand(const String &command) {
     float value;
     if(!parseKrArgument(command,"KR",value)) { Serial.println("ERROR,INVALID_KR"); return; }
     if((operationMode!=OperationMode::MANUAL && operationMode!=OperationMode::ACQUISITION) ||
-       !experimentActive || runState==STOPPING || runState==STOPPED) {
+       !controlSessionActive() || runState==STOPPING || runState==STOPPED) {
       Serial.println("ERROR,NO_CONTROL_SESSION"); return;
     }
     noInterrupts();
@@ -1032,10 +1023,10 @@ void handleCommand(const String &command) {
     transController.setGain(value);
     interrupts();
     Serial.println("ACK,KR");
-  } else if (command=="X") {
-    if(operationMode!=OperationMode::MANUAL || !experimentActive) { Serial.println("ERROR,NO_MANUAL_SESSION"); return; }
-    noInterrupts(); manualFeedback=false; transController.setFeedback(false); previousControlTorque=0;
-    userStopRequested=true; interrupts();
+  } else if (command=="X" || command=="STOP" || command=="RFOB_OFF") {
+    if(command=="X" && operationMode!=OperationMode::MANUAL) { Serial.println("ERROR,NO_MANUAL_SESSION"); return; }
+    if(!controlSessionActive()) { Serial.println("ERROR,NO_CONTROL_SESSION"); return; }
+    requestControlStop(false);
     Serial.println("STOP_REQUEST_ACCEPTED");
   } else if (command == "SYNC") {
     const uint32_t syncTimestampUs = micros(); Serial.print("SYNC,"); Serial.println(syncTimestampUs);
@@ -1049,7 +1040,7 @@ void handleCommand(const String &command) {
     saturated=lastTorqueSaturated; slew=lastTorqueSlewLimited; estimatorError=transController.faulted();
     interrupts();
     const uint32_t age=fb.sequence?micros()-fb.rxUs:UINT32_MAX;
-    Serial.print("STATUS,ACTIVE,"); Serial.print(experimentActive?1:0);
+    Serial.print("STATUS,ACTIVE,"); Serial.print(controlSessionActive()?1:0);
     Serial.print(",DONE,"); Serial.print(completedChirps);
     Serial.print(",RUNNING,"); Serial.print(controlling() || runState==WAIT_FEEDBACK?1:0);
     Serial.print(",COMM,"); Serial.print(communicationOnline?1:0);
@@ -1058,7 +1049,7 @@ void handleCommand(const String &command) {
     Serial.print(",SD_DROPPED,"); Serial.print(operationMode==OperationMode::MANUAL?0:BackdriveSDLogger::dropped());
     Serial.print(",MOTOR,"); Serial.print(MOTOR_SELECT); Serial.print(",CAN,"); Serial.print(CAN_PORT_NUMBER); Serial.print(",ID,"); Serial.println(MOTOR_ID);
     Serial.print("DETAIL,MODE,"); Serial.print(modeName(operationMode)); Serial.print(",RUN_STATE,"); Serial.print(runStateName(runState));
-    Serial.print(",MODEL,v2_Q2,FEEDBACK,"); Serial.print(enabled?1:0); Serial.print(",KR,"); Serial.print(kr,6);
+    Serial.print(",MODEL,"); Serial.print(rfobModelId()); Serial.print(",FEEDBACK,"); Serial.print(enabled?1:0); Serial.print(",KR,"); Serial.print(kr,6);
     Serial.print(",KR_EFFECTIVE,"); Serial.print(effective,6); Serial.print(",POSITION,"); Serial.print(fb.positionRad,6);
     Serial.print(",Q_START,"); Serial.print(qstart,6); Serial.print(",SPEED,"); Serial.print(fb.speedRadS,6);
     Serial.print(",VELOCITY_HAT,"); Serial.print(velocityHat,6);
@@ -1070,7 +1061,7 @@ void handleCommand(const String &command) {
     Serial.print(",FAULT_STATE,"); Serial.print(status); Serial.print(",ESTIMATOR_FAULT,"); Serial.print(estimatorError?1:0);
     Serial.print(",CONTROL_OVERRUNS,"); Serial.print(controlOverruns); Serial.print(",SD_LOGGING,"); Serial.println(BackdriveSDLogger::isRecording()?1:0);
   } else if (command == "INIT_ACQUISITION") {
-    if (operationMode!=OperationMode::NONE || runState!=IDLE || !communicationOnline || restartLocked || experimentActive) {
+    if (operationMode!=OperationMode::NONE || runState!=IDLE || !communicationOnline || restartLocked || controlSessionActive()) {
       Serial.println("ERROR,NOT_READY"); return;
     }
     if (!krConfigured || !feedbackConfigured) { Serial.println("ERROR,CONFIG_REQUIRED"); return; }
@@ -1078,43 +1069,18 @@ void handleCommand(const String &command) {
       Serial.println("ERROR,SD_LOG_PREPARE"); return;
     }
     krConfigured=feedbackConfigured=false;
-<<<<<<< HEAD
     if(!beginControlSession(OperationMode::ACQUISITION)) {
       BackdriveSDLogger::stop(NONFINITE_CONTROL,micros()); Serial.println("ERROR,NOT_READY"); return;
     }
-=======
-    previousControlTorque=0; controlStartedUs=lastKeepaliveUs=micros();
-    estimator.reset(); legacyEstimator.reset();
-    estimatorTotalUs=controlTotalUs=0;
-    estimatorCalls=estimatorMaxUs=estimatorFaults=0;
-    controlCalls=controlMaxUs=controlOverruns=0;
-    completedChirps=0;
-    backdriveControlCycles=0;
-    firstSampleTimestampUs=lastSampleTimestampUs=0; haveBackdriveSample=false;
-    backdriveAcquisition=true;
-    experimentActive=true;
-    startRequested=true; userStopRequested=false; endRequested=false;
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
     Serial.println("ACQUISITION_ACCEPTED");
-  } else if (command=="MANUAL_START" || command=="STOP" || command=="RFOB_OFF") {
-    Serial.println("ERROR,USE_S_ON_OFF_X");
+
   } else if (command == "START_CHIRP") {
     Serial.println("ERROR,CHIRP_DISABLED_IN_BACKDRIVE_ACQUISITION");
   } else if (command == "ABORT") {
-    noInterrupts();
-    manualFeedback=false; acqFeedback=false; transController.faultStop();
-    endRequested=false;
-    if (backdriveAcquisition && runState != IDLE && runState != STOPPED) {
-      startRequested=false; userStopRequested=true;
-    } else if (backdriveAcquisition && runState==IDLE) {
-      startRequested=false; status=USER_ABORT; stopFlags=15; runState=STOPPED;
-    } else if (operationMode==OperationMode::NONE) {
-      experimentActive=false;
-    }
-    interrupts();
+    requestControlStop(true);
     Serial.println("ABORT_ACCEPTED");
   } else if (command == "END_ACQUISITION") {
-    if (!experimentActive || operationMode!=OperationMode::ACQUISITION) {
+    if (!controlSessionActive() || operationMode!=OperationMode::ACQUISITION) {
       Serial.println("ERROR,NO_ACTIVE_ACQUISITION"); return;
     }
     if (runState == IDLE && startRequested) {
@@ -1160,6 +1126,3 @@ void loop() {
     Serial.println("CHIRP_START");
   }
 }
-
-
-

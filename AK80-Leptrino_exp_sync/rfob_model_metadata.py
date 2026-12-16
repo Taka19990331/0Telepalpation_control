@@ -3,19 +3,13 @@ import re
 import warnings
 from pathlib import Path
 
-<<<<<<< HEAD
-KEYS = ('firmware_variant', 'control_firmware_id', 'control_implementation_id', 'estimator_implementation_id',
-        'model_id', 'estimator', 'q_order', 'parameter_dataset', 'n_trials',
-        'best_trial', 'parameter_sha256', 'implementation_id')
-=======
-KEYS = ('firmware_variant', 'model_id', 'estimator', 'q_order',
+KEYS = ('control_firmware_id', 'control_implementation_id', 'estimator_implementation_id', 'firmware_variant', 'model_id', 'estimator', 'q_order',
         'parameter_dataset', 'n_trials', 'best_trial', 'parameter_sha256',
         'implementation_id', 'q_cutoff_hz', 'q_cutoff_unit', 'q_angular_cutoff',
         'dt_s', 'inertia_kg_m2', 'positive_tc', 'positive_ts', 'positive_vs', 'positive_b',
         'negative_tc', 'negative_ts', 'negative_vs', 'negative_b', 'velocity_filter',
         'deadband', 'initialization', 'discretization', 'torque_bias_nm', 'torque_sign',
         'numeric_precision')
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
 INTEGER_KEYS = {'q_order', 'n_trials', 'best_trial'}
 
 
@@ -35,16 +29,21 @@ def read_model(folder):
             entries[key] = value
         if (entries.get('firmware'), entries.get('schema')) not in (('AK80_Leptrino_RFOB_test','RFOB001'), ('AK80_Leptrino_RFOB_control_v2','RFOB002')):
             raise ValueError('metadata is not a supported RFOB SD log')
-        if entries.get('schema')=='RFOB002':
-            if entries.get('control_firmware_id')!='AK80_Leptrino_RFOB_control_v2':
-                raise ValueError('unexpected control firmware identity')
-            if entries.get('implementation_id')!='sha256:d82b116964142ace660d22d05e58966a4c393649ba616d444d7fd2cdba005e49':
-                raise ValueError('unexpected source estimator implementation identity')
-            if entries.get('estimator_implementation_id')!=entries.get('implementation_id'):
-                raise ValueError('estimator implementation identities disagree')
-            if not entries.get('control_implementation_id'):
-                raise ValueError('control implementation identity unavailable')
-        for key in KEYS:
+        if entries.get('schema') == 'RFOB002':
+            from rfob_control_identity import FIRMWARE_ID, CONTROL_IMPLEMENTATION_ID, ESTIMATOR_IDENTITIES, MODEL_IDENTITIES
+            expected = {'control_firmware_id': FIRMWARE_ID, 'control_implementation_id': CONTROL_IMPLEMENTATION_ID}
+            identifier = entries.get('model_id')
+            if identifier in ESTIMATOR_IDENTITIES:
+                expected.update(implementation_id=ESTIMATOR_IDENTITIES[identifier],
+                                estimator_implementation_id=ESTIMATOR_IDENTITIES[identifier],
+                                parameter_sha256=next(digest for mid,digest in MODEL_IDENTITIES.values() if mid==identifier))
+            # Historical logs may omit these fields; a supplied wrong identity is still invalid.
+            for key, value in expected.items():
+                if key in entries and entries[key] != value:
+                    raise ValueError('unexpected model/control identity: '+key)
+        if entries.get('estimator_implementation_id') and entries.get('implementation_id') and entries['estimator_implementation_id'] != entries['implementation_id']:
+            raise ValueError('estimator implementation identities disagree')
+        for key in (*KEYS, *(key for key in entries if key.startswith('coefficient_'))):
             if key not in entries:
                 continue
             value = entries[key]

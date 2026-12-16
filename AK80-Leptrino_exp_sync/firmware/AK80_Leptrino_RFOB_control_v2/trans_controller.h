@@ -3,9 +3,9 @@
 #include <math.h>
 #include <stdint.h>
 
-// Hardware independent LuGre-RFOB transparency controller.
+// Hardware independent RFOB transparency controller.
 struct TransControllerConfig {
-  float initialKr = 1.5f;
+  float initialKr = 0.5f;
   // KR accepts any finite value; torque saturation remains the output bound.
   float torqueLimitNm = 7.5f;
   float slewLimitNmS = 0.0f; // Zero disables slew limiting.

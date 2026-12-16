@@ -1,0 +1,8 @@
+PASS: 300000 exact legacy and LuGre samples; initialization, reset, fault latch
+PASS: actual firmware command/session functions, both models, reset, aliases/case, busy guards, live settings, start failures, full stop/finalization, stop timeout lock, fault rejection, unwrap, selected-only execution, no-newline serial
+PASS: KR 0.5, signed finite gains, 1s ramp, +/-7.5 saturation, disabled/enabled slew, fault latch, MIT quantization
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 1.010s
+
+OK

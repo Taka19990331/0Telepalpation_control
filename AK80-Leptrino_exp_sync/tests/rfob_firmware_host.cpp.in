@@ -1,0 +1,141 @@
+// Offline host stubs. Production functions are inserted verbatim by verify_rfob_models.py.
+#include <assert.h>
+#include <ctype.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "MODEL_HEADER"
+#include "CONTROLLER_HEADER"
+struct String {
+ char text[256]={}; String(const char* s="") { snprintf(text,sizeof(text),"%s",s); }
+ size_t length() const { return strlen(text); } const char* c_str() const { return text; }
+ char operator[](size_t i) const { return text[i]; }
+ bool operator==(const char* s) const { return !strcmp(text,s); }
+ bool startsWith(const char* s) const { return !strncmp(text,s,strlen(s)); }
+ bool endsWith(const char* s) const { size_t n=strlen(text),m=strlen(s); return n>=m&&!strcmp(text+n-m,s); }
+ void trim() { size_t n=strlen(text); while(n&&isspace(text[n-1])) text[--n]=0; size_t a=0;while(isspace(text[a]))++a; memmove(text,text+a,n-a+1); }
+ void operator+=(char c) { size_t n=strlen(text);text[n]=c;text[n+1]=0; }
+ void toUpperCase() { for(char* p=text;*p;++p)*p=toupper(*p); }
+};
+struct SerialMock {
+ void print(char* s) { print(static_cast<const char*>(s)); }
+ char input[256]={};size_t inputAt=0;
+ void feed(const char* s){snprintf(input,sizeof(input),"%s",s);inputAt=0;}
+ int available(){return input[inputAt]!=0;} char read(){return input[inputAt++];}
+ char output[32768]={}; void print(const char* s) { strncat(output,s,sizeof(output)-strlen(output)-1); }
+ template<class T> void print(T v,int=0) { char b[100];snprintf(b,sizeof(b),"%.9g",double(v)); print(b); }
+ template<class T> void println(T v) { print(v);print("\n"); } void println() { print("\n"); }
+ void clear() { output[0]=0; }
+} Serial;
+uint32_t clockUs=123456; uint32_t micros() {return clockUs;}
+void noInterrupts() {} void interrupts() {}
+enum class OperationMode:uint8_t { NONE,ACQUISITION,MANUAL };
+OperationMode operationMode=OperationMode::NONE;
+bool controlSessionActive(){return operationMode!=OperationMode::NONE;}
+enum RunState:uint32_t { IDLE,WAIT_FEEDBACK,AVERAGING,RUNNING,STOPPING,STOPPED };
+RunState runState=IDLE;
+constexpr uint32_t COMPLETE=0,NONFINITE_CONTROL=1,USER_ABORT=2;
+constexpr bool NO_MOTOR_TEST=false,IS_60=false;
+constexpr int HEX=16;
+constexpr float INITIAL_KR=.5f,TORQUE_LIMIT_NM=7.5f;
+constexpr uint32_t STOP_TIMEOUT_US=100000,COMMAND_IDLE_TIMEOUT_US=150000,STOP_FAILED=3;
+uint32_t stopStartedUs=0,txFailPoint=0,txFailDetail=0,canErrorSource=0,canErrorSnapshot=0,canFaultState=0;
+uint32_t canErrorEvents=0,canAckErrorEvents=0,canTxErrorCount=0,canRxErrorCount=0,rxSeenCount=0,rxValidCount=0,rxRejectedCount=0,rxBudgetHits=0;
+uint32_t communicationFailure=0,nextCommunicationAttemptMs=0;
+constexpr uint32_t COMM_FAILURE_RUN_FINISHED=7;
+bool communicationProbing=false,communicationRetryRequested=false,chirpStartReport=false;
+uint32_t millis(){return clockUs/1000;}
+bool transmitOK=true;struct CanMock{int getTXQueueCount(){return 0;}}MotorCan;
+bool sendTorque(float,float,bool){return transmitOK;}bool sendSpecial(int,bool){return transmitOK;}
+void serviceCanErrors(){}void reportCommunicationState(){}void serviceIdleCommunication(){}
+namespace SDlog { template<class T> bool consumeCommandByte(char,const char*,const char*,T){return false;} }
+
+bool timerReady=true,restartLocked=false,communicationOnline=true,canReady=true,backdriveAcquisition=false;
+bool manualFeedback=false,acqFeedback=false,startRequested=false,userStopRequested=false,endRequested=false;
+bool krConfigured=false,feedbackConfigured=false;
+float manualKr=.5f,acqKr=.5f,previousControlTorque=0;
+
+float sessionStartPositionRad=0,lastTauExtHatNm=0,lastVelocityHatRadS=0,lastFrictionHatNm=0,lastUnlimitedTorqueNm=0,lastRequestedTorqueNm=0,lastMitTorqueNm=0;
+bool lastTorqueSaturated=false,lastTorqueSlewLimited=false,haveBackdriveSample=false;
+uint32_t lastKeepaliveUs=0,status=0,stopFlags=0,stopStage=0,rxFault=0,completedChirps=0;
+uint32_t estimatorCalls=0,estimatorMaxUs=0,estimatorFaults=0,controlCalls=0,controlMaxUs=0,controlOverruns=0,backdriveControlCycles=0,firstSampleTimestampUs=0,lastSampleTimestampUs=0;
+uint64_t estimatorTotalUs=0,controlTotalUs=0;
+struct Feedback { float positionRad=0,speedRadS=0,torqueEstimateNm=0;uint32_t rxUs=0,sequence=1; } feedback;
+struct Estimator { int resets=0,calls=0;void reset(){++resets;calls=0;} EstimatorOutput update(float,float,float){++calls;return {1,2,3,false};} } estimator,legacyEstimator;
+TransController transController;
+constexpr float CONTROL_TORQUE_LIMIT_NM=7.5f,CONTROL_SLEW_NM_S=0,CONTROL_VELOCITY_LIMIT=0,CONTROL_POSITION_LIMIT=0;
+constexpr uint32_t GAIN_RAMP_MS=1000,KEEPALIVE_TIMEOUT_MS=2000,MANUAL_LIMIT_MS=0,MANUAL_FEEDBACK_LIMIT_MS=0,FEEDBACK_TIMEOUT_US=20000,MAX_CONTROL_GAP_US=2000;
+const char* MOTOR_SELECT="80B";const int CAN_PORT_NUMBER=2,MOTOR_ID=2;
+bool controlling(){return runState==RUNNING||runState==AVERAGING;}
+namespace BackdriveSDLogger {
+ constexpr const char* FIRMWARE_ID="AK80_Leptrino_RFOB_control_v2";constexpr const char* SCHEMA_ID="RFOB002";
+ void fetch(){}void service(){}
+ uint32_t attempted(){return 100;}uint32_t recorded(){return 100;}const char* finalFilenameSaved(){return "TEST.bin";}
+ bool recording=false,ready=true,save=true;int stops=0;
+ bool isRecording(){return recording;} bool begin(){return ready;}
+ bool beginLog(uint32_t,uint32_t){recording=save;return save;}
+ uint32_t getRtcEpoch(){return 0;} uint32_t dropped(){return 0;}
+ bool stop(uint32_t,uint32_t){++stops;recording=false;return true;}
+}
+/*ACTUAL_UNWRAP*/
+/*ACTUAL_STOP*/
+/*ACTUAL_REPORT*/
+/*ACTUAL_FUNCTIONS*/
+/*ACTUAL_LOOP*/
+EstimatorOutput runSelected(const Feedback& fb) { /*ACTUAL_ESTIMATE*/ return estimate; }
+static void command(const char* text,const char* expected) {
+ Serial.clear();handleCommand(String(text));assert(strstr(Serial.output,expected));
+}
+static void idle() {
+ operationMode=OperationMode::NONE;runState=IDLE;startRequested=false;BackdriveSDLogger::recording=false;
+ manualFeedback=acqFeedback=false;transController.reset();rxFault=COMPLETE;timerReady=canReady=communicationOnline=true;restartLocked=false;
+}
+int main(){
+ assert(unwrapPosition(12.4)>12.39); assert(fabs(unwrapPosition(-12.4)-12.6)<1e-5); assert(fabs(unwrapPosition(12.4)-12.4)<1e-5);
+ assert(selectedRFOBModel==RFOBModel::LUGRE_V2_Q2);
+ for(const char* model: {"LEGACY","LUGRE"}) {
+  idle();char text[80];snprintf(text,sizeof(text),"aCq_MoDeL %s",model);command(text,"ACK,ACQ_MODEL");
+  int resets=legacyEstimator.resets;
+  assert(resets==estimator.resets && !manualFeedback && !acqFeedback);
+  for(int i=0;i<100;i++) runSelected(feedback);
+  assert((model[0]=='L'&&model[1]=='E') ? legacyEstimator.calls==100&&estimator.calls==0 : estimator.calls==100&&legacyEstimator.calls==0);
+  command("ACQ_CONFIG",rfobModelId());assert(strstr(Serial.output,rfobParameterHash()));assert(strstr(Serial.output,rfobEstimatorImplementationId()));
+  command("s","MANUAL_ACCEPTED");assert(operationMode==OperationMode::MANUAL && startRequested && !manualFeedback);
+  assert(legacyEstimator.resets==resets+1 && estimator.resets==resets+1);
+  command("ACQ_MODEL LEGACY","ERROR,NOT_IDLE");assert(legacyEstimator.resets==resets+1);
+  runState=RUNNING;command("oN","ACK,ON");assert(manualFeedback&&transController.feedbackEnabled());
+  command("kR -2.5","ACK,KR");assert(manualKr==-2.5f&&transController.configuredKr()==-2.5f);
+  command("KR NAN","ERROR,INVALID_KR");command("KR INF","ERROR,INVALID_KR");
+  command("oFf","ACK,OFF");assert(!manualFeedback&&!transController.feedbackEnabled());
+  command("On","ACK,ON");command("x","STOP_REQUEST_ACCEPTED");assert(userStopRequested&&!transController.feedbackEnabled());
+  idle();command("manual_START","MANUAL_ACCEPTED");command("stop","STOP_REQUEST_ACCEPTED");assert(runState==STOPPED&&!startRequested);
+  idle();command("ACQ_KR -3","ACK,ACQ_KR");command("ACQ_RFOB 1","ACK,ACQ_RFOB");command("INIT_ACQUISITION","ACQUISITION_ACCEPTED");
+  assert(operationMode==OperationMode::ACQUISITION&&acqFeedback&&transController.feedbackEnabled());
+  runState=RUNNING;command("ACQ_KR 2","ACK,ACQ_KR");assert(acqKr==2);command("ACQ_RFOB 0","ACK,ACQ_RFOB");assert(!acqFeedback);
+  command("ACQ_MODEL LUGRE","ERROR,NOT_IDLE");command("ACQ_RFOB 1","ACK,ACQ_RFOB");command("END_ACQUISITION","STOP_REQUEST_ACCEPTED");assert(endRequested&&userStopRequested&&!acqFeedback);
+  command("ABORT","ABORT_ACCEPTED");assert(transController.faulted()&&!acqFeedback&&!manualFeedback);
+ }
+ idle();command("ACQ_MODEL BAD","ERROR,INVALID_MODEL");
+ for(int i=1;i<=8;i++) {
+  idle();if(i<=5)runState=RunState(i);if(i==6)operationMode=OperationMode::MANUAL;if(i==7)startRequested=true;if(i==8)BackdriveSDLogger::recording=true;
+  command("ACQ_MODEL LEGACY","ERROR,NOT_IDLE");
+ }
+ idle();timerReady=false;command("S","ERROR,NOT_READY");assert(operationMode==OperationMode::NONE);
+ idle();krConfigured=feedbackConfigured=true;timerReady=false;int n=BackdriveSDLogger::stops;command("INIT_ACQUISITION","ERROR,NOT_READY");assert(BackdriveSDLogger::stops==n+1&&!BackdriveSDLogger::recording);
+ idle();krConfigured=feedbackConfigured=true;BackdriveSDLogger::save=false;command("INIT_ACQUISITION","ERROR,SD_LOG_PREPARE");assert(!controlSessionActive());BackdriveSDLogger::save=true;
+ idle();command("S","MANUAL_ACCEPTED");runState=RUNNING;rxFault=1;command("ON","ERROR,NOT_READY");assert(!transController.feedbackEnabled());command("ABORT","ABORT_ACCEPTED");
+ idle();command("HELP","ACQ_MODEL");
+ idle();Serial.clear();Serial.feed("hElP");loop();assert(!Serial.output[0]);clockUs+=COMMAND_IDLE_TIMEOUT_US;loop();assert(strstr(Serial.output,"ACQ_MODEL"));
+ Serial.clear();Serial.feed("aCq_MoDeL LeGaCy\n");loop();assert(strstr(Serial.output,"ACK,ACQ_MODEL"));
+ idle();command("ACQ_KR -1.25","ACK,ACQ_KR");command("ACQ_RFOB 1","ACK,ACQ_RFOB");command("INIT_ACQUISITION","ACQUISITION_ACCEPTED");
+ runState=RUNNING;command("END_ACQUISITION","STOP_REQUEST_ACCEPTED");beginStop(USER_ABORT,micros());
+ serviceStop(micros());serviceStop(micros());serviceStop(micros());assert(runState==STOPPED&&stopFlags==15);
+ Serial.clear();reportStoppedRun();assert(strstr(Serial.output,"ACQUISITION_RESULT,NORMAL"));assert(strstr(Serial.output,"FINAL_KR,-1.25"));assert(operationMode==OperationMode::NONE&&runState==IDLE&&!transController.feedbackEnabled());
+ idle();command("S","MANUAL_ACCEPTED");runState=RUNNING;command("X","STOP_REQUEST_ACCEPTED");beginStop(USER_ABORT,micros());serviceStop(micros());serviceStop(micros());serviceStop(micros());
+ Serial.clear();reportStoppedRun();assert(strstr(Serial.output,"MANUAL_STOPPED"));assert(!controlSessionActive());
+ idle();command("S","MANUAL_ACCEPTED");runState=RUNNING;transmitOK=false;beginStop(NONFINITE_CONTROL,micros());clockUs+=STOP_TIMEOUT_US;serviceStop(micros());assert(runState==STOPPED&&restartLocked&&status==NONFINITE_CONTROL);
+ Serial.clear();reportStoppedRun();assert(strstr(Serial.output,"STOP_UNCONFIRMED"));assert(!controlSessionActive());command("S","ERROR,NOT_READY");
+ puts("PASS: actual firmware command/session functions, both models, reset, aliases/case, busy guards, live settings, start failures, full stop/finalization, stop timeout lock, fault rejection, unwrap, selected-only execution, no-newline serial");
+}

@@ -34,17 +34,7 @@ ON
 KR 0.75
 OFF
 STATUS
-<<<<<<< HEAD
 X
-=======
-ACQ_CONFIG
-ACQ_RFOB 0
-ACQ_MODEL LEGACY
-ACQ_KR 0.1
-ACQ_RFOB 1
-MANUAL_START
-STOP
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
 ```
 
 `S`だけでMANUALを開始でき、Feedbackは必ずOFFから始まる。MANUALではSDカードと
@@ -61,16 +51,11 @@ USB切断も停止条件だが、PCの正常性を保証するものではない
 ## GUI操作
 
 既存の接続状態、Leptrino 6軸波形、受信率、経過時間、保存先、ログ表示を維持する。
-<<<<<<< HEAD
-Control SettingsのモデルとTorque Limitは読み取り専用。
-Feedback初期値OFF、KR初期値0.5、有限なKR値を受理する。
-=======
 Control SettingsのRFOB Modelは読み取り専用コンボボックスから選択する。
-Legacy Stribeck-RFOB / Optimized LuGre-RFOB (v2 Q2)を選べる（起動時LuGre）。
+Optimized LuGre / Legacy Stribeckを選べる（起動時LuGre）。
 Verified model IDはTeensyから読み返したモデルであり、選択欄とは区別する。Torque Limitは読み取り専用。
 選択だけでは通信設定・モータ駆動・Feedback有効化を行わない。準備・実験・停止・回収中は選択不可。
-Feedback初期値OFF、KR初期値0.1、有限な0〜1だけを受理する。
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
+Feedback初期値OFF、KR初期値0.5。KRは正負・大小による範囲制限のない任意の有限値とし、NaN・Infを拒否する。
 Zero Calibration後、条件を選びInitiate Experimentを押す。
 実験中はKRとFeedbackの設定を変更し、Apply Live Settingsで制御へ反映できる。
 実行時間に固定上限はなく、End & Saveで終了する。
@@ -79,7 +64,7 @@ End & Saveで通常終了、Abort ExperimentまたはEmergency OFF / Stopで異�
 KR=0、またはFeedback OFFでベースラインを測定できる。
 
 開始前にライブLeptrino、モータ通信、IDLE、ファームウェアID、モデル、SHA256、
-スキーマ、安全定数を確認する。ACQ_RFOB 0 → ACQ_KR → ACQ_RFOBのACKを確認し、
+スキーマ、安全定数を確認する。ACQ_RFOB 0 → ACQ_MODEL → ACQ_KR → ACQ_RFOBのACKを確認し、
 ACQ_CONFIGで読み戻す。フォルダ作成、Leptrino raw記録、100回の事前SYNCの後に
 INIT_ACQUISITIONを送信する。SDを開いた後にのみ制御を開始する。
 開始応答喪失でもABORTを送り、開始要求済みの場合は終了結果とraw回収を試みる。
@@ -91,6 +76,11 @@ INIT_ACQUISITIONを送信する。SDを開いた後にのみ制御を開始す�
 |ACQ_KR value|開始前設定と実行中のKR変更 / ACK,ACQ_KR|
 |ACQ_RFOB 0 または 1|開始前設定と実行中のON/OFF / ACK,ACQ_RFOB|
 |ON / OFF / KR value|MANUALとACQUISITIONの実行中に透明化制御を切替え・変更|
+|ACQ_MODEL LUGRE / LEGACY|IDLE時のみ選択 / ACK,ACQ_MODEL。起動時LuGre|
+|S / MANUAL_START|共通のMANUAL開始処理。開始時Feedback OFF|
+|X|MANUALの通常停止要求|
+|STOP / RFOB_OFF|MANUALまたはACQUISITIONの停止要求（ログ上は中止扱い）|
+|HELP|コマンド一覧|
 |ACQ_CONFIG|ACQ_CONFIG,key,value,...（下記項目）|
 |KEEPALIVE|ACK,KEEPALIVE|
 |INIT_ACQUISITION|ACQUISITION_ACCEPTED / ERROR,...|
@@ -98,10 +88,10 @@ INIT_ACQUISITIONを送信する。SDを開いた後にのみ制御を開始す�
 |ABORT|ABORT_ACCEPTED、続いてACQUISITION_RESULT|
 |SYNC / STATUS|既存形式を維持|
 
-ACQ_CONFIGはfirmware、model_id、parameter_sha256、schema、kr、feedback、torque_limit_nm、
+ACQ_CONFIGはfirmware、control_firmware_id、control_implementation_id、estimator_implementation_id、model_id、parameter_sha256、schema、kr、feedback、torque_limit_nm、
 slew_nm_s、ramp_ms、velocity_limit_rad_s、position_limit_rad、keepalive_ms、manual_limit_ms、
 feedback_timeout_us、control_gap_us、period_us、kp、kd、modeを返す。
-modeはIDLE / ACQUISITION / MANUAL。制御IDは`AK80_Leptrino_RFOB_control_v2`、モデルは`v2_Q2`。
+modeはIDLE / ACQUISITION / MANUAL。制御IDは`AK80_Leptrino_RFOB_control_v2`、モデルは`v2_Q2`または`legacy_Stribeck_Q1`。
 不一致・欠落時は開始を拒否する。
 `velocity_limit_rad_s=0`と`position_limit_rad=0`は、実験用の停止上限なしを示す。
 `slew_nm_s=0`はトルク変化率制限なしを示す。KRは任意の有限値で、正負の範囲制限を設けない。
@@ -163,9 +153,14 @@ sync_pre.csv、sync_post.csv、sync_info.json、sync_diagnostics.csv、fetch_log
 teensy_raw.bin/csvは作らず、Teensy SDとfetch_log.txtから原因を確認する。
 
 sync_info.jsonのrfob_modelとrfob_controlを分離する。rfob_controlにはGUI requestedと
-Teensy accepted、安全条件、符号、量子化、正本を保存する。終了結果と異常は既存の
+Teensy accepted、安全条件、符号、量子化、正本を保存する。
+`start_requested`は開始時要求、`start_accepted`は照合済み開始設定、`control_history`はライブ変更の要求・受理値・PC時刻・成否、
+`final_config`は停止結果に含まれるリセット前の最終KRと停止時Feedback OFFを表す。
+開始設定はライブ変更・再接続で上書きしない。`requested`/`accepted`は開始設定を示す従来互換フィールド。
+内部の`run_requested`/`run_config`は開始時コピー、`requested`/`accepted`は現在値。重複した`log_config`は廃止した。
+SD回収の成功・失敗に関わらず`finally`でPython側の直前設定を復元する。復元時に実機へのONコマンドは送らない。終了結果と異常は既存の
 teensy_stop_result、execution_result、recovery_errors、control_fault等へ記録する。
-SDメタデータとacceptedの識別情報・設定値を照合し、不一致は正常完了としない。
+SDメタデータと開始時run_configの識別情報・設定値を照合し、不一致は正常完了としない。
 前後100回SYNC、アフィン時刻変換、Leptrino時刻推定は共通処理を利用する。
 Leptrino物理遅延の推測補正は行わない。
 
@@ -184,34 +179,15 @@ fetch_log.ps1にExpectedFile/ExpectedFirmware/ExpectedSchemaを渡し、FILEヘ�
 
 ## 旧Stribeck-RFOBの参照元と数式
 
-<<<<<<< HEAD
-新規：experiment_RFOB_control.py、experiment_gui_RFOB_control.py、本README、
-firmware/AK80_Leptrino_RFOB_control_v2の`trans_controller.h`、tests/test_RFOB_control.py、
-tests/test_trans_controller.cpp。
-共通拡張：experiment_backdrive_power-off.py、convert_backdrive_sd.py、rfob_model_metadata.py、
-共有backdrive_sd_logger.h。`convert_backdrive_sd.py`と`../SDlog/fetch_log.ps1`は今回変更していない。
-既存GUIのソース、Leptrino通信、MIT_test、チャープのソースは変更しない。
-
-今回の変更確認：Python構文コンパイル成功、制御スケッチはTeensy 4.1向け
-コンパイル成功。WindowsでPCH生成を無効化してビルドした。FlexCANとSdFat由来の既存strncpy警告あり。
-自動テストと実機動作確認は今回実施していない。
-
-未実施：C++制御則のPC実行型単体テストと実際のMANUALシリアル状態遷移試験、GUI実表示テスト、
-実機書き込み、モータ駆動、閉ループ安定性、実時間負荷・ジッタ、USB切断時の実停止、
-実機SD転送・CRC破損の再送、Leptrino実通信、機械可動範囲の妥当性。
-`tests/test_trans_controller.cpp`は追加しTeensy ARMコンパイラで構文コンパイルしたが、PC上での
-実行はホストC++コンパイラがないため未実施。
-コンパイル成功はこれらの実機確認を代替しない。
-=======
 参照元（プロジェクトルートからの相対パス）：
 
 - `controller_implementation/trans_ctrl_RFOB_Gravity_Fric2/controller.h`
 - `controller_implementation/trans_ctrl_RFOB_Gravity_Fric2/trans_ctrl_RFOB_Gravity_Fric2.ino`
 
 指定名に一致するスケッチと同居するヘッダを採用した。`trans_ctrl_RFOB_Gravity_Fric2_SD/controller.h`には
-Q_HZ=600の別版が存在するが、今回の参照元はQ_HZ=400の非SD版。
+Q_HZ=600の別版が存在するが、採用した参照元はQ_HZ=400の非SD版。
 過去の各実験で実際に書き込まれた版まではソースだけでは確定できない。
-元スケッチは新規CAN応答時に更新していたが、今回の呼び出し周期は要求どおり500 µs固定で、
+元スケッチは新規CAN応答時に更新していたが、制御版の呼び出し周期は500 µs固定で、
 応答のない周期は直近の完全なCAN入力を保持する。数値一致検証は同じ入力列・更新回数で実施した。
 
 Motor ID2（配列index=1）、CAN2、80Bのパラメータのみを移植した。
@@ -244,6 +220,8 @@ tau_cmd = effectiveKr * tau_ext
 
 外力符号は旧コードと現行制御則が一致し、符号反転は不要。
 切替時・実験開始時に両推定器をリセットし、ISRは選択中の推定器だけを実行する。
+両推定器の出力はEstimatorOutputへ変換し、同一のTransControllerへ渡す。
+セッション状態はoperationModeだけを基準とし、MANUALとACQUISITIONの開始はbeginControlSessionへ集約する。
 有限性異常は既存安全停止へ接続する。LuGreのMixed Precisionと係数は変更していない。
 
 ## モデルの選択と識別
@@ -255,7 +233,9 @@ STATUS確認→ACQ_RFOB 0→ACQ_MODEL→ACQ_KR→ACQ_RFOB→ACQ_CONFIG照合→�
 Serial MonitorではIDLE時に`ACQ_MODEL LEGACY`または`ACQ_MODEL LUGRE`を送る。
 成功は`ACK,ACQ_MODEL`、不明指定は`ERROR,INVALID_MODEL`、開始待ち・実験・停止・SD記録中は
 `ERROR,NOT_IDLE`。モデル選択自体はモータ指令を送信せず、Feedbackを有効にしない。
-起動時はLuGre。MANUAL_STARTにも同じ選択が適用される。
+起動時はLuGre。S/MANUAL_STARTにも同じ選択が適用される。
+MANUAL_STARTはSと同じ開始処理を使い、事前にACQ_KRを指定した場合はそのKRを引き継ぐ。
+どちらも開始時FeedbackはOFF。開始後にONを送る。STOP/RFOB_OFFも共通停止処理を使う。
 同じファームウェアに両推定器が含まれ、実験ごとの再書き込みは不要。
 
 | モデル | model_id | parameter_sha256 |
@@ -291,9 +271,9 @@ SHA256とする。改行やキー順に依存しない。同ヘッダに定数�
 Pythonは同じJSONから同じハッシュを求め、古いファームウェアや異なるモデルとの組合せを拒否する。
 パラメータ変更後にはTeensyの再コンパイル・書き込みとPythonの再起動が必要。
 モデル選択だけの変更には再書き込み不要。LuGreのハッシュは更新しない。
-テストの参照一致は今回の元パラメータに対する検証であり、意図的な再調整後は参照条件を再検討する。
+テストの参照一致は移植時の元パラメータに対する検証であり、意図的な再調整後は参照条件を再検討する。
 
-## 今回の変更・追加ファイル
+## 過去のB系統での変更・追加ファイル（統合前の記録）
 
 変更：experiment_RFOB_control.py、experiment_gui_RFOB_control.py、rfob_model_metadata.py、
 本README、tests/test_RFOB_control.py、firmware/AK80_Leptrino_RFOB_control_v2/内の.inoとrfob_sd_logger.h、
@@ -302,7 +282,7 @@ firmware/AK80_Leptrino_backdrive_power-off/backdrive_sd_logger.h（RFOB002のメ
 verification/generate_stribeck_parameters.py、verification/rfob_legacy_compare.cpp、verification/verify_rfob_models.py。
 LuGre本体・パラメータ、変換器、Leptrino、同期本体、既存BACKDRV1 GUI、SDlogプロトコルは今回変更していない。
 
-## 検証結果と未検証事項
+## 過去のB系統での検証結果（統合前の記録）
 
 - LuGre-RFOBの回帰検証：推定器とパラメータはgit HEADと一致。既存v2推定器と30万サンプルの出力完全一致。
 - 旧RFOBの検証：旧controller.hのindex=1、重力0、バイアス0と30万サンプルのトルク・速度・摩擦出力完全一致。
@@ -323,4 +303,87 @@ LuGre本体・パラメータ、変換器、Leptrino、同期本体、既存BACK
 100 µs超過時の停止判定を維持した。各モデルを実機で確認する際は平均だけでなく最大時間と
 オーバーラン・停止状態を確認する。ホスト実行時間をTeensy演算時間として扱わない。
 実機での閉ループ安定性、物理的符号、USB切断時停止、SD転送、CRC再送、Leptrino通信も未検証。
->>>>>>> c06eb7751a42e28d1bfaf975b7d04656dc34bb02
+
+
+## 統合後の確定仕様（2026-12-16）
+
+A（de6153db）の制御・操作仕様を基準に、B（c06eb775）のモデル選択・識別・検証を統合した。
+コミット日時でファイルを全面採用していない。
+
+|項目|統合後|
+|---|---|
+|初期KR|0.5|
+|KR範囲|任意の有限値、NaN/Inf拒否|
+|KRランプ|1.0秒|
+|指令トルク上限|±7.5 Nm（MIT量子化後も上限内）|
+|トルク変化率制限|0＝無効|
+|固定実験時間・Feedback累積時間|上限なし|
+|実験用位置・速度制限|なし。相対±6 rad、速度±5 rad/s、絶対±12.45 rad、位置ジャンプ停止は再導入しない|
+|角度処理|Aのラップ展開・連続角度・開始位置オフセットを維持|
+|異常停止|CAN異常、通信期限、非有限値、SD異常、緊急停止、周期異常を維持|
+|モデル|起動時LuGre。IDLE時のみLUGRE/LEGACY変更可能|
+
+GUIタイトルは `AK80 RFOB Control Experiment`。
+モデル選択とTeensyから照合済みのモデルIDは別に表示する。
+IDLEではモデル・KR・Feedbackを変更できる。実験中はモデル選択を無効化し、KR・FeedbackはApply Live Settingsで変更する。
+準備・終了・異常処理・回収・ウィンドウ終了待ちでは競合する操作を無効化する。
+close_pendingによる停止・回収完了待ちの終了処理を維持した。
+
+### モデル実装とログ識別
+
+LuGre v2 Q2のlugre_rfob.h、rfob_parameters.hの係数・Mixed Precision・離散化は変更していない。
+Legacyのstribeck_rfob.h、JSONのMotor ID2用係数とQ=400 Hzも変更していない。
+制御実装IDは `trans_controller_manual_v2`。
+モデル別の推定器実装ID・モデルID・パラメータハッシュの組合せをPythonで照合する。
+Legacy実装IDは移植済みstribeck_rfob.hをUTF-8・LF改行へ正規化したSHA256を固定したもの。LuGreの既存実装IDは維持する。
+識別情報はrfob_control_identity.pyとrfob_models.h、生成メタデータで対応する。
+
+SDには制御実装ID、推定器実装ID、モデル・パラメータハッシュに加え、両モデルの係数・慣性・Qフィルタ・離散化・初期化条件を保存する。
+LuGreの追加説明メタデータはlugre_model_metadata.hへ生成し、学習済みヘッダ本体は変更しない。
+生成は上記generate_stribeck_parameters.pyで両モデル分を行う。ハッシュ対象のJSONと係数はそのまま。
+実験開始設定はSDヘッダとsync_info.json、ライブ変更履歴・終了時設定はsync_info.jsonへ記録する。
+2 kHzの実効KR・Feedbackは従来どおり各バイナリレコードへ保存する。
+RFOB002/RFOB001/BACKDRV1のレコード形式は変更していない。
+過去ログのオフライン読込では新しい識別項目を必須にせず、取得できるメタデータを付加する。
+新しい実験の開始・回収時の厳密な照合と、過去データの読込互換性は別に扱う。
+
+### 今回の統合後に実施した検証
+
+以下は上記の過去の開発記録とは別の、2026-12-16の実行結果。
+
+- Python全45テスト成功。構文確認、両モデルID/ハッシュ/実装ID、不正組合せ拒否、開始・ライブ変更・履歴保存、回収成功/失敗の設定保持、GUI操作可否・ライブ操作・終了処理、過去3ログ形式を確認。
+- test_trans_controller.cppをホストで実行成功。KR初期値・負値・大きな値、1秒ランプ、±7.5 Nm、変化率制限0/正値、異常ラッチ、MIT量子化を確認。
+- verify_rfob_models.py成功。LuGreとStribeckはそれぞれ30万サンプルで参照実装と出力完全一致。
+- 実ファームウェアのコマンド・開始・停止・停止完了・ループ・角度展開・推定器選択コードを抽出してホスト用ハードウェアスタブで実行。
+  両モデルのリセット、選択中のみ実行、IDLE制限、大小文字・改行なし、エイリアス、ライブ設定、開始失敗時SD停止、停止タイムアウト後の再始動禁止を確認。
+- Teensy 4.1 / core 1.60.0で制御版、RFOB_test_v2、RFOB_test、backdrive_power-offの4版すべてコンパイル成功。
+  FlexCAN_T4と既存SDロガーのstrncpy警告あり。
+- ログは `../build/integration_20261216/`。詳細は [INTEGRATION_REPORT_20261216.md](INTEGRATION_REPORT_20261216.md)。
+
+再検証：プロジェクト親から `python -B -m unittest discover -s AK80-Leptrino_exp_sync/tests`、
+プロジェクト内から `python -B verification/verify_rfob_models.py`。
+後者はリポジトリ内のZigを使用する。ホストスタブ検証は実機検証を代替しない。
+
+未検証：実機書き込み、モータ駆動、閉ループ安定性、USB切断時の実停止、実機SD回収、
+Leptrino実通信、実測演算時間・周期ジッタ・100 µs通信ISR制約・2 kHz実時間達成。
+今回、実機への書き込み・自動駆動・シリアル接続は行っていない。
+
+## 過去のA系統での検証記録（統合前）
+
+新規：experiment_RFOB_control.py、experiment_gui_RFOB_control.py、本README、
+firmware/AK80_Leptrino_RFOB_control_v2の`trans_controller.h`、tests/test_RFOB_control.py、
+tests/test_trans_controller.cpp。
+共通拡張：experiment_backdrive_power-off.py、convert_backdrive_sd.py、rfob_model_metadata.py、
+共有backdrive_sd_logger.h。`convert_backdrive_sd.py`と`../SDlog/fetch_log.ps1`は今回変更していない。
+既存GUIのソース、Leptrino通信、MIT_test、チャープのソースは変更しない。
+
+当時の変更確認：Python構文コンパイル成功、制御スケッチはTeensy 4.1向け
+コンパイル成功。WindowsでPCH生成を無効化してビルドした。FlexCANとSdFat由来の既存strncpy警告あり。
+自動テストと実機動作確認は当時実施していない。
+
+未実施：C++制御則のPC実行型単体テストと実際のMANUALシリアル状態遷移試験、GUI実表示テスト、
+実機書き込み、モータ駆動、閉ループ安定性、実時間負荷・ジッタ、USB切断時の実停止、
+実機SD転送・CRC破損の再送、Leptrino実通信、機械可動範囲の妥当性。
+`tests/test_trans_controller.cpp`は追加しTeensy ARMコンパイラで構文コンパイルしたが、PC上での
+実行はホストC++コンパイラがないため未実施。
+コンパイル成功はこれらの実機確認を代替しない。

@@ -129,7 +129,7 @@ inline bool beginLog(uint32_t timestampUs, uint32_t epoch){
     "# firmware=%s\n# schema=%s\n# format_version=1\n# start_timestamp_us=%lu\n"
     "# start_epoch=%lu\n# control_period_us=%lu\n# sample_frequency_hz=2000\n"
 #if RFOB_CONTROL_LOGGING
-    "# experiment=rfob_control\n# control_firmware_id=AK80_Leptrino_RFOB_control_v2\n"
+    "# experiment=rfob_control\n"
 #else
     "# experiment=manual_backdrive\n# commanded_torque_nm=0\n"
 #endif
