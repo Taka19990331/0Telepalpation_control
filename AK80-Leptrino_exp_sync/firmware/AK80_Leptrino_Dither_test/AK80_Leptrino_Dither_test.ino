@@ -518,7 +518,9 @@ void printStatus(){
  Serial.print(",PERIOD_TICKS,");Serial.print(calculatePeriodTicks(config.frequencyHz));
  Serial.print(",FN,");Serial.print(config.naturalFrequencyHz,9);Serial.print(",ZETA,");Serial.print(config.zeta,9);
  Serial.print(",GAIN_MODE,");Serial.print(config.directGains?"DIRECT":"POLE");
- Serial.print(",KP,");Serial.print(config.gains.kp,9);Serial.print(",KD,");Serial.print(config.gains.kd,9);
+ const PDGains effectiveGains=scaledGains(config);
+ Serial.print(",KP_SCALE,");Serial.print(config.kp_scale,9);Serial.print(",KD_SCALE,");Serial.print(config.kd_scale,9);
+ Serial.print(",KP,");Serial.print(effectiveGains.kp,9);Serial.print(",KD,");Serial.print(effectiveGains.kd,9);
  const MITCommandRaw c=prepareCommand(config);
  Serial.print(",KP_RAW,");Serial.print(c.kp);Serial.print(",KD_RAW,");Serial.print(c.kd);
  Serial.print(",KP_ACTUAL,");Serial.print(decodeMIT(c.kp,0,500,12),9);
@@ -537,6 +539,7 @@ bool makeMetadata(char* out,size_t size){
  "# waveform=%s\n# amplitude_steps=%u\n# amplitude_rad=%.15g\n# amplitude_deg=%.15g\n# nominal_backlash_deg=0.38\n"
  "# requested_dither_frequency_hz=%.15g\n# actual_dither_frequency_hz=%.15g\n# period_ticks=%lu\n"
  "# natural_frequency_hz=%.15g\n# zeta=%.15g\n# gain_setting_mode=%s\n"
+ "# kp_base=%.15g\n# kd_base=%.15g\n# kp_scale=%.15g\n# kd_scale=%.15g\n"
  "# kp_requested=%.15g\n# kd_requested=%.15g\n# kp_raw=%u\n# kd_raw=%u\n# kp_actual=%.15g\n# kd_actual=%.15g\n"
  "# velocity_reference_raw=%u\n# velocity_reference_decoded=%.15g\n# tau_ff_raw=%u\n# tau_ff_decoded=%.15g\n"
  "# identified_J=0.0116806\n# identified_B=0.0222278\n# identified_delay_s=0.001477\n"
@@ -545,7 +548,8 @@ bool makeMetadata(char* out,size_t size){
  "# torque_definition=tau_cmd_est is reconstruction from current command and earlier feedback; never measured MIT output\n",
  config.wave==DitherWave::SQUARE?"SQUARE":"SINE",config.amplitudeSteps,rad,rad*57.29577951308232,
  config.frequencyHz,2000.0/periodTicks,(unsigned long)periodTicks,
- config.naturalFrequencyHz,config.zeta,config.directGains?"DIRECT":"POLE",config.gains.kp,config.gains.kd,c.kp,c.kd,
+ config.naturalFrequencyHz,config.zeta,config.directGains?"DIRECT":"POLE",config.gains.kp,config.gains.kd,config.kp_scale,config.kd_scale,
+ scaledGains(config).kp,scaledGains(config).kd,c.kp,c.kd,
  decodeMIT(c.kp,0,500,12),decodeMIT(c.kd,0,5,12),c.v,decodeMIT(c.v,-37.5,37.5,12),c.t,decodeMIT(c.t,-32,32,12),
  runToken,unsigned(NO_MOTOR_TEST),double(DITHER_KT_EQ),DITHER_KT_SOURCE);
  return n>0&&size_t(n)<size;
@@ -659,6 +663,8 @@ void handleCommand(char* command){
   else if(!strcmp(command,"FREQ"))candidate.frequencyHz=value;
   else if(!strcmp(command,"FN")){candidate.naturalFrequencyHz=value;candidate.directGains=false;candidate.gains=calculatePDGains(value,candidate.zeta);}
   else if(!strcmp(command,"ZETA")){candidate.zeta=value;candidate.directGains=false;candidate.gains=calculatePDGains(candidate.naturalFrequencyHz,value);}
+  else if(!strcmp(command,"KP_SCALE"))candidate.kp_scale=value;
+  else if(!strcmp(command,"KD_SCALE"))candidate.kd_scale=value;
   else if(!strcmp(command,"KP")){candidate.directGains=true;candidate.gains.kp=value;}
   else if(!strcmp(command,"KD")){candidate.directGains=true;candidate.gains.kd=value;}
   else if(!strcmp(command,"DELAY")){
