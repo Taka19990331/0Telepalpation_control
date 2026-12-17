@@ -32,7 +32,7 @@ DATA_DIR = ROOT / 'data'
 WRAP = 1 << 32
 POSITION_LSB_RAD=25/65535
 DEFAULT_SETTINGS={'waveform':'SQUARE','amplitude_steps':8,'frequency_hz':2.0,'gain_mode':'POLE',
-                  'natural_frequency_hz':5.0,'zeta':0.9,'kp':0.0,'kd':0.0,'duration_s':20.0}
+                  'natural_frequency_hz':5.0,'zeta':0.9,'kp':0.0,'kd':0.0}
 
 def calculated_gains(fn,zeta):
     wn=2*math.pi*fn
@@ -40,7 +40,7 @@ def calculated_gains(fn,zeta):
 
 def validate_settings(settings):
     c={**DEFAULT_SETTINGS,**settings}
-    for key in ('amplitude_steps','frequency_hz','natural_frequency_hz','zeta','duration_s','kp','kd'):
+    for key in ('amplitude_steps','frequency_hz','natural_frequency_hz','zeta','kp','kd'):
         if not math.isfinite(float(c[key])): raise ValueError(f'{key} must be finite')
     if c['waveform'] not in ('SQUARE','SINE') or c['gain_mode'] not in ('POLE','DIRECT'): raise ValueError('Invalid waveform/gain mode')
     if not 1<=c['amplitude_steps']<=32767 or c['amplitude_steps']!=int(c['amplitude_steps']): raise ValueError('Invalid integer amplitude')
@@ -48,9 +48,7 @@ def validate_settings(settings):
     if c['natural_frequency_hz']<=0 or c['zeta']<=0: raise ValueError('Invalid pole parameters')
     if c['gain_mode']=='POLE': c['kp'],c['kd']=calculated_gains(c['natural_frequency_hz'],c['zeta'])
     if not 0<=c['kp']<=500 or not 0<=c['kd']<=5: raise ValueError('Gains outside MIT range')
-    ticks=c['duration_s']*2000
-    if not 1<=ticks<=0xffffffff or abs(ticks-round(ticks))>1e-6: raise ValueError('Duration must contain integer 500 us ticks')
-    c['expected_samples']=round(ticks);c['period_ticks']=2*math.floor(1000/c['frequency_hz']+.5)
+    c['period_ticks']=2*math.floor(1000/c['frequency_hz']+.5)
     c['actual_frequency_hz']=2000/c['period_ticks']
     c['kp_raw']=int(c['kp']*4095/500);c['kd_raw']=int(c['kd']*4095/5)
     c['kp_actual']=c['kp_raw']*500/4095;c['kd_actual']=c['kd_raw']*5/4095
@@ -177,7 +175,7 @@ def _relative_linear_fit(folder, first_sync, last_sync):
             'leptrino_pc_read_end_batch_interval_ns':lep_batch_interval.summary()}
 
 
-def _iter_unwrapped_teensy(path, anchor_us, anchor_pc_ns, teensy_slope, diagnostics, expected_samples):
+def _iter_unwrapped_teensy(path, anchor_us, anchor_pc_ns, teensy_slope, diagnostics):
     previous_raw=None; epoch=0; previous_index=None; previous_timestamp=None
     index_missing=0; received=0; in_range_unique=0; duplicate_indices=0
     control_period=OnlineStats(); observed_record_interval=OnlineStats()
@@ -193,7 +191,7 @@ def _iter_unwrapped_teensy(path, anchor_us, anchor_pc_ns, teensy_slope, diagnost
                 epoch+=WRAP
             absolute_us=epoch+raw; previous_raw=raw
             index=int(row['sample_index']); received+=1
-            if 0<=index<expected_samples and index!=previous_index: in_range_unique+=1
+            if index!=previous_index: in_range_unique+=1
             if previous_index is None:
                 if index>0: index_missing+=index
             elif index>previous_index+1:
@@ -222,12 +220,10 @@ def _iter_unwrapped_teensy(path, anchor_us, anchor_pc_ns, teensy_slope, diagnost
             receive_text=row.get('pc_receive_timestamp_ns','')
             if receive_text: pc_arrival_residual.add(int(receive_text)-mapped_pc)
             yield mapped_pc,row,absolute_us
-    if previous_index is not None and previous_index<expected_samples-1:
-        index_missing+=expected_samples-1-previous_index
     diagnostics.update({
-        'teensy_expected_sample_count':expected_samples,'teensy_actual_received_sample_count':received,
-        'teensy_unique_indices_in_expected_range':in_range_unique,
-        'teensy_sample_index_missing_count':max(index_missing,expected_samples-in_range_unique),
+        'teensy_actual_received_sample_count':received,
+        'teensy_unique_sample_index_count':in_range_unique,
+        'teensy_sample_index_missing_count':index_missing,
         'teensy_duplicate_sample_index_count':duplicate_indices,
         'teensy_invalid_data_row_count':0,
         'teensy_control_period_us':control_period.summary(),
@@ -244,7 +240,6 @@ def resynchronize_folder(folder):
     folder=Path(folder)
     info_path=folder/'sync_info.json'
     with info_path.open(encoding='utf-8-sig') as f: info=json.load(f)
-    expected_samples=int(info['expected_teensy_sample_count'])
     pre_rows=read_sync_trials(folder,'pre'); post_rows=read_sync_trials(folder,'post')
     pre_stats=sync_stats(pre_rows); post_stats=sync_stats(post_rows)
     transform=_relative_linear_fit(folder,pre_stats,post_stats)
@@ -273,7 +268,7 @@ def resynchronize_folder(folder):
         except StopIteration: raise RuntimeError('Leptrino raw log is empty.')
         first_lep_pc=int(lep_y0+lep_slope*(int(first_l_row['sample_index'])-lep_x0))
         teensy_diag={}
-        t_iter=iter(_iter_unwrapped_teensy(folder/'teensy_raw.csv',anchor_us,anchor_pc_ns,teensy_slope,teensy_diag,expected_samples))
+        t_iter=iter(_iter_unwrapped_teensy(folder/'teensy_raw.csv',anchor_us,anchor_pc_ns,teensy_slope,teensy_diag))
         try: t_prev=next(t_iter); t_next=next(t_iter)
         except StopIteration: raise RuntimeError('Teensy raw log has fewer than two samples.')
         first_teensy_pc=t_prev[0]
@@ -460,7 +455,7 @@ class Experiment:
         c=validate_settings(settings)
         self._send('MODE ACQUISITION','OK')
         for cmd in (f"AMP {int(c['amplitude_steps'])}",f"FREQ {c['frequency_hz']:.15g}",
-                    f"WAVE {c['waveform']}",f"DURATION {c['duration_s']:.15g}"):
+                    f"WAVE {c['waveform']}"):
             self._send(cmd,'OK')
         if c['gain_mode']=='POLE':
             self._send(f"POLE {c['natural_frequency_hz']:.15g} {c['zeta']:.15g}",'OK')
@@ -469,7 +464,7 @@ class Experiment:
         self._send('DELAY 5','OK')
         state=self.status()
         expected={'MODE':'ACQUISITION','AMP':c['amplitude_steps'],'FREQ':c['frequency_hz'],
-                  'WAVE':c['waveform'],'DURATION':c['duration_s'],'GAIN_MODE':c['gain_mode'],
+                  'WAVE':c['waveform'],'GAIN_MODE':c['gain_mode'],
                   'KP':c['kp'],'KD':c['kd'],'KP_RAW':c['kp_raw'],'KD_RAW':c['kd_raw'],
                   'ACTUAL_FREQ':c['actual_frequency_hz'],'PERIOD_TICKS':c['period_ticks']}
         if c['gain_mode']=='POLE': expected.update(FN=c['natural_frequency_hz'],ZETA=c['zeta'])
@@ -492,7 +487,6 @@ class Experiment:
     def initiate_experiment(self):
         self.connect()
         accepted=self.configure(self.settings)
-        expected_samples=self.settings["expected_samples"]
         if self.active: raise RuntimeError('An experiment is already active.')
         self.output_dir.mkdir(parents=True,exist_ok=True)
         self.folder=self.output_dir/datetime.now().strftime('%Y%m%d_%H%M%S_%f'); self.folder.mkdir()
@@ -509,7 +503,6 @@ class Experiment:
                    'leptrino_sample_index_definition':'PC-side sequential index of valid received and parsed measurement samples; missing device samples cannot be inferred from it.',
                    'conditions':{**self.settings,'motor_profile':self.motor_select},
                    'leptrino_zero_offset':self.lep.snapshot()[3] if self.lep else None,
-                   'expected_teensy_sample_count':expected_samples,
                    'accepted_settings':accepted,'tau_cmd_est_definition':'Reconstructed internal PD estimate, not measured motor torque',
                    'execution_status':'preparing','sync_pre':{},'sync_post':{},'diagnostics':{}}
         self.accepted_log=None; self.dither_diagnostics={}
@@ -597,8 +590,7 @@ class Experiment:
         if int(converted['start_timestamp_us'])!=self.accepted_log['start_timestamp_us'] or meta.get('run_token')!=self.folder.name:
             raise RuntimeError('SD log belongs to another run')
         conditions={'amplitude_steps':'amplitude_steps','requested_dither_frequency_hz':'frequency_hz',
-                    'duration_s':'duration_s','kp_requested':'kp','kd_requested':'kd','period_ticks':'period_ticks',
-                    'expected_samples':'expected_samples'}
+                    'kp_requested':'kp','kd_requested':'kd','period_ticks':'period_ticks'}
         for m,k in conditions.items():
             if not math.isclose(float(meta[m]),self.settings[k],rel_tol=1e-9,abs_tol=1e-9): raise RuntimeError('SD conditions mismatch: '+m)
         if meta.get('waveform')!=self.settings['waveform'] or meta.get('gain_setting_mode')!=self.settings['gain_mode']:
@@ -607,7 +599,7 @@ class Experiment:
         self.teensy_received_samples=int(converted['recorded_samples'])
         self.info['teensy_sd_dropped_samples']=int(converted['dropped_samples'])
         self.info['teensy_sample_queue_overruns']=int(converted['dropped_samples'])
-        self.info['teensy_sample_count_expected']=self.settings['expected_samples']
+        self.info['teensy_sample_count_attempted']=int(converted['attempted_samples'])
         return converted
 
     def _wait_for_teensy_data_quiet(self,quiet_s=0.75,timeout_s=6.0):
@@ -630,6 +622,18 @@ class Experiment:
         self.info['leptrino_diagnostics_start']=self.lep_diagnostics_start
         self.info['leptrino_diagnostics_end']=self.lep_diagnostics_end or (self.lep.diagnostics_snapshot() if self.lep else {})
         write_json_atomic(self.sync_info_path,self.info)
+
+    def stop_experiment(self):
+        """Stop the continuous acquisition on request, then save and synchronize it."""
+        if not self.active: return None
+        self._send('ABORT','EXPERIMENT_ABORTED',timeout=3)
+        deadline=time.monotonic()+20
+        while time.monotonic()<deadline:
+            state=self.status()
+            if state.get('RUNNING')=='0' and state.get('ACTIVE')=='0':
+                return self.finish_experiment()
+            time.sleep(.1)
+        raise TimeoutError('Teensy did not finish stopping after Abort.')
 
     def abort(self,reason='User aborted experiment',status='aborted'):
         if not self.folder: return
@@ -691,7 +695,6 @@ class Experiment:
         return events
 
     def finish_experiment(self):
-        expected_samples=self.settings['expected_samples']
         if self.completed: return str(self.output_csv)
         try:
             if self.lep.error: raise RuntimeError(f'Leptrino acquisition thread failed: {self.lep.error}')
@@ -713,9 +716,8 @@ class Experiment:
             self._persist_info()
             converted=self._download_teensy_sd_log()
             self.active=False
-            if (int(converted['recorded_samples'])!=expected_samples or
-                    int(converted['dropped_samples'])!=0 or int(converted['stop_reason'])!=0):
-                raise RuntimeError(f"Teensy SD log incomplete: {converted['recorded_samples']} recorded, {converted['dropped_samples']} dropped, stop_reason={converted['stop_reason']}; expected {expected_samples} rows and stop_reason=0.")
+            if int(converted['dropped_samples'])!=0 or int(converted['stop_reason'])!=1:
+                raise RuntimeError(f"Teensy SD log ended unexpectedly: {converted['recorded_samples']} recorded, {converted['dropped_samples']} dropped, stop_reason={converted['stop_reason']}; expected a clean user abort (stop_reason=1).")
             if queue_overruns!=0:
                 raise RuntimeError(f'Teensy SD logger reported {queue_overruns} dropped samples.')
             self.info['execution_status']='synchronizing'

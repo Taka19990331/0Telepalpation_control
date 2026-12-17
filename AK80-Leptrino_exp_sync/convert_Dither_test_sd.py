@@ -50,17 +50,17 @@ def convert(source:Path,destination:Path)->dict:
         if meta.get('schema')!='DITHER1' or meta.get('firmware')!='AK80_Leptrino_Dither_test' or meta.get('format_version')!='1':
             raise ValueError('Wrong firmware/schema metadata')
         try:
-            period=int(meta['period_ticks']);amplitude=int(meta['amplitude_steps']);expected=int(meta['expected_samples'])
+            period=int(meta['period_ticks']);amplitude=int(meta['amplitude_steps'])
             wave=meta['waveform'];kp=int(meta['kp_raw']);kd=int(meta['kd_raw'])
         except (KeyError,ValueError) as exc: raise ValueError('Missing/invalid dither metadata') from exc
-        if period<2 or period>0xfffffffe or period%2 or not 1<=amplitude<=32767 or not 1<=expected<=0xffffffff or wave not in ('SQUARE','SINE'):
+        if period<2 or period>0xfffffffe or period%2 or not 1<=amplitude<=32767 or wave not in ('SQUARE','SINE'):
             raise ValueError('Invalid dither conditions')
         kt=float(meta.get('kt_eq','0'))
         current=math.isfinite(kt) and kt>0 and meta.get('kt_eq_source','unverified') not in ('','unverified')
         f.seek(-FOOTER.size,2)
         end_magic,recorded,dropped,attempted,end_us,reason=FOOTER.unpack(f.read(FOOTER.size))
         if end_magic!=END_MAGIC: raise ValueError('Missing DITHER1 completion footer')
-        if attempted!=recorded+dropped or attempted>expected: raise ValueError('Footer sample counts disagree')
+        if attempted!=recorded+dropped: raise ValueError('Footer sample counts disagree')
         if size!=header_bytes+recorded*ROW.size+FOOTER.size: raise ValueError('File size disagrees with footer')
         f.seek(header_bytes)
         previous_index=previous_timestamp=previous_center=None
@@ -74,7 +74,7 @@ def convert(source:Path,destination:Path)->dict:
                     ts,index,tick,rx,seq,age,cycle,flags,center,pc,vc,kpr,kdr,ff,pf,vf,tf,reserved,tp,td,total=row
                     if index>=attempted or (previous_index is not None and index<=previous_index): raise ValueError('Non-increasing sample index')
                     gaps+=index-(previous_index+1 if previous_index is not None else 0)
-                    if tick!=index or cycle!=tick//period or tick>=expected: raise ValueError('Dither tick/cycle mismatch')
+                    if tick!=index or cycle!=tick//period: raise ValueError('Dither tick/cycle mismatch')
                     if previous_timestamp is not None:
                         delta=(ts-previous_timestamp)&0xffffffff
                         if not 0<delta<0x80000000: raise ValueError('Non-monotonic timestamp')
@@ -112,7 +112,7 @@ def convert(source:Path,destination:Path)->dict:
     return dict(schema='DITHER1',recorded_samples=recorded,dropped_samples=dropped,attempted_samples=attempted,
                 sample_index_gaps=gaps,timestamp_wraps=wraps,stop_reason=reason,start_timestamp_us=start_us,
                 start_epoch=start_epoch,end_timestamp_us=end_us,control_period_us=period_us,metadata_file=metadata_path.name,
-                metadata=meta,complete=(reason==0 and dropped==0 and attempted==expected))
+                metadata=meta,complete=(reason in (0,1) and dropped==0 and attempted==recorded+dropped))
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

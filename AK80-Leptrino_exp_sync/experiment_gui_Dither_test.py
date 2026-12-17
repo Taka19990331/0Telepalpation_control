@@ -19,7 +19,7 @@ class ExperimentGUI:
           ('Waveform','waveform','SQUARE',('SQUARE','SINE')),('Amplitude [steps]','amplitude_steps','8',None),
           ('Dither frequency [Hz]','frequency_hz','2',None),('Gain setting mode','gain_mode','POLE',('POLE','DIRECT')),
           ('Natural frequency [Hz]','natural_frequency_hz','5',None),('Damping ratio','zeta','0.9',None),
-          ('Kp (Direct mode)','kp','11.528',None),('Kd (Direct mode)','kd','0.6383',None),('Duration [s]','duration_s','20',None)]
+          ('Kp (Direct mode)','kp','11.528',None),('Kd (Direct mode)','kd','0.6383',None)]
         for i,(label,key,default,choices) in enumerate(entries,1):
             ttk.Label(form,text=label).grid(row=i,column=0,sticky='w',pady=4)
             var=tk.StringVar(value=default);self.vars[key]=var
@@ -46,7 +46,7 @@ class ExperimentGUI:
             c=self.settings()
             self.preview.set(f"Half amplitude: {c['amplitude_rad']:.12f} rad / {c['amplitude_deg']:.7f} deg | Backlash use: {c['backlash_utilization_percent']:.2f}%\n"
               f"Kp={c['kp']:.6f} → {c['kp_actual']:.6f} (raw {c['kp_raw']}); Kd={c['kd']:.6f} → {c['kd_actual']:.6f} (raw {c['kd_raw']})\n"
-              f"Actual dither frequency: {c['actual_frequency_hz']:.9g} Hz | Samples: {c['expected_samples']}")
+              f"Actual dither frequency: {c['actual_frequency_hz']:.9g} Hz | Runs until Abort")
         except (ValueError,OverflowError,ZeroDivisionError) as exc:self.preview.set('Invalid settings: '+str(exc))
         if hasattr(self,'buttons'):self.refresh_buttons()
 
@@ -79,10 +79,14 @@ class ExperimentGUI:
     def initiate(self):
         try:self.api.settings=self.settings()
         except ValueError as exc:messagebox.showerror('Invalid settings',str(exc));return
-        def done(folder):self.output.set('Output: '+folder);self.status.set('Running one dither experiment')
+        def done(folder):self.output.set('Output: '+folder);self.status.set('Running until Abort')
         self.action('Configuring and synchronizing',self.api.initiate_experiment,done)
 
-    def abort(self):self.action('Aborting and saving partial data',self.api.abort,lambda _:(setattr(self,'connected',False),self.status.set('Aborted; partial data saved')))
+    def abort(self):
+        def done(path):
+            if path:self.output.set('Saved: '+path)
+            self.status.set('Stopped and saved');self.connected=False
+        self.action('Stopping and saving',self.api.stop_experiment,done)
 
     def disconnect(self):
         def done(_):self.connected=False;self.status.set('Disconnected')
@@ -108,11 +112,11 @@ class ExperimentGUI:
             if self.closing and not error:return
         if not self.busy and self.connected:
             for kind,value in self.api.poll_events():
-                if kind=='experiment_done':
+                if kind=='experiment_done' and self.api.active:
                     self.action('Finalizing SD log and synchronizing',self.api.finish_experiment,
                                 lambda path:(self.output.set('Saved: '+path),self.status.set('Completed'),setattr(self,'connected',False)))
                     break
-                if kind=='experiment_error':self.action('Saving interrupted experiment',lambda:self.api.abort(str(value)));break
+                if kind=='experiment_error' and self.api.active:self.action('Saving interrupted experiment',lambda:self.api.abort(str(value)));break
             if not self.busy and self.api.active and self.api.lep and self.api.lep.error:
                 self.action('Saving sensor failure',lambda:self.api.abort(self.api.lep.error))
             if not self.busy and self.api.active:self.action('Status',self.api.status)

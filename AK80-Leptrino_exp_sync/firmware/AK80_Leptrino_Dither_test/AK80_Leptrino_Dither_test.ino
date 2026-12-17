@@ -41,7 +41,7 @@ enum class OperationMode:uint8_t {MANUAL,ACQUISITION};
 static OperationMode operationMode=OperationMode::MANUAL;
 static DitherConfig config;
 static MITCommandRaw preparedCommand;
-static uint32_t periodTicks=1000,totalDitherTicks=40000,startDelayMs=5000;
+static uint32_t periodTicks=1000,startDelayMs=5000;
 static uint32_t startDelayUs=0,averageStartedUs=0,lastFeedbackSequence=0;
 static uint16_t centerRaw=0;
 static CenterEstimator referenceAverage;
@@ -114,7 +114,7 @@ volatile bool restartLocked=false;
 uint32_t previousTickUs=0, waitStartedUs=0, stopStartedUs=0;
 uint32_t communicationProbeStartedUs=0, nextCommunicationAttemptMs=0;
 bool communicationStatusReported=false, lastReportedCommunicationOnline=false;
-volatile uint32_t controlTick=0; uint32_t stopStage=0;
+volatile uint32_t controlTick=0; uint32_t phaseTick=0,stopStage=0;
 
 bool controlling(){return runState==REFERENCE_AVERAGING||runState==DITHER_RUNNING;}
 bool zeroSent=false;
@@ -370,12 +370,11 @@ void controlISR() {
     if(!referenceAverage.valid()){stopBeforeSample(REFERENCE_INVALID,entry);return;}
     centerRaw=referenceAverage.centerRaw();
     if(!validCenter(centerRaw,config.amplitudeSteps)){stopBeforeSample(REFERENCE_INVALID,entry);return;}
-    controlTick=0;runState=DITHER_RUNNING;
+    controlTick=0;phaseTick=0;runState=DITHER_RUNNING;
   }
   if(runState!=DITHER_RUNNING)return;
-  if(controlTick>=totalDitherTicks){beginStop(COMPLETE,entry);serviceStop(entry);return;}
   MITCommandRaw cmd=preparedCommand;
-  const int32_t offset=offsetSteps(config,controlTick,periodTicks);
+  const int32_t offset=offsetSteps(config,phaseTick,periodTicks);
   cmd.p=uint16_t(int32_t(centerRaw)+offset);
   const auto estimate=estimateMITCommand(cmd,fb); // Observation only, never FF.
   if(!isfinite(estimate.tauTotal)){stopBeforeSample(NONFINITE_CONTROL,entry);return;}
@@ -386,9 +385,10 @@ void controlISR() {
   r.vCmdRaw=cmd.v;r.kpRaw=cmd.kp;r.kdRaw=cmd.kd;r.tauFFRaw=cmd.t;
   r.pFbRaw=fb.positionRaw;r.vFbRaw=fb.velocityRaw;r.tauFbRaw=fb.torqueRaw;
   r.tauPEstNm=estimate.tauP;r.tauDEstNm=estimate.tauD;r.tauCmdEstNm=estimate.tauTotal;
-  r.flags=(controlTick%periodTicks<periodTicks/2?PHASE_POSITIVE:0)|(txOk?TX_OK:0)|
+  r.flags=(phaseTick<periodTicks/2?PHASE_POSITIVE:0)|(txOk?TX_OK:0)|
     (fb.sequence!=lastFeedbackSequence?FEEDBACK_NEW:0)|(config.wave==DitherWave::SINE?WAVE_SINE:0);
   lastFeedbackSequence=fb.sequence;DitherRing::push(r);++controlTick;
+  if(++phaseTick>=periodTicks)phaseTick=0;
   if(!txOk)beginStop(TX_FAILED,entry);
 }
 
@@ -501,6 +501,13 @@ void printDiagnostics(){
 void printStatus(){
  Serial.print("STATUS,FIRMWARE,AK80_Leptrino_Dither_test,SCHEMA,DITHER1,MOTOR,80B,CAN,2,ID,2,ACTIVE,");Serial.print(experimentActive?1:0);
  Serial.print(",RUNNING,");Serial.print(runState!=IDLE?1:0);
+ Serial.print(",RUN_STATE,");
+ switch(runState){
+  case IDLE:Serial.print("IDLE");break;case START_DELAY:Serial.print("START_DELAY");break;
+  case WAIT_FEEDBACK:Serial.print("WAIT_FEEDBACK");break;case REFERENCE_AVERAGING:Serial.print("REFERENCE_AVERAGING");break;
+  case DITHER_RUNNING:Serial.print("DITHER_RUNNING");break;case STOPPING:Serial.print("STOPPING");break;
+  case STOPPED:Serial.print("STOPPED");break;default:Serial.print("UNKNOWN");break;
+ }
  Serial.print(",DONE,");Serial.print(completedRuns);
  Serial.print(",COMM,");Serial.print(communicationOnline||NO_MOTOR_TEST?1:0);
  Serial.print(",FAULT,");Serial.print(status);Serial.print(",LOCKED,");Serial.print(restartLocked?1:0);
@@ -517,7 +524,7 @@ void printStatus(){
  Serial.print(",KP_ACTUAL,");Serial.print(decodeMIT(c.kp,0,500,12),9);
  Serial.print(",KD_ACTUAL,");Serial.print(decodeMIT(c.kd,0,5,12),9);
  Serial.print(",WAVE,");Serial.print(config.wave==DitherWave::SQUARE?"SQUARE":"SINE");
- Serial.print(",DURATION,");Serial.print(config.durationS,9);Serial.print(",DELAY,");Serial.print(startDelayMs/1000.0,3);
+ Serial.print(",DELAY,");Serial.print(startDelayMs/1000.0,3);
  Serial.print(",TICK,");Serial.print(controlTick);Serial.print(",CYCLE,");Serial.print(controlTick/periodTicks);
  Serial.print(",SD_DROPPED,");Serial.print(DitherRing::dropped);
  Serial.print(",NO_MOTOR_TEST,");Serial.println(NO_MOTOR_TEST?1:0);
@@ -529,7 +536,7 @@ bool makeMetadata(char* out,size_t size){
  "# motor=AK80-8 KV60\n# motor_id=2\n# can_bus=2\n# control_period_us=500\n# sample_frequency_hz=2000\n"
  "# waveform=%s\n# amplitude_steps=%u\n# amplitude_rad=%.15g\n# amplitude_deg=%.15g\n# nominal_backlash_deg=0.38\n"
  "# requested_dither_frequency_hz=%.15g\n# actual_dither_frequency_hz=%.15g\n# period_ticks=%lu\n"
- "# duration_s=%.15g\n# expected_samples=%lu\n# natural_frequency_hz=%.15g\n# zeta=%.15g\n# gain_setting_mode=%s\n"
+ "# natural_frequency_hz=%.15g\n# zeta=%.15g\n# gain_setting_mode=%s\n"
  "# kp_requested=%.15g\n# kd_requested=%.15g\n# kp_raw=%u\n# kd_raw=%u\n# kp_actual=%.15g\n# kd_actual=%.15g\n"
  "# velocity_reference_raw=%u\n# velocity_reference_decoded=%.15g\n# tau_ff_raw=%u\n# tau_ff_decoded=%.15g\n"
  "# identified_J=0.0116806\n# identified_B=0.0222278\n# identified_delay_s=0.001477\n"
@@ -537,7 +544,7 @@ bool makeMetadata(char* out,size_t size){
  "# run_token=%s\n# no_motor_test=%u\n# kt_eq=%.15g\n# kt_eq_source=%s\n"
  "# torque_definition=tau_cmd_est is reconstruction from current command and earlier feedback; never measured MIT output\n",
  config.wave==DitherWave::SQUARE?"SQUARE":"SINE",config.amplitudeSteps,rad,rad*57.29577951308232,
- config.frequencyHz,2000.0/periodTicks,(unsigned long)periodTicks,config.durationS,(unsigned long)totalDitherTicks,
+ config.frequencyHz,2000.0/periodTicks,(unsigned long)periodTicks,
  config.naturalFrequencyHz,config.zeta,config.directGains?"DIRECT":"POLE",config.gains.kp,config.gains.kd,c.kp,c.kd,
  decodeMIT(c.kp,0,500,12),decodeMIT(c.kd,0,5,12),c.v,decodeMIT(c.v,-37.5,37.5,12),c.t,decodeMIT(c.t,-32,32,12),
  runToken,unsigned(NO_MOTOR_TEST),double(DITHER_KT_EQ),DITHER_KT_SOURCE);
@@ -549,7 +556,6 @@ void startRun(){
  }
  if(!validConfig(config)){Serial.println("ERROR,CONFIG");return;}
  preparedCommand=prepareCommand(config);periodTicks=calculatePeriodTicks(config.frequencyHz);
- totalDitherTicks=uint32_t(llround(config.durationS*2000));
  // Idle ISR does not produce samples. Only short counter resets need exclusion.
  noInterrupts();DitherRing::reset();diagnostics.reset();
  rxSeenCount=rxValidCount=rxRejectedCount=rxBudgetHits=0;
@@ -579,7 +585,8 @@ void reportStoppedRun(){
  if(operationMode==OperationMode::ACQUISITION){
   Serial.print("ACQUISITION_RESULT,");Serial.print(DitherSDLogger::filename());Serial.print(',');Serial.print(logStartUs);Serial.print(',');Serial.println(runToken);
  }
- completedRuns=(status==COMPLETE&&ok&&!restartLocked&&DitherRing::dropped==0)?1:0;
+ const bool expectedStop=status==COMPLETE||status==USER_ABORT;
+ completedRuns=(expectedStop&&ok&&!restartLocked&&DitherRing::dropped==0)?1:0;
  experimentActive=false;
  Serial.println(completedRuns?"EXPERIMENT_DONE":"EXPERIMENT_ERROR,STOP_OR_LOG_FAILURE");
  if(restartLocked)Serial.println("STOP_UNCONFIRMED; POWER_OFF_AND_CHECK_BUS");
@@ -590,18 +597,36 @@ void reportStoppedRun(){
 bool parseNumber(const char* s,double& value){
  char* end=nullptr;value=strtod(s,&end);return end!=s&&*end==0&&isfinite(value);
 }
+bool handlePlotCommand(const char* a){
+ if(!strcmp(a,"ON"))plotEnabled=true;else if(!strcmp(a,"OFF"))plotEnabled=false;
+ else if(!strcmp(a,"ALL"))plotSelection=PLOT_ALL;
+ else if(!strcmp(a,"TORQUE"))plotSelection=PLOT_TORQUE;
+ else if(!strcmp(a,"POSITION"))plotSelection=PLOT_POSITION;
+ else if(!strcmp(a,"RAW"))plotSelection=PLOT_RAW;
+ else if(!strcmp(a,"CURRENT")&&DITHER_KT_EQ>0&&strcmp(DITHER_KT_SOURCE,"unverified"))plotSelection=PLOT_CURRENT;
+ else if(!strncmp(a,"RATE ",5)){
+  double rate;if(!parseNumber(a+5,rate)||!(rate==50||rate==100||rate==200||rate==500||rate==1000||rate==2000)){Serial.println("ERROR,PLOT_RATE");return false;}
+  plotHz=uint32_t(rate);
+ }else {Serial.println("ERROR,PLOT_OR_UNVERIFIED_KT");return false;}
+ return true;
+}
 void handleCommand(char* command){
  if(!strcmp(command,"X")||!strcmp(command,"ABORT")){
   if(experimentActive)userStopRequested=true;
   if(operationMode==OperationMode::ACQUISITION||!experimentActive)Serial.println("EXPERIMENT_ABORTED");return;
  }
- // Preserve a clean manual Plotter stream; diagnostics remain available after stop.
- if(operationMode==OperationMode::MANUAL&&experimentActive)return;
  if(!strcmp(command,"SYNC")){const uint32_t now=micros();Serial.print("SYNC,");Serial.println(now);return;}
  if(!strcmp(command,"STATUS")){printStatus();return;}
  if(!strcmp(command,"HELP")){
-  Serial.println("S X ABORT STATUS HELP AMP FREQ FN ZETA KP KD WAVE DURATION DELAY MODE INIT SYNC TOKEN; PLOT ON/OFF/ALL/TORQUE/CURRENT/POSITION/RAW/RATE");return;
+  Serial.println("S X ABORT STATUS HELP AMP FREQ FN ZETA KP KD WAVE DELAY MODE INIT SYNC TOKEN; PLOT ON/OFF/ALL/TORQUE/CURRENT/POSITION/RAW/RATE");return;
  }
+ if(!strncmp(command,"PLOT ",5)){
+  if(operationMode!=OperationMode::MANUAL){Serial.println("ERROR,MODE");return;}
+  if(handlePlotCommand(command+5))Serial.println("OK");
+  return;
+ }
+ // Prevent parameter changes during a run; status, plot controls and abort stay available.
+ if(operationMode==OperationMode::MANUAL&&experimentActive)return;
  if(!strcmp(command,"S")||!strcmp(command,"INIT")){
   if((!strcmp(command,"S"))!=(operationMode==OperationMode::MANUAL)){Serial.println("ERROR,MODE");return;}
   startRun();return;
@@ -616,19 +641,6 @@ void handleCommand(char* command){
   if(!n||n>=sizeof(runToken)){Serial.println("ERROR,TOKEN");return;}
   for(size_t i=0;i<n;++i)if(!(isalnum(t[i])||t[i]=='_'||t[i]=='-')){Serial.println("ERROR,TOKEN");return;}
   strcpy(runToken,t);
- }else if(!strncmp(command,"PLOT ",5)){
-  const char* a=command+5;
-  if(operationMode!=OperationMode::MANUAL){Serial.println("ERROR,MODE");return;}
-  if(!strcmp(a,"ON"))plotEnabled=true;else if(!strcmp(a,"OFF"))plotEnabled=false;
-  else if(!strcmp(a,"ALL"))plotSelection=PLOT_ALL;
-  else if(!strcmp(a,"TORQUE"))plotSelection=PLOT_TORQUE;
-  else if(!strcmp(a,"POSITION"))plotSelection=PLOT_POSITION;
-  else if(!strcmp(a,"RAW"))plotSelection=PLOT_RAW;
-  else if(!strcmp(a,"CURRENT")&&DITHER_KT_EQ>0&&strcmp(DITHER_KT_SOURCE,"unverified"))plotSelection=PLOT_CURRENT;
-  else if(!strncmp(a,"RATE ",5)){
-   double rate;if(!parseNumber(a+5,rate)||!(rate==50||rate==100||rate==200||rate==500||rate==1000||rate==2000)){Serial.println("ERROR,PLOT_RATE");return;}
-   plotHz=uint32_t(rate);
-  }else {Serial.println("ERROR,PLOT_OR_UNVERIFIED_KT");return;}
  }else if(!strncmp(command,"POLE ",5)){
   char* second=strchr(command+5,' ');double fn,zeta;
   if(!second){Serial.println("ERROR,POLE");return;}*second=0;
@@ -645,7 +657,6 @@ void handleCommand(char* command){
   *space=0;DitherConfig candidate=config;
   if(!strcmp(command,"AMP")){if(value<1||value>32767||value!=floor(value)){Serial.println("ERROR,AMPLITUDE");return;}candidate.amplitudeSteps=uint16_t(value);}
   else if(!strcmp(command,"FREQ"))candidate.frequencyHz=value;
-  else if(!strcmp(command,"DURATION"))candidate.durationS=value;
   else if(!strcmp(command,"FN")){candidate.naturalFrequencyHz=value;candidate.directGains=false;candidate.gains=calculatePDGains(value,candidate.zeta);}
   else if(!strcmp(command,"ZETA")){candidate.zeta=value;candidate.directGains=false;candidate.gains=calculatePDGains(candidate.naturalFrequencyHz,value);}
   else if(!strcmp(command,"KP")){candidate.directGains=true;candidate.gains.kp=value;}
@@ -657,6 +668,19 @@ void handleCommand(char* command){
   if(!validConfig(candidate)){Serial.println("ERROR,CONFIG_RANGE");return;}config=candidate;
  }
  Serial.println("OK");
+}
+void normalizeCommand(char* command){
+ bool preserveToken=false;
+ const char* tokenPrefix="TOKEN ";
+ for(size_t i=0;tokenPrefix[i];++i){
+  char c=command[i];if(c>='a'&&c<='z')c-=('a'-'A');
+  if(c!=tokenPrefix[i])break;
+  if(!tokenPrefix[i+1])preserveToken=true;
+ }
+ for(size_t i=0;command[i];++i){
+  if(preserveToken&&i>=6)break;
+  if(command[i]>='a'&&command[i]<='z')command[i]-=('a'-'A');
+ }
 }
 void setup(){
  Serial.begin(115200); // USB presence never gates control or initialization.
@@ -670,7 +694,7 @@ void loop(){
  for(uint32_t n=0;n<64&&Serial.available();++n){
   const char c=Serial.read();
   if(c=='\n'||c=='\r'){
-   if(used&&!overflow){command[used]=0;
+   if(used&&!overflow){command[used]=0;normalizeCommand(command);
     if(operationMode==OperationMode::ACQUISITION&&!experimentActive&&!strncmp(command,"LOG,1,",6)){
      for(size_t i=0;i<used;++i)SDlog::consumeCommandByte(command[i],DitherSDLogger::FIRMWARE_ID,DitherSDLogger::SCHEMA_ID,DitherSDLogger::fetch);
      SDlog::consumeCommandByte('\n',DitherSDLogger::FIRMWARE_ID,DitherSDLogger::SCHEMA_ID,DitherSDLogger::fetch);

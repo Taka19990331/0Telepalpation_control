@@ -7,7 +7,7 @@ struct PDGains { double kp,kd; };
 inline PDGains calculatePDGains(double fn,double zeta){const double wn=6.2831853071795864769*fn;return {DitherParameters::J*wn*wn,2*zeta*DitherParameters::J*wn-DitherParameters::B};}
 enum class DitherWave:uint8_t {SQUARE=0,SINE=1};
 struct DitherConfig {
- uint16_t amplitudeSteps=8;double frequencyHz=2,durationS=20,naturalFrequencyHz=5,zeta=.9;
+ uint16_t amplitudeSteps=75;double frequencyHz=2,naturalFrequencyHz=5,zeta=.9; //dither amplitude, initially 8
  PDGains gains=calculatePDGains(5,.9);DitherWave wave=DitherWave::SQUARE;bool directGains=false;
 };
 inline bool validFrequency(double hz){
@@ -17,9 +17,7 @@ inline bool validFrequency(double hz){
 }
 inline uint32_t calculatePeriodTicks(double hz){return 2u*uint32_t(llround(2000.0/(2*hz)));}
 inline bool validConfig(const DitherConfig& c){
- const double ticks=c.durationS*2000;
  return c.amplitudeSteps>0&&c.amplitudeSteps<=32767&&validFrequency(c.frequencyHz)&&
- isfinite(ticks)&&ticks>=1&&ticks<=UINT32_MAX&&fabs(ticks-round(ticks))<1e-6&&
  isfinite(c.naturalFrequencyHz)&&c.naturalFrequencyHz>0&&isfinite(c.zeta)&&c.zeta>0&&
  validMIT(c.gains.kp,0,500)&&validMIT(c.gains.kd,0,5);
 }
