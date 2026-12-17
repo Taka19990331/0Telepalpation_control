@@ -1,0 +1,8 @@
+DEVICE: communication online
+DEVICE: LOG,1,IDENTIFY,AK80_Leptrino_backdrive_power-off,BACKDRV1
+DEVICE: LOG,1,PROGRESS,CRC_BEGIN
+DEVICE: LOG,1,PROGRESS,CRC_READY
+DEVICE: LOG,1,FILE,AK80_Leptrino_backdrive_power-off,BACKDRV1,BACKDRV_000010.bin,6312653,83BEA9CD,1546300935
+Downloaded Backdrive binary log at C:\0Telepalpation_control\AK80-Leptrino_exp_sync\data\20261217_151656_957300\AK80_Leptrino_backdrive_power-off_20190101_090215.bin
+Saved C:\0Telepalpation_control\AK80-Leptrino_exp_sync\data\20261217_151656_957300\AK80_Leptrino_backdrive_power-off_20190101_090215.csv (6312653 bytes, CRC32 83BEA9CD, schema BACKDRV1).
+
