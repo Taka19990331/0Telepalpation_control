@@ -1,0 +1,100 @@
+{
+  "performance": "in-sample fitting performance",
+  "split": {
+    "split_id": "train_v3",
+    "train": [
+      "backdrive_20261204_094420_477084",
+      "backdrive_20261204_223526_013053",
+      "backdrive_20261217_114918_153891"
+    ],
+    "validation": [
+      "backdrive_20261204_224136_371369"
+    ],
+    "test": [],
+    "aggregation": "equal_dataset_weight"
+  },
+  "aggregation": "equal_dataset_weight",
+  "aggregate_statistics": "MSE/MAE/mean error/R2/correlation: dataset means; RMSE: sqrt(mean MSE); maximum error: maximum across datasets",
+  "best": {
+    "MSE": 0.02133623311420608,
+    "RMSE": 0.1460692750519632,
+    "MAE": 0.09785014701756571,
+    "mean_error": 0.01970297992279875,
+    "maximum_absolute_error": 1.1225427313597702,
+    "R2": 0.8842500569475155,
+    "correlation_coefficient": 0.9421750845335545
+  },
+  "dataset_mse": {
+    "backdrive_20261204_094420_477084": 0.030866515740055014,
+    "backdrive_20261204_223526_013053": 0.02472747194744281,
+    "backdrive_20261217_114918_153891": 0.00841471165512042,
+    "backdrive_20261204_224136_371369": 0.022391771175559752
+  },
+  "dataset_metrics": {
+    "backdrive_20261204_094420_477084": {
+      "MSE": 0.030866515740055014,
+      "RMSE": 0.17568868984671443,
+      "MAE": 0.11754570029531305,
+      "mean_error": 0.03183515161891976,
+      "maximum_absolute_error": 1.1225427313597702,
+      "R2": 0.8805691984139951,
+      "correlation_coefficient": 0.9405034245536875
+    },
+    "backdrive_20261204_223526_013053": {
+      "MSE": 0.02472747194744281,
+      "RMSE": 0.15724971207427635,
+      "MAE": 0.10177088684655343,
+      "mean_error": 0.019685817889492786,
+      "maximum_absolute_error": 0.915722891434984,
+      "R2": 0.8794852479839592,
+      "correlation_coefficient": 0.9388918754372634
+    },
+    "backdrive_20261217_114918_153891": {
+      "MSE": 0.00841471165512042,
+      "RMSE": 0.09173173744740923,
+      "MAE": 0.07423385391083064,
+      "mean_error": 0.0075879702599837,
+      "maximum_absolute_error": 0.32849983586050024,
+      "R2": 0.8926957244445921,
+      "correlation_coefficient": 0.9471299536097123
+    },
+    "backdrive_20261204_224136_371369": {
+      "MSE": 0.022391771175559752,
+      "RMSE": 0.14963880237277946,
+      "MAE": 0.09217685007596965,
+      "mean_error": -0.005215390530957273,
+      "maximum_absolute_error": 1.0463401709912237,
+      "R2": 0.9334343556780798,
+      "correlation_coefficient": 0.9662125590429218
+    }
+  },
+  "fixed_parameters": {
+    "J": 0.008351465925492367,
+    "tc": 0.2449222518934707,
+    "delta_ts": 0.9998771030111362,
+    "vs": 0.02679799180687697,
+    "sigma0": 1054.2353865844839,
+    "sigma1": 0.7961474845525486,
+    "sigma2": 4.5069624607672704e-05,
+    "delta_q": 5.9964558320822325e-05,
+    "delta_v": 0.1241070178261778,
+    "delta_vhat": 5.796721017052117e-06,
+    "delta_tau": 0.0002874530754978913,
+    "f_mix": 17.443125570572544,
+    "w0": 0.05066911838134016,
+    "f_v": 26.166936547888454,
+    "f_q": 106.2281185849087,
+    "zeta": 1.4974222212679869,
+    "ts": 1.2447993549046068
+  },
+  "full_sequence_loss_seconds": 0.020394899998791516,
+  "optimization_seconds": 1891.9512584999902,
+  "boundary_warnings": [
+    "delta_ts: within 2% of search boundary (linear scale)",
+    "sigma2: within 2% of search boundary (linear scale)",
+    "delta_q: within 2% of search boundary (linear scale)",
+    "delta_vhat: within 2% of search boundary (linear scale)",
+    "delta_tau: within 2% of search boundary (linear scale)",
+    "zeta: within 2% of search boundary (linear scale)"
+  ]
+}
