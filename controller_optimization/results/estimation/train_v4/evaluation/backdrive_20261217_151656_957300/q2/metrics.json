@@ -1,0 +1,77 @@
+{
+  "performance": "in-sample fitting performance",
+  "torque_unit": "Nm",
+  "source_split_id": "train_v4",
+  "evaluation_dataset_id": "backdrive_20261217_151656_957300",
+  "dataset_role": "train",
+  "source_best_trial_number": 9980,
+  "source_n_trials": 10000,
+  "fixed_parameters": {
+    "J": 0.008369860786628188,
+    "tc": 0.24193426413935698,
+    "delta_ts": 0.9999399273609352,
+    "vs": 0.02457099447897007,
+    "sigma0": 992.5790080861409,
+    "sigma1": 0.5422873553277583,
+    "sigma2": 0.00013118219083062895,
+    "delta_q": 8.819256040622033e-05,
+    "delta_v": 0.1638766405522299,
+    "delta_vhat": 6.126942780242966e-05,
+    "delta_tau": 7.138750744028384e-05,
+    "f_mix": 19.361785776697683,
+    "w0": 9.726446960611548e-05,
+    "f_v": 26.12257365783508,
+    "f_q": 111.60062589922757,
+    "zeta": 1.4953937281048768,
+    "ts": 1.2418741915002922
+  },
+  "evaluation_fingerprint": {
+    "npz_sha256": "7ee6645d4eebe5eacd425eda8b677e9b2572fce88902386fe0481ec5aa8b0049",
+    "metadata_sha256": "6235a20c0bc19c360423dc1e9e045828c2cb8a2b118a1b090a7c6ea3b63ffee5"
+  },
+  "best": {
+    "MSE": 0.01221988294569476,
+    "RMSE": 0.11054357939606786,
+    "MAE": 0.09652737092818588,
+    "mean_error": -0.040552122384118476,
+    "maximum_absolute_error": 0.2715459159054714,
+    "R2": 0.4338050498333219,
+    "correlation_coefficient": 0.7165254430273547
+  },
+  "initial": {
+    "MSE": 0.0386066013669349,
+    "RMSE": 0.1964856263621716,
+    "MAE": 0.15842924331847574,
+    "mean_error": -0.12117434628022916,
+    "maximum_absolute_error": 0.639999038643909,
+    "R2": -0.7887947727648001,
+    "correlation_coefficient": 0.037895742858586545
+  },
+  "zero_output": {
+    "MSE": 0.022333079980129504,
+    "RMSE": 0.14944256415134713,
+    "MAE": 0.09118828898679666,
+    "mean_error": -0.027397345448449874,
+    "maximum_absolute_error": 0.3396793381556902,
+    "R2": -0.03477890603467948,
+    "correlation_coefficient": null
+  },
+  "boundary_warnings": [
+    "delta_ts: within 2% of search boundary (linear scale)",
+    "sigma2: within 2% of search boundary (linear scale)",
+    "delta_q: within 2% of search boundary (linear scale)",
+    "delta_vhat: within 2% of search boundary (linear scale)",
+    "delta_tau: within 2% of search boundary (linear scale)",
+    "w0: within 2% of search boundary (linear scale)",
+    "zeta: within 2% of search boundary (linear scale)"
+  ],
+  "data_warnings": "Targets are noncausal estimates; never use as online model inputs. Raw CRC and physical timing are not verified.",
+  "undefined_statistics": "R2 or correlation is null for zero variance",
+  "PSD": {
+    "fs_hz": 1197.8646304730635,
+    "max_relative_interval_deviation": 0.007172229667222085,
+    "uniformized": true,
+    "threshold": 0.001,
+    "method": "Welch; linear interpolation only for PSD when nonuniform"
+  }
+}

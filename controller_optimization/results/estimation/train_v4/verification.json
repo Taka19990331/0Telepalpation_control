@@ -1,0 +1,10 @@
+{
+  "protected_files": 227,
+  "modified_protected_files": [],
+  "same_v3_optimizer_configuration": true,
+  "velocity_trace_torque_bitwise_equal": true,
+  "test_not_in_objective": true,
+  "test_parameter_retuning": false,
+  "speed_bins": "absolute measured dq interpolated to label times; same membership for v3/v4",
+  "v4_trials": 10000
+}

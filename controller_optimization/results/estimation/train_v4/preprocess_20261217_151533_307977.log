@@ -1,0 +1,14 @@
+Found 1 experiment(s) in C:\0Telepalpation_control\controller_optimization\dataset\raw
+
+[PROCESS] 20261217_151533_307977
+Output: C:\0Telepalpation_control\controller_optimization\dataset\processed\backdrive_20261217_151533_307977.npz
+Metadata: C:\0Telepalpation_control\controller_optimization\dataset\processed\backdrive_20261217_151533_307977_metadata.json
+Motor: 131,086 samples at 2000.000 Hz (all retained)
+Leptrino: 77,785/78,809 labels at 1198.545 Hz
+J_lep=0.0005005655 kg m^2 (leptrino_inertia.json:model.J_kg_m2)
+Default target: tau_true_filt; cutoff=50 Hz
+Clock fit residual std: 5.391 -> 0.915 ms (arrival times only)
+WARNING: Raw binary CRC and physical synchronization have not been verified.
+[DONE] 20261217_151533_307977
+
+Summary: processed=1, skipped=0, failed=0
